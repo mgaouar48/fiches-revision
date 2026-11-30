@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapitre 2 : Le modèle OSI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff; --hl:#fff3bf; --ok:#2b8a3e; --bad:#c92a2a;
+  --l7:#7048e8; --l6:#9c36b5; --l5:#c2255c; --l4:#e0661b; --l3:#d9a400; --l2:#2b8a3e; --l1:#1c7ed6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.lay{border-left:6px solid var(--c)}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:820px){.two,.three{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+input[type=text]{font:inherit;font-family:"JetBrains Mono",monospace;padding:6px 10px;border:1px solid var(--line);border-radius:8px;width:180px}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.95rem;margin:8px 0;min-height:46px}
+table.t{border-collapse:collapse;width:100%;font-size:.93rem}
+table.t th,table.t td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.stack{display:grid;gap:4px}
+.stack .ly{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:7px 12px;border-radius:9px;color:#fff;font-weight:700;cursor:pointer;transition:transform .15s,opacity .2s}
+.stack .ly:hover{transform:translateX(4px)}
+.stack .ly.dim{opacity:.35}
+.stack .ly .pdu{font-weight:600;font-size:.82rem;opacity:.9}
+.pkt{display:flex;flex-wrap:wrap;justify-content:center;gap:0;margin:10px 0;min-height:44px;font-family:"JetBrains Mono",monospace;font-size:.82rem;font-weight:700}
+.pkt span{padding:9px 9px;color:#fff;border-right:2px solid #fff}
+.pkt span.data{background:#495057}
+.bits{font-family:"JetBrains Mono",monospace;font-size:.8rem;word-break:break-all;color:var(--l1);text-align:center}
+.seg{display:inline-block;margin:4px;border-radius:9px;border:2px solid var(--l4);padding:6px 9px;font-family:"JetBrains Mono",monospace;font-size:.8rem;background:#fff;vertical-align:top}
+.seg.bad{border-color:var(--bad);background:#fdecec}
+.seg.ok{border-color:var(--ok);background:#e6f4ea}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.fix li{margin:8px 0}
+.note{color:var(--muted);font-size:.9rem}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>Le modèle OSI, avec mes mots</h1>
+<p class="sub">Fiche de révision : les 7 couches, l'encapsulation, le découplage, puis chaque couche une par une et le modèle TCP/IP. Suite de la fiche « Les réseaux : bases et topologies ».</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>Le modèle OSI en un coup d'œil <span class="tag">clique sur une couche</span></h2>
+<div class="card">
+  <p style="margin-top:0">Le modèle OSI est un <b>modèle abstrait</b> : il découpe la communication réseau en <b>7 couches</b> et dit <b>ce que</b> fait chaque couche, mais <b>pas quels protocoles</b> utiliser. Chaque couche <b>utilise les services de la couche du dessous</b> et <b>rend un service à la couche du dessus</b>.</p>
+  <div class="two">
+    <div class="stack" id="stack"></div>
+    <div>
+      <div class="log" id="layInfo" style="min-height:170px"></div>
+      <div class="box"><b>Pour retenir l'ordre</b> (de 7 à 1) :<br><span style="font-size:1.05rem">« <b>A</b>près <b>P</b>lusieurs <b>S</b>emaines, <b>T</b>out <b>R</b>espire <b>L</b>a <b>P</b>aix »</span><br><span class="note">Application, Présentation, Session, Transport, Réseau, Liaison, Physique.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Le découplage <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Le <b>découplage</b> est un principe fondamental : <b>réduire les dépendances</b> entre les composants d'un système, pour que chacun puisse fonctionner, évoluer et être modifié <b>sans obliger à modifier les autres</b>. On y arrive avec des <b>interfaces définies</b> : les composants ne communiquent qu'à travers elles.</p>
+  <div class="two">
+    <div class="box"><b>Exemple : une application web</b><br>Front-end, back-end et base de données. Si le front-end dépend du fonctionnement interne du back-end (dépendance forte), modifier le back-end oblige à modifier le front-end. Avec une <b>interface définie</b> (une API), le back-end peut changer à l'intérieur tant qu'il respecte l'API : le front-end ne voit rien.</div>
+    <div class="box"><b>Le lien avec OSI</b><br>Le modèle OSI applique le découplage : chaque couche ne parle qu'à ses voisines, à travers une interface. On peut donc remplacer une couche sans toucher aux autres. Essaie :
+      <div class="controls" style="margin-top:8px"><button data-dec="phys">Passer du câble au Wi-Fi</button><button data-dec="app">Passer du web (HTTP) au mail (SMTP)</button></div></div>
+  </div>
+  <div class="log" id="decLog">Choisis un changement : les couches modifiées s'allument dans le schéma de la section 1.</div>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Encapsulation et désencapsulation <span class="tag">animé</span></h2>
+<div class="card">
+  <p style="margin-top:0"><b>À l'envoi</b>, les données descendent de la couche 7 à la couche 1 : chaque couche les <b>encapsule</b> en ajoutant son <b>en-tête</b> (et la couche 2 ajoute aussi une <b>queue</b>). <b>À la réception</b>, c'est le chemin inverse : chaque couche <b>retire l'en-tête</b> de son niveau avant de passer le reste à la couche du dessus.</p>
+  <div class="controls"><button class="primary" id="encStep">Étape suivante ▶</button><button id="encReset">Recommencer ↺</button><span class="mono" id="encWhere"></span></div>
+  <div class="two">
+    <div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><div class="lbl" style="text-align:center;margin-bottom:4px">Émetteur</div><div class="stack" id="stkA"></div></div>
+      <div><div class="lbl" style="text-align:center;margin-bottom:4px">Récepteur</div><div class="stack" id="stkB"></div></div>
+    </div></div>
+    <div>
+      <div class="pkt" id="pkt"></div>
+      <div class="log" id="encLog"></div>
+    </div>
+  </div>
+  <p class="note" style="margin-bottom:0">Noms de ce qui circule à chaque niveau : <b>données</b> (couches 7 à 5), <b>segment</b> (4), <b>paquet</b> (3), <b>trame</b> (2), <b>bits</b> (1). Chaque couche ne lit que l'en-tête de son niveau : c'est comme si la couche 4 de l'émetteur parlait directement à la couche 4 du récepteur.</p>
+</div>
+
+<!-- 7 -->
+<h2><span class="n" style="background:var(--l7)">C7</span>Couche application</h2>
+<div class="card lay" style="--c:var(--l7)">
+  <p style="margin-top:0">C'est la couche la plus proche de l'utilisateur : elle offre aux applications (navigateur, client mail…) une <b>interface pour accéder au réseau</b>, à travers des <b>protocoles définis</b>.</p>
+  <p style="margin-bottom:0"><b>Exemples de protocoles</b> : HTTP/HTTPS (web), DNS (traduire un nom en adresse IP), SMTP/IMAP (mail), FTP (fichiers), SSH (connexion à distance). Le navigateur n'est pas la couche : c'est un programme qui <b>utilise</b> la couche application (HTTP).</p>
+</div>
+
+<!-- 6 -->
+<h2><span class="n" style="background:var(--l6)">C6</span>Couche présentation <span class="tag">animé</span></h2>
+<div class="card lay" style="--c:var(--l6)">
+  <p style="margin-top:0">Elle assure la <b>mise en forme des données</b> envoyées ou reçues par l'application, pour que les deux machines les comprennent de la même façon : <b>traduction</b> (encodage des caractères, formats d'image), <b>compression</b> et <b>chiffrement</b>.</p>
+  <div class="controls"><button class="primary" id="preStep">Étape suivante ▶</button><button id="preReset">Recommencer ↺</button></div>
+  <svg id="preSvg" viewBox="0 0 760 210"></svg>
+  <div class="log" id="preLog"></div>
+</div>
+
+<!-- 5 -->
+<h2><span class="n" style="background:var(--l5)">C5</span>Couche session <span class="tag">animé</span></h2>
+<div class="card lay" style="--c:var(--l5)">
+  <p style="margin-top:0">Elle se charge de la <b>création</b>, du <b>maintien</b> et de la <b>clôture</b> d'une session (un dialogue) entre les deux machines. Elle fixe aussi le <b>mode de dialogue</b> :</p>
+  <svg id="dupSvg" viewBox="0 0 760 250"></svg>
+  <p class="note" style="margin-bottom:0">Elle peut aussi poser des <b>points de synchronisation</b> : si un long transfert est coupé, on reprend au dernier point au lieu de tout recommencer.</p>
+</div>
+
+<!-- 4 -->
+<h2><span class="n" style="background:var(--l4)">C4</span>Couche transport <span class="tag">interactif</span></h2>
+<div class="card lay" style="--c:var(--l4)">
+  <p style="margin-top:0">Elle transporte les données d'une <b>application</b> de la machine source vers la bonne <b>application</b> de la machine destination :</p>
+  <ul>
+    <li><b>Découpage en segments</b>, chacun avec le numéro de <b>port</b> de l'application source et celui de l'application destination (ex. : port 80 ou 443 pour un serveur web).</li>
+    <li><b>Contrôle des séquences</b> : chaque segment est numéroté, pour remettre les morceaux dans l'ordre chez le destinataire.</li>
+    <li><b>Contrôle d'intégrité</b> : un <b>checksum</b> (somme de contrôle) détecte un segment abîmé.</li>
+  </ul>
+  <div class="controls"><button class="primary" id="trSend">Envoyer « BONJOUR LE MONDE »</button><button id="trSort">Remettre dans l'ordre</button><button id="trCheck">Vérifier les checksums</button></div>
+  <div id="trBox"></div>
+  <div class="log" id="trLog">Clique sur « Envoyer ».</div>
+  <p class="note" style="margin-bottom:0">Deux grands protocoles : <b>TCP</b> (fiable : numéros de séquence, accusés de réception, renvoi des segments perdus) et <b>UDP</b> (rapide, sans garantie : vidéo en direct, jeux, DNS).</p>
+</div>
+
+<!-- 3 -->
+<h2><span class="n" style="background:var(--l3)">C3</span>Couche réseau</h2>
+<div class="card lay" style="--c:var(--l3)">
+  <p style="margin-top:0">Elle se charge du <b>routage</b> : trouver la bonne route pour amener le <b>paquet</b> de la machine source à la machine destination, même à travers plusieurs réseaux. Elle utilise l'<b>adressage logique</b> : les <b>adresses IP</b>. C'est la couche du <b>routeur</b>.</p>
+  <p style="margin-bottom:0">Elle <b>ne garantit pas</b> que le paquet arrivera (IP fonctionne « au mieux ») : si on veut une garantie, c'est la couche transport (TCP) qui s'en occupe.</p>
+</div>
+
+<!-- 2 -->
+<h2><span class="n" style="background:var(--l2)">C2</span>Couche liaison de données</h2>
+<div class="card lay" style="--c:var(--l2)">
+  <p style="margin-top:0">Elle gère la communication entre deux machines <b>directement reliées</b> (sur le même lien physique, par exemple à travers un switch), avec les <b>adresses MAC</b>.</p>
+  <ul style="margin-bottom:0">
+    <li><b>Elle fabrique la trame</b> : elle prend le <b>paquet IP</b> tel quel et ajoute un <b>en-tête</b> (adresses MAC source et destination) et une <b>queue</b> (le FCS, un code de contrôle d'erreurs).</li>
+    <li><b>Contrôle de flux</b> : elle évite qu'un émetteur rapide noie un récepteur lent. Dans la méthode la plus simple (« envoyer et attendre »), on n'envoie la trame suivante qu'après avoir reçu la confirmation de la précédente.</li>
+    <li><b>Détection d'erreurs</b> grâce au FCS : une trame abîmée est jetée. Certaines technologies peuvent aussi corriger des erreurs.</li>
+  </ul>
+</div>
+
+<!-- 1 -->
+<h2><span class="n" style="background:var(--l1)">C1</span>Couche physique <span class="tag">interactif</span></h2>
+<div class="card lay" style="--c:var(--l1)">
+  <p style="margin-top:0">Elle <b>met les bits sur le support de transmission</b> (le médium) et les <b>récupère</b> à l'arrivée. À ce niveau, il n'y a plus de trames : seulement des <b>bits</b>, transformés en signal.</p>
+  <table class="t">
+    <tr><th>Support (médium)</th><th>Signal</th><th>Points forts</th><th>Exemples</th></tr>
+    <tr><td><b>Câble en cuivre</b> (paire torsadée)</td><td>électrique</td><td>bon marché, simple</td><td>câble Ethernet, prise RJ45</td></tr>
+    <tr><td><b>Fibre optique</b></td><td>impulsions de lumière</td><td>très longues distances, très haut débit, insensible aux perturbations électriques</td><td>liens entre villes, data centers</td></tr>
+    <tr><td><b>Sans fil</b> (l'air)</td><td>ondes radio</td><td>mobilité, pas de câble</td><td>Wi-Fi, Bluetooth, 4G/5G</td></tr>
+  </table>
+  <p>Elle gère aussi le <b>multiplexage</b> : faire passer <b>plusieurs communications sur un même support</b> (par exemple en les découpant dans le temps, ou sur des fréquences différentes).</p>
+  <h3>L'encodage des bits</h3>
+  <div class="two">
+    <div class="box"><b>Manchester</b> : une transition <b>au milieu</b> de chaque bit. Du haut vers le bas = <b>0</b> ; du bas vers le haut = <b>1</b> (convention IEEE 802.3, celle de l'Ethernet).</div>
+    <div class="box"><b>NRZI</b> (Non Return to Zero Inverted) : on regarde le <b>début</b> de chaque bit. Le niveau <b>change</b> = <b>1</b> ; le niveau <b>ne change pas</b> = <b>0</b>.</div>
+  </div>
+  <div class="controls" style="margin-top:10px"><span class="lbl">Bits :</span><input type="text" id="bitsIn" value="10110010" maxlength="16"><button id="bitsRnd">Bits au hasard</button></div>
+  <svg id="encSvg" viewBox="0 0 760 300"></svg>
+</div>
+
+<!-- TCP/IP -->
+<h2><span class="n">★</span>Le modèle TCP/IP</h2>
+<div class="card">
+  <p style="margin-top:0">Contrairement au modèle OSI, le modèle TCP/IP <b>précise les protocoles utilisés</b>. C'est celui qui fait réellement fonctionner Internet. Il est plus simple : les couches application, présentation et session d'OSI sont <b>regroupées en une seule couche application</b>.</p>
+  <svg id="tcpSvg" viewBox="0 0 760 330"></svg>
+  <p class="note" style="margin-bottom:0">Le modèle TCP/IP d'origine a <b>4 couches</b> (l'accès réseau regroupe liaison et physique). Beaucoup de cours utilisent une version à <b>5 couches</b> qui sépare liaison et physique. La couche liaison peut aussi s'appeler <b>accès réseau</b>, et la couche réseau s'appelle <b>internet</b>.</p>
+</div>
+
+<!-- recap -->
+<h2><span class="n">✓</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>OSI</b> : modèle abstrait à 7 couches (Après Plusieurs Semaines, Tout Respire La Paix). Il dit quoi faire, pas avec quels protocoles.</li>
+  <li><b>Découplage</b> : chaque couche ne parle qu'à ses voisines par une interface, donc on peut en changer une sans toucher aux autres.</li>
+  <li><b>Encapsulation</b> : en descendant, chaque couche ajoute son en-tête (+ une queue en couche 2). En remontant, chaque couche retire le sien. Données → segment → paquet → trame → bits.</li>
+  <li><b>7 Application</b> : l'accès au réseau pour les applications (HTTP, DNS, SMTP). <b>6 Présentation</b> : traduction, compression, chiffrement. <b>5 Session</b> : ouvrir, maintenir, fermer le dialogue ; simplex, half duplex, full duplex.</li>
+  <li><b>4 Transport</b> : segments, ports, numéros de séquence, checksum (TCP fiable, UDP rapide).</li>
+  <li><b>3 Réseau</b> : routage, adresses IP, sans garantie de livraison. <b>2 Liaison</b> : trames, adresses MAC, en-tête + queue (FCS), contrôle de flux, détection d'erreurs.</li>
+  <li><b>1 Physique</b> : bits sur le support (cuivre, fibre, radio), multiplexage, encodage (Manchester : transition au milieu, ↓ = 0, ↑ = 1 ; NRZI : changement = 1).</li>
+  <li><b>TCP/IP</b> : précise les protocoles ; application (= OSI 7 + 6 + 5), transport, internet, accès réseau (4 couches, ou 5 en séparant liaison et physique).</li>
+</ol>
+</div>
+<div class="sig"><span class="note">Fiche de révision : le modèle OSI</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const LAYERS=[
+ {n:7,nom:'Application',col:'#7048e8',pdu:'données',role:'Donne aux applications un accès au réseau à travers des protocoles définis.',ex:'HTTP, HTTPS, DNS, SMTP, FTP, SSH',dev:'—'},
+ {n:6,nom:'Présentation',col:'#9c36b5',pdu:'données',role:'Met en forme les données : traduction (encodage), compression, chiffrement.',ex:'TLS (chiffrement), UTF-8, JPEG, MP3',dev:'—'},
+ {n:5,nom:'Session',col:'#c2255c',pdu:'données',role:'Ouvre, maintient et ferme le dialogue ; mode simplex, half duplex ou full duplex.',ex:'RPC, NetBIOS, points de synchronisation',dev:'—'},
+ {n:4,nom:'Transport',col:'#e0661b',pdu:'segment',role:'Transporte de bout en bout, d\'application à application : ports, découpage, ordre, checksum.',ex:'TCP, UDP',dev:'—'},
+ {n:3,nom:'Réseau',col:'#d9a400',pdu:'paquet',role:'Routage entre réseaux, adresses IP, sans garantie de livraison.',ex:'IP, ICMP (ping)',dev:'routeur'},
+ {n:2,nom:'Liaison de données',col:'#2b8a3e',pdu:'trame',role:'Communication entre machines directement reliées : adresses MAC, trames, détection d\'erreurs.',ex:'Ethernet, Wi-Fi (802.11)',dev:'switch'},
+ {n:1,nom:'Physique',col:'#1c7ed6',pdu:'bits',role:'Transforme les bits en signal sur le support (cuivre, fibre, radio).',ex:'câble RJ45, fibre, ondes radio',dev:'hub'}];
+// ===== 1 : pile cliquable =====
+let decHL=null;
+function drawStack(){const s=document.getElementById('stack');
+  s.innerHTML=LAYERS.map((L,i)=>`<div class="ly ${decHL&&!decHL.includes(L.n)?'dim':''}" data-i="${i}" style="background:${L.col}"><span>${L.n}</span><span>${L.nom}</span><span class="pdu">${L.pdu}</span></div>`).join('');
+  s.querySelectorAll('.ly').forEach(d=>d.onclick=()=>info(+d.dataset.i));}
+function info(i){const L=LAYERS[i];document.getElementById('layInfo').innerHTML=`<b style="color:${L.col};font-size:1.1rem">Couche ${L.n} : ${L.nom}</b><br>${L.role}<br><br><b>Ce qui circule :</b> ${L.pdu}<br><b>Exemples :</b> ${L.ex}<br><b>Appareil typique :</b> ${L.dev}`;}
+drawStack();info(0);
+// ===== 2 : découplage =====
+document.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{const k=b.dataset.dec;decHL=k==='phys'?[1,2]:[7];drawStack();
+  document.getElementById('decLog').innerHTML=k==='phys'?'Passer du câble au Wi-Fi ne change que les couches <b>1</b> (signal radio au lieu d\'électrique) et <b>2</b> (Wi-Fi 802.11 au lieu d\'Ethernet). IP, TCP et HTTP ne voient aucune différence : ta page web s\'affiche pareil.'
+    :'Passer du web au mail ne change que la couche <b>7</b> (SMTP au lieu de HTTP). TCP, IP, Ethernet et le câble restent exactement les mêmes.';
+  document.querySelectorAll('[data-dec]').forEach(x=>x.classList.toggle('sel',x===b));
+  document.getElementById('stack').scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>{decHL=null;drawStack();},4500);});
+// ===== 3 : encapsulation =====
+const HDR=[{t:'AH',n:7,d:'en-tête application (ex. HTTP : « GET /index.html »)'},{t:'PH',n:6,d:'en-tête présentation (encodage, chiffrement)'},{t:'SH',n:5,d:'en-tête session (identifiant de session)'},
+ {t:'TCP 52000→80 seq',n:4,d:'en-tête transport : port source, port destination, numéro de séquence, checksum'},{t:'IP 192.168.1.10→93.184.216.34',n:3,d:'en-tête réseau : adresses IP source et destination'},
+ {t:'ETH MAC src→dst',n:2,d:'en-tête liaison : adresses MAC (+ une queue FCS à la fin)'}];
+let es=0;// 0..15
+function col(n){return LAYERS.find(L=>L.n===n).col;}
+function renderEnc(){
+  // état : 0 = données à la couche 7 de A ; 1..6 = descente jusqu'à couche 1 ; 7 = sur le câble ; 8..14 = remontée ;
+  let side,layer,hdrs,msg,bits=false;
+  if(es<=6){side='A';layer=7-es;hdrs=HDR.filter(h=>h.n>=layer&&h.n<=7&&h.n!==undefined).slice();}
+  if(es===7){side='wire';layer=0;}
+  if(es>=8){side='B';layer=es-7;}
+  const nHdr=lv=>HDR.filter(h=>h.n>=lv);
+  let present;
+  if(es<=6)present=nHdr(layer);else if(es===7)present=nHdr(2);else present=nHdr(layer);
+  if(es>=8)present=nHdr(layer);
+  // à la réception, couche L reçoit avec en-têtes ≥ L puis retire celui de L : on montre ce qu'elle reçoit
+  bits=(es===6||es===7||es===8);
+  const pk=document.getElementById('pkt');
+  if(bits){pk.innerHTML='<div class="bits" style="width:100%">'+'0110100101001110101100100111010010101101001010011101011010010110'.slice(0,48+es*2)+'…</div>';}
+  else{const ordered=present.slice().sort((a,b)=>a.n-b.n);
+    pk.innerHTML=ordered.map(h=>`<span style="background:${col(h.n)}" title="${h.d}">${h.t}</span>`).join('')+'<span class="data">« Bonjour »</span>'+(present.some(h=>h.n===2)?`<span style="background:${col(2)}">FCS</span>`:'');}
+  const mk=(id,active)=>{document.getElementById(id).innerHTML=LAYERS.map(L=>`<div class="ly ${active===L.n?'':'dim'}" style="background:${L.col};cursor:default"><span>${L.n}</span><span>${L.nom}</span><span class="pdu">${L.pdu}</span></div>`).join('');};
+  mk('stkA',side==='A'?layer:null);mk('stkB',side==='B'?layer:null);
+  const nm=n=>LAYERS.find(L=>L.n===n).nom;
+  if(es===0)msg='L\'application de l\'émetteur produit les données « Bonjour ». La couche 7 ajoute son en-tête.';
+  else if(es<=5){const h=HDR.find(x=>x.n===layer);msg=`<b>Couche ${layer} (${nm(layer)})</b> de l'émetteur : elle reçoit ce que lui donne la couche ${layer+1}, sans le lire, et ajoute devant son <b>${h.d}</b>.${layer===2?' Elle ajoute aussi une <b>queue</b> : le FCS.':''} → c'est maintenant un(e) <b>${LAYERS.find(L=>L.n===layer).pdu}</b>.`;}
+  else if(es===6)msg='<b>Couche 1 (Physique)</b> de l\'émetteur : la trame est transformée en <b>bits</b>, puis en signal (électrique, lumineux ou radio).';
+  else if(es===7)msg='Les bits voyagent sur le <b>support</b> (câble, fibre ou air).';
+  else if(es===8)msg='<b>Couche 1</b> du récepteur : elle lit le signal et reconstitue les bits, qu\'elle donne à la couche 2.';
+  else if(es<=13){msg=`<b>Couche ${layer} (${nm(layer)})</b> du récepteur : elle lit <b>son</b> en-tête${layer===2?' (et vérifie le FCS)':''}, puis le <b>retire</b> et passe le reste à la couche ${layer+1}.`;}
+  else msg='<b>Couche 7</b> du récepteur : elle retire le dernier en-tête. L\'application reçoit « Bonjour », exactement ce qui a été envoyé.';
+  document.getElementById('encLog').innerHTML=msg;
+  document.getElementById('encWhere').textContent=`étape ${es+1} / 15`;
+  document.getElementById('encStep').disabled=es>=14;}
+document.getElementById('encStep').onclick=()=>{if(es<14){es++;renderEnc();}};
+document.getElementById('encReset').onclick=()=>{es=0;renderEnc();};
+renderEnc();
+
+// ===== SVG helpers =====
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+function machine(s,x,y,label,c='#1d2433'){el('rect',{x:x-46,y:y-24,width:92,height:44,rx:8,fill:'#fff',stroke:c,'stroke-width':2.2},s);el('text',{x,y:y+5,'text-anchor':'middle','font-size':13,'font-weight':700,fill:c},s,label);}
+
+// ===== 6 : présentation =====
+let ps=0;const PST=[
+ ['Couche 7 du client : l\'application génère les données.','« Bonjour Bonjour Bonjour »','#7048e8',0],
+ ['Couche 6 du client : elle <b>compresse</b> (le texte répété prend moins de place)…','« 3×Bonjour »','#9c36b5',0],
+ ['… puis elle <b>chiffre</b> : sans la clé, c\'est illisible.','« x9#Qa!7p »','#9c36b5',0],
+ ['Les données chiffrées sont transmises sur le réseau.','« x9#Qa!7p »','#495057',1],
+ ['Couche 6 du destinataire : elle <b>déchiffre</b>…','« 3×Bonjour »','#9c36b5',2],
+ ['… puis <b>décompresse</b>, et donne le résultat à la couche 7.','« Bonjour Bonjour Bonjour »','#9c36b5',2],
+ ['Couche 7 du destinataire : l\'application affiche les données.','« Bonjour Bonjour Bonjour »','#7048e8',2]];
+function renderPre(){const s=document.getElementById('preSvg');s.innerHTML='';
+  machine(s,90,100,'Client');machine(s,670,100,'Destinataire');el('line',{x1:140,x2:620,y1:100,y2:100,stroke:'#ced4da','stroke-width':3,'stroke-dasharray':'6 5'},s);
+  const[txt,data,c,pos]=PST[ps];const x=[230,380,530][pos];
+  el('rect',{x:x-120,y:140,width:240,height:40,rx:10,fill:c},s);el('text',{x,y:166,'text-anchor':'middle','font-size':14,'font-weight':700,'font-family':'JetBrains Mono',fill:'#fff'},s,data);
+  el('line',{x1:x,x2:x,y1:110,y2:140,stroke:c,'stroke-width':2},s);
+  el('text',{x:380,y:30,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#5b6475'},s,`étape ${ps+1} / ${PST.length}`);
+  document.getElementById('preLog').innerHTML=txt;document.getElementById('preStep').disabled=ps>=PST.length-1;}
+document.getElementById('preStep').onclick=()=>{ps++;renderPre();};document.getElementById('preReset').onclick=()=>{ps=0;renderPre();};renderPre();
+
+// ===== 5 : duplex =====
+(function(){const s=document.getElementById('dupSvg');
+  const rows=[['Simplex','un seul sens, toujours le même','télévision par satellite, radio',0],['Half duplex','les deux sens, mais un seul à la fois','talkie-walkie',1],['Full duplex','les deux sens en même temps','téléphone',2]];
+  rows.forEach(([nom,desc,ex,k],i)=>{const y=45+i*80;
+    el('text',{x:10,y:y-4,'font-size':14,'font-weight':800,fill:'#c2255c'},s,nom);el('text',{x:10,y:y+14,'font-size':12,fill:'#5b6475'},s,desc);el('text',{x:10,y:y+30,'font-size':12,fill:'#1d2433','font-style':'italic'},s,'ex. : '+ex);
+    machine(s,330,y+8,'A');machine(s,680,y+8,'B');el('line',{x1:380,x2:630,y1:y+8,y2:y+8,stroke:'#e3e6ec','stroke-width':3},s);
+    const dot=(from,to,beginT,dur,color,rep)=>{const c=el('circle',{r:8,cy:y+8,fill:color,stroke:'#1d2433','stroke-width':1.5},s);
+      el('animate',{attributeName:'cx',values:`${from};${to}`,dur:dur+'s',begin:beginT+'s',repeatCount:'indefinite',keyTimes:'0;1'},c);
+      el('animate',{attributeName:'opacity',values:rep,dur:dur+'s',begin:beginT+'s',repeatCount:'indefinite'},c);};
+    if(k===0)dot(380,630,0,2,'#f2c94c','1;1');
+    if(k===1){dot(380,630,0,4,'#f2c94c','1;1;0;0');dot(630,380,0,4,'#74c0fc','0;0;1;1');}
+    if(k===2){dot(380,630,0,2,'#f2c94c','1;1');dot(630,380,0,2,'#74c0fc','1;1');}});})();
+
+// ===== 4 : transport =====
+const MSG='BONJOUR LE MONDE',SEGS=[0,1,2,3].map(i=>({seq:i+1,txt:MSG.slice(i*4,i*4+4)}));
+const cks=t=>[...t].reduce((a,c)=>(a+c.charCodeAt(0))%256,0);
+let arrived=null,checked=false;
+function renderTr(){const b=document.getElementById('trBox');if(!arrived){b.innerHTML='';return;}
+  b.innerHTML=arrived.map(sg=>{const ok=cks(sg.txt)===sg.ck;return `<div class="seg ${checked?(ok?'ok':'bad'):''}">port 52000 → 80<br>seq <b>${sg.seq}</b> · « <b>${sg.txt.replace(/ /g,'␣')}</b> »<br>checksum ${sg.ck}${checked?(ok?' ✓':' ✗ ('+cks(sg.txt)+')'):''}</div>`;}).join('');}
+document.getElementById('trSend').onclick=()=>{arrived=SEGS.map(s=>({...s,ck:cks(s.txt)}));arrived=[arrived[2],arrived[0],arrived[3],arrived[1]];arrived[3]={...arrived[3],txt:'R LX'};checked=false;renderTr();
+  document.getElementById('trLog').innerHTML='Le message est découpé en <b>4 segments</b> numérotés, chacun avec les ports (52000 = l\'application source, 80 = le serveur web) et un checksum. Ils ont pris des chemins différents : ils arrivent <b>dans le désordre</b> (3, 1, 4, 2), et l\'un d\'eux a été abîmé en route.';};
+document.getElementById('trSort').onclick=()=>{if(!arrived)return;arrived.sort((a,b)=>a.seq-b.seq);renderTr();
+  document.getElementById('trLog').innerHTML=`Grâce aux <b>numéros de séquence</b>, le destinataire remet les segments dans l'ordre : « ${arrived.map(s=>s.txt).join('')} ». Il reste un problème : un segment est abîmé.`;};
+document.getElementById('trCheck').onclick=()=>{if(!arrived)return;checked=true;renderTr();const bad=arrived.find(s=>cks(s.txt)!==s.ck);
+  document.getElementById('trLog').innerHTML=`Le destinataire recalcule le checksum de chaque segment et le compare à celui reçu. Le segment <b>seq ${bad.seq}</b> ne correspond pas (« ${bad.txt} » au lieu de « RE L ») : il est <b>abîmé</b>. Avec TCP, il demande à l'émetteur de le renvoyer.`;};
+
+// ===== 1 : encodages =====
+function renderBits(){let b=document.getElementById('bitsIn').value.replace(/[^01]/g,'').slice(0,16);if(!b)b='0';
+  const s=document.getElementById('encSvg');s.innerHTML='';const n=b.length,x0=110,W=630,bw=W/n;
+  const rowsY=[[95,'Manchester','#1c7ed6'],[225,'NRZI','#e0661b']];
+  for(let i=0;i<=n;i++)el('line',{x1:x0+i*bw,x2:x0+i*bw,y1:20,y2:280,stroke:'#eef0f4'},s);
+  [...b].forEach((c,i)=>el('text',{x:x0+(i+0.5)*bw,y:16,'text-anchor':'middle','font-size':14,'font-weight':800,'font-family':'JetBrains Mono',fill:'#1d2433'},s,c));
+  rowsY.forEach(([y,nom,col])=>{el('text',{x:8,y:y+4,'font-size':13,'font-weight':800,fill:col},s,nom);
+    el('text',{x:96,y:y-34,'text-anchor':'end','font-size':10,fill:'#5b6475'},s,'haut');el('text',{x:96,y:y+40,'text-anchor':'end','font-size':10,fill:'#5b6475'},s,'bas');
+    el('line',{x1:x0,x2:x0+W,y1:y,y2:y,stroke:'#dee2e6','stroke-dasharray':'3 4'},s);});
+  // Manchester (IEEE) : 0 = haut→bas, 1 = bas→haut, transition au milieu
+  const H=60,L=130;let d='',prev=null;
+  [...b].forEach((c,i)=>{const xs=x0+i*bw,xm=xs+bw/2,xe=xs+bw;const first=c==='1'?L:H,second=c==='1'?H:L;
+    if(prev===null)d+=`M${xs},${first}`;else d+=`L${xs},${first}`;d+=`L${xm},${first}L${xm},${second}L${xe},${second}`;prev=second;
+    el('path',{d:`M${xm-5},${c==='1'?100:90} L${xm},${c==='1'?88:102} L${xm+5},${c==='1'?100:90}`,fill:'none',stroke:'#c92a2a','stroke-width':2},s);});
+  el('path',{d,fill:'none',stroke:'#1c7ed6','stroke-width':3},s);
+  // NRZI : départ bas ; 1 = changement au début du bit
+  const H2=190,L2=260;let lvl=L2,d2=`M${x0},${lvl}`;
+  [...b].forEach((c,i)=>{const xs=x0+i*bw,xe=xs+bw;if(c==='1'){lvl=lvl===L2?H2:L2;d2+=`L${xs},${lvl}`;el('circle',{cx:xs,cy:(H2+L2)/2,r:5,fill:'#c92a2a'},s);}d2+=`L${xe},${lvl}`;});
+  el('path',{d:d2,fill:'none',stroke:'#e0661b','stroke-width':3},s);
+  el('text',{x:x0,y:296,'font-size':11,fill:'#5b6475'},s,'Flèches rouges : transition au milieu du bit (Manchester). Points rouges : changement de niveau = bit 1 (NRZI).');}
+document.getElementById('bitsIn').oninput=renderBits;
+document.getElementById('bitsRnd').onclick=()=>{document.getElementById('bitsIn').value=[...Array(10)].map(()=>Math.random()<.5?'0':'1').join('');renderBits();};
+renderBits();
+
+// ===== TCP/IP =====
+(function(){const s=document.getElementById('tcpSvg');const top=20,h=40,g=4;
+  const cols=[[20,'OSI (7)'],[270,'TCP/IP d\'origine (4)'],[520,'TCP/IP en 5 couches']];
+  cols.forEach(([x,t])=>el('text',{x:x+110,y:14,'text-anchor':'middle','font-size':13,'font-weight':800,fill:'#1d2433'},s,t));
+  LAYERS.forEach((L,i)=>{const y=top+i*(h+g);el('rect',{x:20,y,width:220,height:h,rx:8,fill:L.col},s);el('text',{x:130,y:y+25,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#fff'},s,`${L.n}. ${L.nom}`);});
+  const box=(x,i0,i1,lab,colr,proto)=>{const y=top+i0*(h+g),hh=(i1-i0+1)*(h+g)-g;el('rect',{x,y,width:220,height:hh,rx:8,fill:colr},s);
+    el('text',{x:x+110,y:y+hh/2-2,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#fff'},s,lab);el('text',{x:x+110,y:y+hh/2+15,'text-anchor':'middle','font-size':11,fill:'#fff',opacity:.9},s,proto);};
+  box(270,0,2,'Application','#7048e8','HTTP, DNS, SMTP, SSH');box(270,3,3,'Transport','#e0661b','TCP, UDP');box(270,4,4,'Internet','#d9a400','IP, ICMP');box(270,5,6,'Accès réseau','#2b8a3e','Ethernet, Wi-Fi');
+  box(520,0,2,'Application','#7048e8','HTTP, DNS, SMTP, SSH');box(520,3,3,'Transport','#e0661b','TCP, UDP');box(520,4,4,'Réseau (internet)','#d9a400','IP, ICMP');box(520,5,5,'Liaison (accès réseau)','#2b8a3e','Ethernet, Wi-Fi');box(520,6,6,'Physique','#1c7ed6','câble, fibre, radio');})();
+</script>
+</body>
+</html>

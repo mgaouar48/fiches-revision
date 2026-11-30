@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La régression logistique, avec mes mots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff;
+  --pass:#2b8a3e; --pass-soft:#e6f4ea; --fail:#c92a2a; --fail-soft:#fdecec;
+  --lin:#e0661b; --log:#7048e8; --mse:#e0661b; --ce:#1c7ed6; --hl:#fff3bf;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1.08rem;background:#f4f5f8;border-radius:10px;padding:12px 16px;margin:10px 0;text-align:center;overflow-x:auto;white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.85em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+sub,sup{font-size:.7em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+input[type=range]{flex:1;min-width:160px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted);margin:4px 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.calc{background:var(--hl);border-radius:10px;padding:10px 14px;font-family:"JetBrains Mono",monospace;font-size:.92rem;margin:8px 0;overflow-x:auto}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.verdict{padding:10px 14px;border-radius:10px;font-weight:700;margin-top:8px}
+.v-ok{background:var(--pass-soft);color:var(--pass)}.v-bad{background:var(--fail-soft);color:var(--fail)}
+table.t{border-collapse:collapse;width:100%;font-size:.93rem}
+table.t th,table.t td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+table.t td.m{font-family:"JetBrains Mono",monospace;text-align:right}
+.big{font-family:"JetBrains Mono",monospace;font-size:1.25rem;font-weight:700}
+.chain{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:10px 0}
+.chain .st{flex:1 1 200px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.chain .ar{align-self:center;font-weight:800;color:var(--muted);font-size:1.2rem}
+.hist{max-height:280px;overflow:auto}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.fix li{margin:8px 0}
+.note{color:var(--muted);font-size:.9rem}
+a{color:#3b5bdb}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>La régression logistique, avec mes mots</h1>
+<p class="sub">Fiche 5 de la série. Exemple utilisé partout : des étudiants, leurs heures de révision, et s'ils ont <b style="color:var(--pass)">réussi (1)</b> ou <b style="color:var(--fail)">échoué (0)</b> à l'examen.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>Pourquoi pas la régression linéaire pour une target binaire ? <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">En <b>classification</b>, la target vaut <b>0 ou 1</b>. Une droite de régression linéaire donne des valeurs qui <b>sortent de [0, 1]</b> (−0,3 ou 1,4, par exemple). Elles ne veulent rien dire comme probabilité de réussite.</p>
+  <div class="controls"><button id="btnOut">Ajouter un étudiant qui a révisé 15 h (et réussi)</button></div>
+  <svg id="linSvg" viewBox="0 0 760 300"></svg>
+  <div class="legend"><span style="--c:var(--pass)">réussi (y = 1)</span><span style="--c:var(--fail)">échoué (y = 0)</span><span style="--c:var(--lin)">régression linéaire</span><span style="--c:var(--log)">régression logistique</span><span style="--c:#e6f4ea">zone [0, 1] qui a un sens</span></div>
+  <div class="calc" id="linTxt"></div>
+  <p class="note" style="margin-bottom:0">Deuxième défaut de la droite : un seul étudiant extrême la fait pivoter, et déplace l'endroit où elle franchit 0,5. Ajoute l'étudiant à 15 h pour le voir. La sigmoïde, elle, bouge à peine.</p>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>La sigmoïde : aplatir entre 0 et 1 <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">On garde un <b>modèle avec des coefficients</b> comme en régression linéaire, mais on ne l'utilise pas directement : on le passe dans la <b>fonction sigmoïde</b>, qui envoie n'importe quel nombre entre 0 et 1.</p>
+  <div class="two">
+    <div>
+      <div class="formula">z = w<sub>1</sub>·heures + w<sub>2</sub>·cafés + b</div>
+      <div class="formula">p = σ(z) = <span class="frac"><span>1</span><span>1 + e<sup>−z</sup></span></span></div>
+      <p>p est la <b>probabilité de réussite</b> prédite. On prédit « réussi » si p ≥ 0,5, c'est-à-dire si z ≥ 0.</p>
+      <div class="controls"><span class="lbl">z :</span><input type="range" id="zS" min="-8" max="8" step="0.1" value="1"><b class="mono" id="zV" style="width:150px"></b></div>
+      <ul class="note" style="margin:0">
+        <li>z très négatif → p proche de 0</li><li>z = 0 → p = 0,5</li><li>z très positif → p proche de 1</li>
+      </ul>
+    </div>
+    <svg id="sigSvg" viewBox="0 0 440 260"></svg>
+  </div>
+  <div class="calc">Exemple avec w<sub>1</sub> = 1,2 ; w<sub>2</sub> = 0,3 ; b = −4 : un étudiant qui a révisé 3 h avec 2 cafés →
+    z = 1,2×3 + 0,3×2 − 4 = 0,2 → p = σ(0,2) ≈ <b>0,55</b> → on prédit « réussi » (de justesse).</div>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Pourquoi le log plutôt que la MSE <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">On pourrait mesurer l'erreur avec la MSE, mais elle ne colle pas à notre intuition sur les probabilités. Exemple de deux prédictions :</p>
+  <table class="t">
+    <tr><th></th><th>Vraie proba</th><th>Prédite</th><th>Erreur</th><th class="m">MSE</th><th class="m">log(prédite) − log(vraie)</th></tr>
+    <tr><td>Prédiction A</td><td>10 %</td><td>20 %</td><td>×2</td><td class="m">(0,2 − 0,1)² = 0,01</td><td class="m">ln 2 ≈ 0,693</td></tr>
+    <tr><td>Prédiction B</td><td>30 %</td><td>60 %</td><td>×2</td><td class="m">(0,6 − 0,3)² = 0,09</td><td class="m">ln 2 ≈ 0,693</td></tr>
+  </table>
+  <p>Dans les deux cas, on a <b>surestimé d'un facteur 2</b>. Intuitivement, c'est la même erreur, donc on devrait être pénalisé pareil. Pourtant la MSE punit B <b>9 fois plus</b> que A.</p>
+  <p>Avec le logarithme, par la loi <span class="mono">log(a × b) = log(a) + log(b)</span> :</p>
+  <div class="formula">log(2p) − log(p) = log 2 + log p − log p = log 2</div>
+  <p>Le résultat ne dépend <b>pas</b> de la vraie proba p : seulement du facteur d'erreur. Surestimer par 1,5 donne toujours log(1,5), peu importe p. Le log <b>mesure les erreurs en rapports</b>, comme notre intuition.</p>
+  <div class="controls"><span class="lbl">Facteur d'erreur :</span><input type="range" id="fS" min="1.2" max="3" step="0.1" value="2"><b class="mono" id="fV" style="width:60px"></b></div>
+  <svg id="ratioSvg" viewBox="0 0 760 240"></svg>
+  <div class="legend"><span style="--c:var(--mse)">MSE de (f·p − p)² : grandit avec p</span><span style="--c:var(--ce)">écart des logs : ln f, constant</span></div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>La perte pour un étudiant <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Pour des coefficients donnés, la sigmoïde donne à chaque étudiant une proba de réussite p. On regarde <b>la proba que le modèle a donnée au résultat qui s'est vraiment produit</b> :</p>
+  <ul>
+    <li>étudiant qui a <b style="color:var(--pass)">réussi</b> (y = 1) → on prend <b>p</b> ;</li>
+    <li>étudiant qui a <b style="color:var(--fail)">échoué</b> (y = 0) → on prend <b>1 − p</b>.</li>
+  </ul>
+  <p>Avec y booléen, ça s'écrit en une seule formule (un des deux termes s'annule toujours) :</p>
+  <div class="formula">proba du vrai résultat = y·p + (1 − y)·(1 − p)</div>
+  <p>Plus ce nombre est grand, meilleure est la prédiction. On prend son <b>log</b> (la façon intuitive de comparer des probas, section 3), puis on met un <b>signe moins</b> pour obtenir une perte à <b>minimiser</b> :</p>
+  <div class="formula">perte = −[ y·log(p) + (1 − y)·log(1 − p) ]</div>
+  <div class="controls"><span class="lbl">Proba de réussite prédite p :</span><input type="range" id="pS" min="0.001" max="0.999" step="0.001" value="0.3"><b class="mono" id="pV" style="width:60px"></b></div>
+  <div class="two">
+    <div><svg id="loss1" viewBox="0 0 440 260"></svg></div>
+    <div><svg id="loss0" viewBox="0 0 440 260"></svg></div>
+  </div>
+  <div class="legend"><span style="--c:var(--ce)">perte log (cross-entropy)</span><span style="--c:var(--mse)">MSE, pour comparer</span></div>
+  <div class="calc" id="lossTxt"></div>
+  <p style="margin-bottom:0"><b>Certitude fausse = perte infinie.</b> Prédire 0 % de réussite pour un étudiant qui réussit donne −log(0) = +∞. Même chose dans l'autre sens : prédire 100 % pour un étudiant qui échoue donne −log(1 − 1) = +∞. <b>Mieux vaut dire 30 % et se tromper que 0 % et se tromper.</b> La MSE, elle, plafonne à 1 : elle punit à peine les certitudes fausses.</p>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>La cross-entropy sur tout le training set</h2>
+<div class="card">
+  <p style="margin-top:0">On additionne la perte de tous les étudiants (et on divise par m pour avoir une moyenne) :</p>
+  <div class="formula">J(w, b) = − <span class="frac"><span>1</span><span>m</span></span> Σ<sub>i=1..m</sub> [ y<sup>(i)</sup>·log(p<sup>(i)</sup>) + (1 − y<sup>(i)</sup>)·log(1 − p<sup>(i)</sup>) ]</div>
+  <p style="margin-bottom:0">C'est la <b>cross-entropy loss</b> (aussi appelée log loss). La minimiser, c'est chercher les coefficients qui rendent la courbe sigmoïde <b>la plus proche des données d'entraînement</b>. Avec p<sup>(i)</sup> = σ(w·x<sup>(i)</sup> + b).</p>
+</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>Trouver les coefficients : descente de gradient <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Il n'existe <b>pas de formule directe</b> qui annule la dérivée de J (contrairement à la régression linéaire). On avance donc pas à pas avec la descente de gradient. Bonne nouvelle : le gradient a <b>exactement la même forme</b> qu'en régression linéaire (<a href="ecriture-matricielle.html">fiche 3</a>), avec σ en plus :</p>
+  <div class="formula">∂J/∂w = <span class="frac"><span>1</span><span>m</span></span>Σ (p<sup>(i)</sup> − y<sup>(i)</sup>)·x<sup>(i)</sup> &nbsp;&nbsp; ∂J/∂b = <span class="frac"><span>1</span><span>m</span></span>Σ (p<sup>(i)</sup> − y<sup>(i)</sup>) &nbsp;&nbsp; w ← w − α·∂J/∂w</div>
+  <p class="note">Ici avec une seule feature (heures) pour pouvoir dessiner. Avec heures et cafés, c'est le même calcul, avec un coefficient de plus.</p>
+  <div class="controls"><button class="primary" id="gd1">1 itération ▶</button><button id="gd50">+ 50</button><button id="gdAuto">Lecture auto ⏵</button><button id="gdReset">Recommencer ↺</button><span class="mono" id="gdInfo"></span></div>
+  <div class="two">
+    <div><svg id="fitSvg" viewBox="0 0 440 270"></svg></div>
+    <div><svg id="jSvg" viewBox="0 0 440 270"></svg></div>
+  </div>
+  <div class="hist"><table class="t" id="stuTable"></table></div>
+</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>Transition : de la vraisemblance à la log-vraisemblance</h2>
+<div class="card">
+  <p style="margin-top:0">Mon raisonnement (sections 3 et 4) arrive à la cross-entropy par l'intuition du log. Il existe un deuxième chemin, plus « statistique », qui arrive <b>exactement à la même formule</b> : le <b>maximum de vraisemblance</b>.</p>
+  <div class="chain">
+    <div class="st"><b>① Vraisemblance L(w)</b><br>La proba que le modèle donne à <b>tout</b> le training set. Étudiants indépendants → on <b>multiplie</b> :
+      <div class="mono" style="margin-top:6px;font-size:.9rem">L = Π p<sup>y</sup>·(1−p)<sup>1−y</sup></div>
+      <span class="note">À <b>maximiser</b>.</span></div>
+    <div class="ar">→ log</div>
+    <div class="st"><b>② Log-vraisemblance ℓ(w)</b><br>On prend le log : le <b>produit devient une somme</b> (log(a×b) = log a + log b) :
+      <div class="mono" style="margin-top:6px;font-size:.9rem">ℓ = Σ [y·log p + (1−y)·log(1−p)]</div>
+      <span class="note">Toujours à <b>maximiser</b>.</span></div>
+    <div class="ar">→ × (−1)</div>
+    <div class="st"><b>③ Log-vraisemblance négative = cross-entropy</b><br>On change le signe (et on divise par m) :
+      <div class="mono" style="margin-top:6px;font-size:.9rem">J = −ℓ / m</div>
+      <span class="note">À <b>minimiser</b>. C'est la formule de la section 5.</span></div>
+  </div>
+  <p><b>Pourquoi p<sup>y</sup>·(1−p)<sup>1−y</sup> ?</b> C'est l'astuce booléenne de la section 4 sous forme de puissances : si y = 1, ça vaut p ; si y = 0, ça vaut 1 − p. Son log donne y·log p + (1−y)·log(1−p).</p>
+
+  <h3>Les différences</h3>
+  <table class="t">
+    <tr><th></th><th>Vraisemblance L</th><th>Log-vraisemblance ℓ</th><th>Cross-entropy J = −ℓ/m</th></tr>
+    <tr><td><b>Ce que c'est</b></td><td>proba de tout le training set selon le modèle</td><td>log de cette proba</td><td>moyenne des pertes par étudiant</td></tr>
+    <tr><td><b>Opération</b></td><td>produit Π</td><td>somme Σ</td><td>somme Σ, divisée par m, signe −</td></tr>
+    <tr><td><b>Valeurs</b></td><td>entre 0 et 1, souvent minuscule</td><td>négative (≤ 0)</td><td>positive (≥ 0), 0 = parfait</td></tr>
+    <tr><td><b>Objectif</b></td><td>maximiser</td><td>maximiser</td><td><b>minimiser</b></td></tr>
+    <tr><td><b>Problème</b></td><td>produit de nombres &lt; 1 : devient vite trop petit pour l'ordinateur, et sa dérivée est compliquée</td><td>aucun, mais on « monte » au lieu de « descendre »</td><td>aucun : c'est la forme utilisée par la descente de gradient</td></tr>
+  </table>
+  <p>Les trois ont <b>le même meilleur w</b> : le log est croissant (maximiser L = maximiser log L), et changer le signe transforme un maximum en minimum.</p>
+
+  <h3>Les valeurs sur nos étudiants (modèle actuel de la section 6)</h3>
+  <div id="likTable"></div>
+  <p class="note" style="margin-bottom:0">Fais tourner la descente de gradient en section 6 : L monte, ℓ monte vers 0, et J descend. Ce sont trois façons de dire la même chose. Avec 1 000 étudiants au lieu de 14, L vaudrait quelque chose comme 10<sup>−300</sup> : l'ordinateur arrondirait à 0, d'où l'intérêt du log.</p>
+  <div class="box" style="margin-top:10px"><b>Le lien avec la MSE de la régression linéaire</b> (<a href="du-dataset-a-la-fonction-cout.html">fiche 2</a>) : la MSE aussi vient du maximum de vraisemblance, quand on suppose un bruit gaussien. Ici la target est 0 ou 1 (loi de Bernoulli), et le même raisonnement donne la cross-entropy. Chaque type de target a sa fonction de perte « naturelle ».</div>
+</div>
+
+<!-- 8 -->
+<h2><span class="n">8</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>Target binaire</b> : la régression linéaire donne des valeurs hors de [0, 1] et se laisse tirer par les valeurs extrêmes.</li>
+  <li><b>Régression logistique</b> : modèle linéaire z = w·x + b, passé dans la sigmoïde p = σ(z) = 1/(1 + e<sup>−z</sup>). On prédit 1 si p ≥ 0,5.</li>
+  <li><b>Log plutôt que MSE</b> : le log mesure les erreurs en rapports (log 2p − log p = log 2, quel que soit p).</li>
+  <li><b>Perte d'un étudiant</b> : −[y·log p + (1−y)·log(1−p)]. Une certitude fausse (0 % ou 100 % à tort) coûte l'infini.</li>
+  <li><b>Cross-entropy</b> : la moyenne de ces pertes sur le training set. On la minimise.</li>
+  <li><b>Descente de gradient</b> : pas de formule directe. Gradient = (1/m)·Σ(p − y)·x, la même forme qu'en régression linéaire.</li>
+  <li><b>Vraisemblance → log-vraisemblance → cross-entropy</b> : produit à maximiser → somme à maximiser → somme négative à minimiser. Même meilleur w.</li>
+</ol>
+</div>
+<p class="note" style="margin-top:24px">Fiches précédentes : <a href="du-dataset-a-la-fonction-cout.html">Du dataset à la fonction coût</a> · <a href="descente-gradient.html">La descente de gradient</a> · <a href="ecriture-matricielle.html">L'écriture matricielle</a> · <a href="sur-apprentissage.html">Sur-apprentissage et régularisation</a></p>
+<div style="margin-top:36px;padding-top:14px;border-top:1px solid #e3e6ec;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span style="color:#5b6475;font-size:.9rem">Fiche de révision : La régression logistique</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+// ===== données =====
+const HX=[0.5,1,1.5,2,2,2.5,3,3,3.5,4,4.5,5,5.5,6];
+const HY=[0,0,0,0,1,0,0,1,1,1,0,1,1,1];
+const sig=z=>1/(1+Math.exp(-z));
+const fmt=(v,d=3)=>{const r=Math.round(v*10**d)/10**d;return(Object.is(r,-0)?0:r).toString().replace('.',',');};
+function linFit(X,Y){const n=X.length,mx=X.reduce((a,b)=>a+b)/n,my=Y.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0;X.forEach((x,i)=>{sxy+=(x-mx)*(Y[i]-my);sxx+=(x-mx)**2;});const a=sxy/sxx;return[a,my-a*mx];}
+function logFit(X,Y){let w=0,b=0;for(let it=0;it<60;it++){let g0=0,g1=0,h00=0,h01=0,h11=0;X.forEach((x,i)=>{const p=sig(w*x+b),r=p*(1-p);g0+=(p-Y[i])*x;g1+=p-Y[i];h00+=r*x*x;h01+=r*x;h11+=r;});const det=h00*h11-h01*h01;if(Math.abs(det)<1e-12)break;w-=(h11*g0-h01*g1)/det;b-=(-h01*g0+h00*g1)/det;}return[w,b];}
+function lossJ(w,b,X,Y){let s=0;X.forEach((x,i)=>{const p=Math.min(1-1e-15,Math.max(1e-15,sig(w*x+b)));s+=-(Y[i]*Math.log(p)+(1-Y[i])*Math.log(1-p));});return s/X.length;}
+if(typeof module!=='undefined')module.exports={HX,HY,linFit,logFit,lossJ,sig};
+
+if(typeof document!=='undefined'){
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+function axes(svg,o){svg.innerHTML='';const{W,H,pl,pr,pt,pb,xr,yr}=o;
+  const sx=v=>pl+(v-xr[0])/(xr[1]-xr[0])*(W-pl-pr),sy=v=>H-pb-(v-yr[0])/(yr[1]-yr[0])*(H-pt-pb);
+  (o.xt||[]).forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:pt,y2:H-pb,stroke:'#eef0f4'},svg);el('text',{x:sx(t),y:H-pb+15,'text-anchor':'middle','font-size':11,fill:'#5b6475'},svg,String(t).replace('.',','));});
+  (o.yt||[]).forEach(t=>{el('line',{x1:pl,x2:W-pr,y1:sy(t),y2:sy(t),stroke:'#eef0f4'},svg);el('text',{x:pl-6,y:sy(t)+4,'text-anchor':'end','font-size':11,fill:'#5b6475'},svg,String(t).replace('.',','));});
+  el('line',{x1:pl,x2:W-pr,y1:H-pb,y2:H-pb,stroke:'#1d2433'},svg);el('line',{x1:pl,x2:pl,y1:pt,y2:H-pb,stroke:'#1d2433'},svg);
+  if(o.xl)el('text',{x:W-pr,y:H-3,'text-anchor':'end','font-size':12,'font-weight':700,fill:'#1d2433'},svg,o.xl);
+  if(o.yl)el('text',{x:pl+6,y:pt+10,'font-size':12,'font-weight':700,fill:'#1d2433'},svg,o.yl);
+  const id='c'+Math.random().toString(36).slice(2),cp=el('clipPath',{id},el('defs',{},svg));el('rect',{x:pl,y:pt,width:W-pl-pr,height:H-pt-pb},cp);
+  return{sx,sy,g:el('g',{'clip-path':`url(#${id})`},svg)};}
+const line=(fn,a,b,sx,sy,step)=>{let d='';for(let x=a;x<=b+1e-9;x+=step)d+=(d?'L':'M')+sx(x).toFixed(1)+','+sy(fn(x)).toFixed(1);return d;};
+
+// ===== 1 =====
+let outlier=false;
+function render1(){
+  const X=outlier?[...HX,15]:HX,Y=outlier?[...HY,1]:HY;
+  const[a,b0]=linFit(X,Y),[w,b]=logFit(X,Y),[a0,bb0]=linFit(HX,HY),[w0,b00]=logFit(HX,HY);
+  const{sx,sy,g}=axes(document.getElementById('linSvg'),{W:760,H:300,pl:44,pr:12,pt:14,pb:28,xr:[0,16],yr:[-0.6,1.8],xt:[0,2,4,6,8,10,12,14,16],yt:[-0.5,0,0.5,1,1.5],xl:'heures de révision',yl:'réussite'});
+  el('rect',{x:sx(0),y:sy(1),width:sx(16)-sx(0),height:sy(0)-sy(1),fill:'#e6f4ea',opacity:.6},g);
+  el('line',{x1:sx(0),x2:sx(16),y1:sy(0.5),y2:sy(0.5),stroke:'#adb5bd','stroke-dasharray':'4 4'},g);
+  if(outlier){el('path',{d:line(x=>a0*x+bb0,0,16,sx,sy,0.5),fill:'none',stroke:'#e0661b','stroke-width':1.5,'stroke-dasharray':'4 4',opacity:.6},g);}
+  el('path',{d:line(x=>a*x+b0,0,16,sx,sy,0.5),fill:'none',stroke:'#e0661b','stroke-width':2.8},g);
+  el('path',{d:line(x=>sig(w*x+b),0,16,sx,sy,0.05),fill:'none',stroke:'#7048e8','stroke-width':2.8},g);
+  X.forEach((x,i)=>el('circle',{cx:sx(x),cy:sy(Y[i])+(i%2?-4:4)*0,r:6,fill:Y[i]?'#2b8a3e':'#c92a2a',opacity:.85},g));
+  const thL=(0.5-b0)/a,thG=-b/w,thL0=(0.5-bb0)/a0;
+  el('line',{x1:sx(thL),x2:sx(thL),y1:sy(-0.6),y2:sy(1.8),stroke:'#e0661b','stroke-width':1.2},g);
+  el('line',{x1:sx(thG),x2:sx(thG),y1:sy(-0.6),y2:sy(1.8),stroke:'#7048e8','stroke-width':1.2},g);
+  document.getElementById('linTxt').innerHTML=
+    `<span style="color:#e0661b">Droite</span> : ŷ = ${fmt(a)}·x + ${fmt(b0)} → à 0 h : ŷ = <b>${fmt(b0,2)}</b> ; à 14 h : ŷ = <b>${fmt(a*14+b0,2)}</b> ${a*14+b0>1?'(&gt; 1 : n\'a pas de sens)':''}<br>`+
+    `<span style="color:#7048e8">Sigmoïde</span> : p = σ(${fmt(w,2)}·x ${b<0?'−':'+'} ${fmt(Math.abs(b),2)}) → à 0 h : p = <b>${fmt(sig(b),2)}</b> ; à 14 h : p = <b>${fmt(sig(w*14+b),2)}</b> (toujours entre 0 et 1)<br>`+
+    `Seuil 0,5 : droite à <b>${fmt(thL,2)} h</b>${outlier?` (avant : ${fmt(thL0,2)} h, un seul étudiant l'a décalé)`:''} ; sigmoïde à <b>${fmt(thG,2)} h</b>${outlier?` (avant : ${fmt(-b00/w0,2)} h)`:''}`;
+  document.getElementById('btnOut').textContent=outlier?'Retirer l\'étudiant à 15 h':'Ajouter un étudiant qui a révisé 15 h (et réussi)';
+}
+document.getElementById('btnOut').onclick=()=>{outlier=!outlier;render1();};
+
+// ===== 2 =====
+function render2(){const z=+document.getElementById('zS').value,p=sig(z);
+  document.getElementById('zV').textContent=`z = ${fmt(z,1)} → p = ${fmt(p)}`;
+  const{sx,sy,g}=axes(document.getElementById('sigSvg'),{W:440,H:260,pl:36,pr:10,pt:14,pb:28,xr:[-8,8],yr:[0,1],xt:[-8,-4,0,4,8],yt:[0,0.5,1],xl:'z',yl:'σ(z)'});
+  el('line',{x1:sx(-8),x2:sx(8),y1:sy(0.5),y2:sy(0.5),stroke:'#adb5bd','stroke-dasharray':'4 4'},g);
+  el('path',{d:line(sig,-8,8,sx,sy,0.05),fill:'none',stroke:'#7048e8','stroke-width':2.8},g);
+  el('line',{x1:sx(z),x2:sx(z),y1:sy(0),y2:sy(p),stroke:'#1d2433','stroke-dasharray':'3 3'},g);
+  el('line',{x1:sx(-8),x2:sx(z),y1:sy(p),y2:sy(p),stroke:'#1d2433','stroke-dasharray':'3 3'},g);
+  el('circle',{cx:sx(z),cy:sy(p),r:6,fill:p>=0.5?'#2b8a3e':'#c92a2a'},g);}
+document.getElementById('zS').oninput=render2;
+
+// ===== 3 =====
+function render3(){const f=+document.getElementById('fS').value;document.getElementById('fV').textContent='×'+fmt(f,1);
+  const pmax=1/f;const{sx,sy,g}=axes(document.getElementById('ratioSvg'),{W:760,H:240,pl:44,pr:12,pt:14,pb:28,xr:[0,0.5],yr:[0,1.2],xt:[0,0.1,0.2,0.3,0.4,0.5],yt:[0,0.4,0.8,1.2],xl:'vraie proba p',yl:'pénalité'});
+  el('path',{d:line(p=>((f-1)*p)**2,0.001,Math.min(0.5,pmax),sx,sy,0.005),fill:'none',stroke:'#e0661b','stroke-width':2.8},g);
+  el('path',{d:line(()=>Math.log(f),0,0.5,sx,sy,0.01),fill:'none',stroke:'#1c7ed6','stroke-width':2.8},g);
+  [[0.1,'A'],[0.3,'B']].forEach(([p,l])=>{if(p*f<=1){el('circle',{cx:sx(p),cy:sy(((f-1)*p)**2),r:6,fill:'#e0661b'},g);el('text',{x:sx(p),y:sy(((f-1)*p)**2)-10,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#e0661b'},g,l);}
+    el('circle',{cx:sx(p),cy:sy(Math.log(f)),r:6,fill:'#1c7ed6'},g);});}
+document.getElementById('fS').oninput=render3;
+
+// ===== 4 =====
+function render4(){const p=+document.getElementById('pS').value;document.getElementById('pV').textContent=fmt(p);
+  [['loss1',1],['loss0',0]].forEach(([id,y])=>{
+    const{sx,sy,g}=axes(document.getElementById(id),{W:440,H:260,pl:36,pr:10,pt:20,pb:28,xr:[0,1],yr:[0,5],xt:[0,0.5,1],yt:[0,1,2,3,4,5],xl:'p prédite',yl:''});
+    const svg=document.getElementById(id);
+    el('text',{x:44,y:14,'font-size':13,'font-weight':700,fill:y?'#2b8a3e':'#c92a2a'},svg,y?'Étudiant qui a RÉUSSI (y = 1)':'Étudiant qui a ÉCHOUÉ (y = 0)');
+    const ce=q=>y?-Math.log(q):-Math.log(1-q),ms=q=>y?(1-q)**2:q*q;
+    el('path',{d:line(ce,0.004,0.996,sx,sy,0.002),fill:'none',stroke:'#1c7ed6','stroke-width':2.8},g);
+    el('path',{d:line(ms,0,1,sx,sy,0.01),fill:'none',stroke:'#e0661b','stroke-width':2.2},g);
+    const v=ce(p);el('circle',{cx:sx(p),cy:sy(Math.min(v,4.95)),r:6,fill:'#1c7ed6'},g);el('circle',{cx:sx(p),cy:sy(ms(p)),r:5,fill:'#e0661b'},g);
+    el('text',{x:sx(y?0.04:0.96),y:34,'text-anchor':y?'start':'end','font-size':11,fill:'#1c7ed6','font-weight':700},g,y?'↑ vers +∞ quand p → 0':'vers +∞ quand p → 1 ↑');});
+  document.getElementById('lossTxt').innerHTML=
+   `p = ${fmt(p)} · si l'étudiant a <b style="color:#2b8a3e">réussi</b> : perte = −log(${fmt(p)}) = <b>${fmt(-Math.log(p))}</b> (MSE : ${fmt((1-p)**2)})<br>`+
+   `p = ${fmt(p)} · si l'étudiant a <b style="color:#c92a2a">échoué</b> : perte = −log(1 − ${fmt(p)}) = <b>${fmt(-Math.log(1-p))}</b> (MSE : ${fmt(p*p)})`;}
+document.getElementById('pS').oninput=render4;
+
+// ===== 6 + 7 =====
+let w=0,b=0,it=0,Jh=[],timer=null;const AL=0.3;
+function stepGD(){let gw=0,gb=0;HX.forEach((x,i)=>{const p=sig(w*x+b);gw+=(p-HY[i])*x;gb+=p-HY[i];});w-=AL*gw/HX.length;b-=AL*gb/HX.length;it++;Jh.push(lossJ(w,b,HX,HY));}
+function render6(){
+  const J=lossJ(w,b,HX,HY);
+  document.getElementById('gdInfo').innerHTML=`itération ${it} · w = ${fmt(w)} · b = ${fmt(b)} · J = ${fmt(J,4)}`;
+  const{sx,sy,g}=axes(document.getElementById('fitSvg'),{W:440,H:270,pl:36,pr:10,pt:14,pb:28,xr:[0,7],yr:[-0.05,1.05],xt:[0,1,2,3,4,5,6,7],yt:[0,0.5,1],xl:'heures',yl:'p(réussite)'});
+  el('line',{x1:sx(0),x2:sx(7),y1:sy(0.5),y2:sy(0.5),stroke:'#adb5bd','stroke-dasharray':'4 4'},g);
+  HX.forEach((x,i)=>{const p=sig(w*x+b);el('line',{x1:sx(x),x2:sx(x),y1:sy(HY[i]),y2:sy(p),stroke:HY[i]?'#2b8a3e':'#c92a2a','stroke-width':1.5,opacity:.5},g);});
+  el('path',{d:line(x=>sig(w*x+b),0,7,sx,sy,0.05),fill:'none',stroke:'#7048e8','stroke-width':2.8},g);
+  HX.forEach((x,i)=>el('circle',{cx:sx(x),cy:sy(HY[i]),r:6,fill:HY[i]?'#2b8a3e':'#c92a2a'},g));
+  const jj=[lossJ(0,0,HX,HY),...Jh],N=Math.max(20,jj.length-1);
+  const A=axes(document.getElementById('jSvg'),{W:440,H:270,pl:40,pr:10,pt:14,pb:28,xr:[0,N],yr:[0,0.8],yt:[0,0.2,0.4,0.6,0.8],xl:'itérations',yl:'J (cross-entropy)'});
+  let d='';const stp=Math.max(1,Math.floor(jj.length/300));jj.forEach((v,i)=>{if(i%stp===0||i===jj.length-1)d+=(d?'L':'M')+A.sx(i)+','+A.sy(v);});
+  el('path',{d,fill:'none',stroke:'#1c7ed6','stroke-width':2.5},A.g);
+  let h='<tr><th>Étudiant</th><th>Heures</th><th>Résultat y</th><th class="m">p prédite</th><th class="m">proba du vrai résultat</th><th class="m">perte −log</th></tr>';
+  HX.forEach((x,i)=>{const p=sig(w*x+b),q=HY[i]?p:1-p;h+=`<tr><td>${i+1}</td><td>${fmt(x,1)}</td><td style="color:${HY[i]?'#2b8a3e':'#c92a2a'};font-weight:700">${HY[i]?'1 réussi':'0 échoué'}</td><td class="m">${fmt(p)}</td><td class="m">${HY[i]?'p':'1 − p'} = ${fmt(q)}</td><td class="m">${fmt(-Math.log(q))}</td></tr>`;});
+  h+=`<tr><td colspan="5" style="text-align:right;font-weight:700">moyenne = J</td><td class="m" style="font-weight:700">${fmt(J,4)}</td></tr>`;
+  document.getElementById('stuTable').innerHTML=h;
+  // section 7
+  let L=1,l=0;HX.forEach((x,i)=>{const p=sig(w*x+b),q=HY[i]?p:1-p;L*=q;l+=Math.log(q);});
+  document.getElementById('likTable').innerHTML=`<table class="t"><tr><th>Quantité</th><th>Calcul</th><th class="m">Valeur</th><th>Objectif</th></tr>
+    <tr><td>Vraisemblance L</td><td>produit des 14 « proba du vrai résultat »</td><td class="m">${L.toExponential(3).replace('.',',')}</td><td>maximiser ↑</td></tr>
+    <tr><td>Log-vraisemblance ℓ</td><td>somme de leurs log = log L</td><td class="m">${fmt(l,4)}</td><td>maximiser ↑</td></tr>
+    <tr><td>Cross-entropy J</td><td>−ℓ / 14</td><td class="m">${fmt(-l/14,4)}</td><td>minimiser ↓</td></tr></table>`;
+}
+function stopAuto(){if(timer){clearInterval(timer);timer=null;document.getElementById('gdAuto').textContent='Lecture auto ⏵';}}
+document.getElementById('gd1').onclick=()=>{stepGD();render6();};
+document.getElementById('gd50').onclick=()=>{for(let k=0;k<50;k++)stepGD();render6();};
+document.getElementById('gdAuto').onclick=()=>{if(timer){stopAuto();return;}document.getElementById('gdAuto').textContent='Pause ⏸';timer=setInterval(()=>{for(let k=0;k<10;k++)stepGD();render6();if(it>=3000)stopAuto();},60);};
+document.getElementById('gdReset').onclick=()=>{stopAuto();w=0;b=0;it=0;Jh=[];render6();};
+
+render1();render2();render3();render4();render6();
+}
+</script>
+</body>
+</html>

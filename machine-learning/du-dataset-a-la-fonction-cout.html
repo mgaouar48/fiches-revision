@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Du dataset à la fonction coût, avec mes mots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#ffffff;
+  --y:#7048e8; --y-soft:#f0ebff; --x:#1c7ed6; --x-soft:#e7f1fc;
+  --a:#e0661b; --b:#178a7e; --err:#c92a2a; --ok:#2b8a3e; --warn:#b7791f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:38px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.cy{color:var(--y);font-weight:700}.cx{color:var(--x);font-weight:700}.ca{color:var(--a);font-weight:700}.cb{color:var(--b);font-weight:700}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:800px){.two{grid-template-columns:1fr}}
+/* flow */
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+.flow .box{flex:1 1 130px;border-radius:12px;padding:10px 12px;font-size:.92rem;border:1px solid var(--line);background:#fff}
+.flow .box b{display:block;font-size:.98rem}
+.flow .arr{align-self:center;font-weight:800;color:var(--muted)}
+.who{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 6px;border-radius:6px;margin-top:4px}
+.who.nous{background:#fff1e6;color:var(--a)}.who.machine{background:#e6f4ea;color:var(--ok)}
+/* dataset table */
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:center}
+th{font-size:.82rem;color:var(--muted);font-weight:700}
+th.fx{color:var(--x)}th.fy{color:var(--y)}
+td.cell{cursor:pointer;font-family:"JetBrains Mono",monospace}
+td.cell.x:hover,td.cell.x.on{background:var(--x-soft);outline:2px solid var(--x)}
+td.cell.yv{color:var(--y);font-family:"JetBrains Mono",monospace}
+td.ex{color:var(--muted);font-size:.85rem}
+.note{background:#f4f5f8;border-radius:10px;padding:12px 14px;margin-top:12px;font-size:.98rem}
+.big{font-size:1.5rem;font-family:"JetBrains Mono",monospace}
+sup,sub{font-size:.7em}
+/* matrices */
+.mats{display:flex;flex-wrap:wrap;gap:28px;align-items:center;justify-content:center}
+.mat{display:flex;align-items:center;gap:8px}
+.mat .name{font-family:"JetBrains Mono",monospace;font-size:1.3rem;font-weight:700}
+.br{position:relative;padding:4px 12px;display:grid;gap:2px 14px;font-family:"JetBrains Mono",monospace;font-size:.9rem}
+.br::before,.br::after{content:"";position:absolute;top:0;bottom:0;width:8px;border:2px solid var(--ink)}
+.br::before{left:0;border-right:none}.br::after{right:0;border-left:none}
+.br span{text-align:right}
+.dim{font-size:.82rem;color:var(--muted);text-align:center;margin-top:4px}
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 12px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+.slider{display:flex;align-items:center;gap:10px;margin:6px 0}
+.slider label{width:150px;font-weight:600}
+.slider input{flex:1}
+.slider .v{width:70px;font-family:"JetBrains Mono",monospace;text-align:right}
+svg{width:100%;height:auto;display:block}
+.jbox{display:flex;align-items:center;gap:12px;margin:10px 0}
+.jbar{flex:1;height:14px;background:#f1f3f5;border-radius:8px;overflow:hidden}
+.jbar div{height:100%;background:var(--err);transition:width .25s}
+.verdict{font-weight:700;margin-top:6px}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1rem;background:#f4f5f8;border-radius:10px;padding:10px 14px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.9em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.fix li{margin:7px 0}
+a{color:#3b5bdb}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>Du dataset à la fonction coût, avec mes mots</h1>
+<p class="sub">Fiche de révision : comment on passe des données à un modèle, puis aux erreurs, puis à l'algorithme qui trouve les meilleurs paramètres.</p>
+
+<!-- 1 FLOW -->
+<h2><span class="n">1</span>La chaîne en un coup d'œil</h2>
+<div class="card">
+  <div class="flow">
+    <div class="box"><b>Dataset</b>target <span class="cy">y</span> + features <span class="cx">x</span></div><span class="arr">→</span>
+    <div class="box"><b>Vecteur et matrice</b><span class="cy">y</span> (m×1), <span class="cx">X</span> (m×n)</div><span class="arr">→</span>
+    <div class="box"><b>Nuage de points</b>on regarde la forme</div><span class="arr">→</span>
+    <div class="box"><b>Modèle</b>linéaire ou polynomial<br><span class="who nous">c'est NOUS qui choisissons</span></div><span class="arr">→</span>
+    <div class="box"><b>Erreurs</b>prédit − réel</div><span class="arr">→</span>
+    <div class="box"><b>Fonction coût</b>somme des erreurs²</div><span class="arr">→</span>
+    <div class="box"><b>Algorithme d'apprentissage</b>descente de gradient<br><span class="who machine">c'est la MACHINE qui cherche</span></div>
+  </div>
+  <p style="margin:12px 0 0">Résultat : les <b>meilleurs paramètres</b>, ceux qui donnent les plus petites erreurs.</p>
+</div>
+
+<!-- 2 DATASET -->
+<h2><span class="n">2</span>Le dataset : target et features <span class="tag">clique sur une case</span></h2>
+<div class="two">
+  <div class="card">
+    <table id="ds"></table>
+    <p style="margin:10px 0 0;font-size:.92rem;color:var(--muted)">
+      <span class="cy">y = prix</span> : la <b>target</b>, ce qu'on veut prédire.<br>
+      <span class="cx">x = surface, qualité, nombre de pièces</span> : les <b>features</b>, les critères sur lesquels on s'appuie pour prédire.
+    </p>
+  </div>
+  <div class="card">
+    <div style="display:flex;gap:24px;flex-wrap:wrap">
+      <div><div class="big">m = 6</div><div style="color:var(--muted)">nombre d'<b>exemples</b> (lignes)</div></div>
+      <div><div class="big">n = 3</div><div style="color:var(--muted)">nombre de <b>features</b> (colonnes x)</div></div>
+    </div>
+    <div class="note">
+      <b>Convention pour pointer une case :</b>
+      <div class="big" style="margin:8px 0">x<sup>(i)</sup><sub>j</sub></div>
+      <b>en haut (i)</b> = numéro de l'<b>exemple</b> (la ligne)<br>
+      <b>en bas (j)</b> = numéro de la <b>feature</b> (la colonne)
+    </div>
+    <div class="note" id="pick" style="background:var(--x-soft)">Clique sur une case bleue du tableau.</div>
+  </div>
+</div>
+
+<!-- 3 MATRICES -->
+<h2><span class="n">3</span>Traduction en vecteur et en matrice</h2>
+<div class="card">
+  <div class="mats">
+    <div>
+      <div class="mat"><span class="name cy">y =</span><div class="br" id="vecY" style="grid-template-columns:auto"></div></div>
+      <div class="dim"><b>vecteur target</b> : m = 6 lignes, 1 colonne</div>
+    </div>
+    <div>
+      <div class="mat"><span class="name cx">X =</span><div class="br" id="matX" style="grid-template-columns:repeat(3,auto)"></div></div>
+      <div class="dim"><b>matrice features</b> : m = 6 lignes, n = 3 colonnes</div>
+    </div>
+  </div>
+  <p style="margin:14px 0 0">Une <b>ligne</b> de X = un exemple (un appartement). Une <b>colonne</b> de X = une feature. La ligne i de X et la case i de y décrivent le même appartement.</p>
+</div>
+
+<!-- 4 NUAGE + MODELE -->
+<h2><span class="n">4</span>Le nuage de points et le choix du modèle <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">On trace le prix en fonction d'une feature (ici la surface). C'est <b>nous</b> qui regardons la forme du nuage et qui <b>choisissons le type de modèle</b> qui l'épouse le mieux. Ensuite, c'est la <b>machine</b> qui trouve les valeurs des paramètres.</p>
+  <div class="controls">
+    <span style="font-weight:600;color:var(--muted)">Modèle :</span>
+    <button data-model="lin">Linéaire : ŷ = a·x + b</button>
+    <button data-model="poly">Polynomial : ŷ = a·x² + b·x + c</button>
+  </div>
+  <div class="two">
+    <div>
+      <svg id="cloud" viewBox="0 0 440 320"></svg>
+    </div>
+    <div>
+      <div class="formula" id="modelFormula"></div>
+      <p id="paramText"></p>
+      <div id="sliders"></div>
+      <div class="controls" style="margin-top:10px">
+        <button class="primary" id="btnBest">Laisser la machine trouver les meilleurs paramètres</button>
+        <button id="btnBad">Revenir à de mauvais paramètres</button>
+      </div>
+      <p style="font-size:.9rem;color:var(--muted);margin:4px 0 0">Les traits rouges sont les <b>erreurs</b> : l'écart entre le prix prédit (sur la courbe) et le prix réel (le point).</p>
+    </div>
+  </div>
+</div>
+
+<!-- 5 ERREURS ET COUT -->
+<h2><span class="n">5</span>Les erreurs et la fonction coût</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <table id="errT"></table>
+    </div>
+    <div>
+      <p style="margin-top:0">Pour chaque exemple : <b>erreur = prédit − réel</b>. On la met <b>au carré</b> (pour qu'elle soit toujours positive), puis on additionne tout :</p>
+      <div class="formula">J = <span class="frac"><span>1</span><span>2m</span></span> Σ (ŷ<sup>(i)</sup> − y<sup>(i)</sup>)²</div>
+      <div class="jbox"><b>J =</b><span class="mono" id="jval" style="width:90px"></span><div class="jbar"><div id="jbar"></div></div></div>
+      <div class="verdict" id="verdict"></div>
+      <p style="margin-bottom:0"><b>Bon modèle = petites erreurs = petit J.</b> Bouge les curseurs : quand la courbe s'éloigne du nuage, les traits rouges s'allongent et J grandit.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 6 ALGO -->
+<h2><span class="n">6</span>L'algorithme d'apprentissage</h2>
+<div class="card">
+  <p style="margin-top:0">Chercher les paramètres à la main avec des curseurs, c'est long. L'<b>algorithme d'apprentissage</b> le fait automatiquement : il trouve les paramètres qui <b>minimisent la fonction coût</b>, donc qui minimisent l'ensemble de nos erreurs.</p>
+  <p>Le plus connu est la <b>descente de gradient</b> : on part de paramètres quelconques et on descend la courbe de J pas à pas jusqu'au creux.</p>
+  <p style="margin-bottom:0">➜ La suite : <a href="descente-gradient.html">fiche « La descente de gradient, avec mes mots »</a>.</p>
+</div>
+
+<!-- 7 RECAP -->
+<h2><span class="n">7</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>Dataset</b> = une target <span class="cy">y</span> (ce qu'on prédit, ex. le prix) + des features <span class="cx">x</span> (les critères, ex. surface, qualité).</li>
+  <li><b>m</b> = nombre d'exemples (lignes), <b>n</b> = nombre de features (colonnes).</li>
+  <li><b>x<sup>(i)</sup><sub>j</sub></b> : en haut le numéro de l'exemple, en bas le numéro de la feature.</li>
+  <li><b>y</b> = vecteur de m lignes ; <b>X</b> = matrice de m lignes et n colonnes.</li>
+  <li>Avec le dataset on trace un <b>nuage de points</b> ; <b>nous</b> choisissons le type de modèle (linéaire, polynomial).</li>
+  <li>Les <b>paramètres</b> du modèle sont les coefficients du polynôme ; la <b>machine</b> trouve leurs meilleures valeurs.</li>
+  <li><b>Erreur</b> = prédit − réel ; <b>fonction coût</b> = somme (moyenne) des erreurs au carré.</li>
+  <li><b>Bon modèle</b> = petites erreurs ; l'<b>algorithme d'apprentissage</b> (ex. descente de gradient) trouve les paramètres qui minimisent la fonction coût.</li>
+</ol>
+</div>
+<div style="margin-top:36px;padding-top:14px;border-top:1px solid #e3e6ec;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span style="color:#5b6475;font-size:.9rem">Fiche de révision : Du dataset à la fonction coût</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+// ---------- données ----------
+const F = ['surface (m²)','qualité (1-5)','nb pièces'];
+const X = [[30,2,1],[45,3,2],[60,3,3],[75,4,3],[90,4,4],[110,5,5]];
+const Y = [100,128,172,201,245,288];
+const m = X.length, n = 3;
+const S = X.map(r=>r[0]);
+const fmt=(v,d=1)=>Number(v).toFixed(d).replace('.',',');
+
+// ---------- tableau dataset ----------
+const ds=document.getElementById('ds');
+let h='<tr><th>exemple i</th>'+F.map((f,j)=>`<th class="fx">x<sub>${j+1}</sub><br>${f}</th>`).join('')+'<th class="fy">y<br>prix (k€)</th></tr>';
+X.forEach((r,i)=>{h+=`<tr><td class="ex">${i+1}</td>`+r.map((v,j)=>`<td class="cell x" data-i="${i}" data-j="${j}">${v}</td>`).join('')+`<td class="cell yv">${Y[i]}</td></tr>`;});
+ds.innerHTML=h;
+ds.querySelectorAll('td.x').forEach(td=>td.onclick=()=>{
+  ds.querySelectorAll('td.x').forEach(t=>t.classList.remove('on'));td.classList.add('on');
+  const i=+td.dataset.i+1,j=+td.dataset.j+1;
+  document.getElementById('pick').innerHTML=`<span class="big">x<sup>(${i})</sup><sub>${j}</sub> = ${td.textContent}</span><br>exemple n°<b>${i}</b> (en haut), feature n°<b>${j}</b> = ${F[j-1]} (en bas).<br>Le prix réel de cet appartement est y<sup>(${i})</sup> = ${Y[i-1]} k€.`;
+});
+
+// ---------- matrices ----------
+document.getElementById('vecY').innerHTML=Y.map(v=>`<span>${v}</span>`).join('');
+document.getElementById('matX').innerHTML=X.flat().map(v=>`<span>${v}</span>`).join('');
+
+// ---------- moindres carrés (meilleurs paramètres) ----------
+function solve(A,b){const N=b.length;A=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<N;c++){let p=c;for(let r=c+1;r<N;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];
+    for(let r=0;r<N;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<=N;k++)A[r][k]-=f*A[c][k];}}
+  return A.map((r,i)=>r[N]/r[i]);}
+function fit(deg){const P=deg+1,A=[...Array(P)].map(()=>Array(P).fill(0)),b=Array(P).fill(0);
+  S.forEach((x,i)=>{const phi=[...Array(P)].map((_,k)=>Math.pow(x,deg-k));for(let r=0;r<P;r++){b[r]+=phi[r]*Y[i];for(let c=0;c<P;c++)A[r][c]+=phi[r]*phi[c];}});
+  return solve(A,b);}
+const BEST={lin:fit(1),poly:fit(2)};
+const BAD={lin:[1,60],poly:[-0.01,1,90]};
+const SPEC={
+  lin:{names:['a','b'],colors:['--a','--b'],ranges:[[0,4,0.01],[-100,200,1]],dec:[2,0],formula:'ŷ = <span class="ca">a</span>·x + <span class="cb">b</span>',txt:'Modèle linéaire : <b>2 paramètres</b>, a (la pente) et b (l\'ordonnée à l\'origine).'},
+  poly:{names:['a','b','c'],colors:['--a','--b','--y'],ranges:[[-0.03,0.03,0.0001],[-2,5,0.01],[-100,200,1]],dec:[4,2,0],formula:'ŷ = <span class="ca">a</span>·x² + <span class="cb">b</span>·x + <span class="cy">c</span>',txt:'Modèle polynomial de degré 2 : <b>3 paramètres</b>, les coefficients a, b et c du polynôme.'}
+};
+let model='lin', theta=[...BAD.lin], anim=null;
+
+const pred=(x)=>model==='lin'?theta[0]*x+theta[1]:theta[0]*x*x+theta[1]*x+theta[2];
+const cost=()=>S.reduce((s,x,i)=>s+(pred(x)-Y[i])**2,0)/(2*m);
+
+function buildSliders(){
+  const sp=SPEC[model];
+  document.getElementById('modelFormula').innerHTML=sp.formula;
+  document.getElementById('paramText').innerHTML=sp.txt;
+  document.getElementById('sliders').innerHTML=sp.names.map((nm,k)=>`<div class="slider"><label style="color:var(${sp.colors[k]})">paramètre ${nm}</label><input type="range" id="s${k}" min="${sp.ranges[k][0]}" max="${sp.ranges[k][1]}" step="${sp.ranges[k][2]}"><span class="v" id="v${k}"></span></div>`).join('');
+  sp.names.forEach((_,k)=>{document.getElementById('s'+k).oninput=e=>{stop();theta[k]=+e.target.value;update();};});
+  document.querySelectorAll('[data-model]').forEach(b=>b.classList.toggle('sel',b.dataset.model===model));
+}
+
+// ---------- graphe ----------
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+function draw(){
+  const svg=document.getElementById('cloud');svg.innerHTML='';
+  const W=440,H=320,pl=46,pr=12,pt=14,pb=36,xr=[20,120],yr=[50,330];
+  const sx=v=>pl+(v-xr[0])/(xr[1]-xr[0])*(W-pl-pr), sy=v=>H-pb-(v-yr[0])/(yr[1]-yr[0])*(H-pt-pb);
+  for(let t=20;t<=120;t+=20){el('line',{x1:sx(t),x2:sx(t),y1:pt,y2:H-pb,stroke:'#eef0f4'},svg);el('text',{x:sx(t),y:H-pb+15,'text-anchor':'middle','font-size':11,fill:'#5b6475'},svg,t);}
+  for(let t=50;t<=330;t+=50){el('line',{x1:pl,x2:W-pr,y1:sy(t),y2:sy(t),stroke:'#eef0f4'},svg);el('text',{x:pl-6,y:sy(t)+4,'text-anchor':'end','font-size':11,fill:'#5b6475'},svg,t);}
+  el('line',{x1:pl,x2:W-pr,y1:H-pb,y2:H-pb,stroke:'#1d2433'},svg);el('line',{x1:pl,x2:pl,y1:pt,y2:H-pb,stroke:'#1d2433'},svg);
+  el('text',{x:W-pr,y:H-4,'text-anchor':'end','font-size':12,'font-weight':700,fill:'#1c7ed6'},svg,'x₁ = surface (m²)');
+  el('text',{x:pl+6,y:pt+12,'font-size':12,'font-weight':700,fill:'#7048e8'},svg,'y = prix (k€)');
+  const defs=el('defs',{},svg),cp=el('clipPath',{id:'cl'},defs);el('rect',{x:pl,y:pt,width:W-pl-pr,height:H-pt-pb},cp);
+  const g=el('g',{'clip-path':'url(#cl)'},svg);
+  S.forEach((x,i)=>el('line',{x1:sx(x),x2:sx(x),y1:sy(Y[i]),y2:sy(pred(x)),stroke:'#c92a2a','stroke-width':2.5},g));
+  let d='';for(let x=xr[0];x<=xr[1];x+=1)d+=(d?'L':'M')+sx(x)+','+sy(pred(x));
+  el('path',{d,fill:'none',stroke:'#1d2433','stroke-width':2.5},g);
+  S.forEach((x,i)=>{el('circle',{cx:sx(x),cy:sy(Y[i]),r:6,fill:'#7048e8'},g);el('circle',{cx:sx(x),cy:sy(pred(x)),r:3.5,fill:'#fff',stroke:'#1d2433','stroke-width':1.5},g);});
+}
+
+function update(){
+  const sp=SPEC[model];
+  sp.names.forEach((_,k)=>{const s=document.getElementById('s'+k);s.value=theta[k];document.getElementById('v'+k).textContent=fmt(theta[k],sp.dec[k]);});
+  draw();
+  // tableau erreurs
+  let t='<tr><th>i</th><th>surface x<sup>(i)</sup></th><th>prédit ŷ<sup>(i)</sup></th><th>réel y<sup>(i)</sup></th><th>erreur ŷ − y</th><th>erreur²</th></tr>',sum=0;
+  S.forEach((x,i)=>{const p=pred(x),e=p-Y[i];sum+=e*e;t+=`<tr><td>${i+1}</td><td class="mono">${x}</td><td class="mono">${fmt(p)}</td><td class="mono" style="color:var(--y)">${Y[i]}</td><td class="mono" style="color:var(--err)">${e>=0?'+':''}${fmt(e)}</td><td class="mono">${fmt(e*e,0)}</td></tr>`;});
+  t+=`<tr><td colspan="5" style="text-align:right;font-weight:700">somme des erreurs²</td><td class="mono" style="font-weight:700">${fmt(sum,0)}</td></tr>`;
+  document.getElementById('errT').innerHTML=t;
+  const Jv=cost();
+  document.getElementById('jval').textContent=fmt(Jv,1);
+  document.getElementById('jbar').style.width=Math.min(100,Math.sqrt(Jv/3000)*100)+'%';
+  const v=document.getElementById('verdict');
+  if(Jv<30){v.style.color='var(--ok)';v.textContent='Erreurs très petites : bon modèle, on est au minimum (ou presque).';}
+  else if(Jv<300){v.style.color='var(--warn)';v.textContent='Erreurs moyennes : on peut encore faire mieux.';}
+  else{v.style.color='var(--err)';v.textContent='Grosses erreurs : mauvais paramètres.';}
+}
+
+function stop(){if(anim){cancelAnimationFrame(anim);anim=null;}}
+function animateTo(target){
+  stop();const from=[...theta],t0=performance.now(),D=1200;
+  const tick=now=>{const u=Math.min(1,(now-t0)/D),e=1-Math.pow(1-u,3);theta=from.map((f,k)=>f+(target[k]-f)*e);update();if(u<1)anim=requestAnimationFrame(tick);else anim=null;};
+  anim=requestAnimationFrame(tick);
+}
+document.getElementById('btnBest').onclick=()=>animateTo(BEST[model]);
+document.getElementById('btnBad').onclick=()=>animateTo(BAD[model]);
+document.querySelectorAll('[data-model]').forEach(b=>b.onclick=()=>{stop();model=b.dataset.model;theta=[...BAD[model]];buildSliders();update();});
+buildSliders();update();
+</script>
+</body>
+</html>

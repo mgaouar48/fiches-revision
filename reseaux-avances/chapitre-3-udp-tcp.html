@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La couche transport : UDP et TCP, avec mes mots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff; --hl:#fff3bf;
+  --app:#7048e8; --tcp:#e0661b; --udp:#1c7ed6; --ok:#2b8a3e; --bad:#c92a2a;
+  --acked:#8ce99a; --sent:#ffc078; --usable:#74c0fc; --out:#e9ecef;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:820px){.two,.three{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+input[type=range]{flex:1;min-width:150px}
+input[type=number]{font:inherit;font-family:"JetBrains Mono",monospace;padding:5px 8px;border:1px solid var(--line);border-radius:8px;width:110px}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.95rem;margin:8px 0;min-height:46px}
+table.t{border-collapse:collapse;width:100%;font-size:.93rem}
+table.t th,table.t td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+table.t td.m{font-family:"JetBrains Mono",monospace}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1.05rem;background:#f4f5f8;border-radius:10px;padding:10px 14px;margin:8px 0;text-align:center}
+/* ports */
+.ports{display:flex;height:40px;border-radius:10px;overflow:hidden;font-size:.82rem;font-weight:700;color:#fff;margin:8px 0}
+.ports div{display:grid;place-items:center;text-align:center;line-height:1.1;padding:0 4px}
+/* header */
+.hdr{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;font-size:.78rem;margin:8px 0}
+.hdr .bitn{font-family:"JetBrains Mono",monospace;font-size:.62rem;color:var(--muted);text-align:center}
+.hdr .f{border-radius:6px;padding:8px 2px;text-align:center;font-weight:700;cursor:pointer;color:#1d2433;background:#e7f1fc;border:2px solid transparent;line-height:1.15}
+.hdr .f:hover,.hdr .f.on{border-color:var(--ink)}
+.hdr .f small{display:block;font-weight:600;color:#5b6475;font-size:.7rem}
+.flagrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.flag{font-family:"JetBrains Mono",monospace;font-weight:700;border:2px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;background:#fff;min-width:64px;text-align:center}
+.flag.on{background:var(--tcp);border-color:var(--tcp);color:#fff}
+.flag small{display:block;font-size:.65rem;opacity:.8}
+/* window */
+.win{display:grid;gap:3px;margin:10px 0}
+.win .row{display:grid;gap:3px}
+.win .seg{height:46px;border-radius:6px;display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-size:.7rem;font-weight:700;text-align:center;line-height:1.1;position:relative}
+.win .lab{font-size:.78rem;font-weight:700;color:var(--muted);align-self:center}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted);margin:4px 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c);border:1px solid #adb5bd}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.fix li{margin:8px 0}
+.note{color:var(--muted);font-size:.9rem}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>La couche transport : UDP et TCP, avec mes mots</h1>
+<p class="sub">Fiche de révision, suite de « Le modèle OSI ». Les applications, les sockets et les ports, puis UDP, puis TCP en détail : en-tête, ouverture et fermeture de connexion, acquittements et fenêtre glissante.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>Les applications, les sockets et les ports <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Les applications communiquent avec la couche transport à travers un <b>socket</b> : c'est le « point de branchement » d'une application sur le réseau, identifié par une <b>adresse IP</b> + un <b>numéro de port</b> (+ le protocole, TCP ou UDP).</p>
+  <ul>
+    <li><b>Deux applications ne peuvent pas utiliser le même numéro de port</b> sur la même machine (pour le même protocole).</li>
+    <li>Les ports <b>0 à 1023</b> sont <b>réservés</b> aux protocoles applicatifs prédéfinis (80 HTTP, 443 HTTPS, 22 SSH, 21 FTP, 53 DNS…).</li>
+    <li>Quand une application A a ouvert un port, les autres applications (de la même machine ou d'une autre) peuvent communiquer avec elle via un socket.</li>
+    <li>Une application <b>serveur</b> est généralement <b>multi-processus</b> (ou multi-thread) : un processus par client, pour en servir plusieurs en même temps.</li>
+  </ul>
+  <div class="ports"><div style="flex:1024;background:#7048e8;min-width:170px;font-size:.75rem">0 – 1023<br>réservés</div><div style="flex:48128;background:#e0661b">1024 – 49151 : enregistrés</div><div style="flex:16384;background:#1c7ed6">49152 – 65535<br>dynamiques (côté client)</div></div>
+  <div class="controls"><button class="primary" id="cliNew">Un nouveau client se connecte au port 80</button><button id="cliClash">Une 2<sup>e</sup> appli veut ouvrir le port 80</button><button id="cliReset">Recommencer ↺</button></div>
+  <div class="two">
+    <svg id="sockSvg" viewBox="0 0 440 330"></svg>
+    <div>
+      <div class="log" id="sockLog">Le serveur 192.168.1.3 a trois applications, chacune sur son port. Fais connecter des clients.</div>
+      <table class="t" id="connTable"></table>
+    </div>
+  </div>
+  <p class="note" style="margin-bottom:0">Comment un seul port 80 sert-il plusieurs clients ? Une connexion TCP est identifiée par <b>4 valeurs</b> : IP source, port source, IP destination, port destination. Deux clients ont forcément une IP ou un port source différent, donc ce sont deux connexions distinctes.</p>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Le rôle de la couche transport et l'empilement des protocoles</h2>
+<div class="card">
+  <p style="margin-top:0">La couche transport <b>livre les données à la bonne application</b>. Exemple : l'application A (machine 192.168.1.2) envoie des données à l'application B (machine 192.168.1.3). La couche transport enveloppe les données de A avec un <b>en-tête transport</b> qui contient le <b>port de l'application source</b> et le <b>port de l'application destination</b>. L'adresse IP amène le paquet à la bonne machine ; le port l'amène à la bonne application.</p>
+  <svg id="encSvg" viewBox="0 0 760 120"></svg>
+  <p>Les protocoles <b>applicatifs</b> (HTTP, FTP…) s'occupent de la « bonne formulation » des échanges : quoi dire et comment. Pour transmettre, ils s'appuient sur un protocole de <b>transport</b> (TCP ou UDP), qui fait passer la communication. On empile donc les protocoles les uns sur les autres :</p>
+  <table class="t">
+    <tr><th>Protocole applicatif</th><th>Utilise</th><th>Port</th></tr>
+    <tr><td>HTTP / HTTPS (web)</td><td><b style="color:var(--tcp)">TCP</b></td><td class="m">80 / 443</td></tr>
+    <tr><td>FTP (fichiers)</td><td><b style="color:var(--tcp)">TCP</b></td><td class="m">21 (+ 20)</td></tr>
+    <tr><td>SSH, SMTP (mail)</td><td><b style="color:var(--tcp)">TCP</b></td><td class="m">22, 25</td></tr>
+    <tr><td>DNS</td><td><b style="color:var(--udp)">UDP</b> pour les requêtes courtes, <b style="color:var(--tcp)">TCP</b> pour les grosses réponses</td><td class="m">53</td></tr>
+    <tr><td>Appels audio/vidéo, jeux en ligne</td><td><b style="color:var(--udp)">UDP</b></td><td class="m">variable</td></tr>
+  </table>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>UDP et TCP face à une perte <span class="tag">animé</span></h2>
+<div class="card">
+  <div class="two">
+    <div class="box" style="border-left:5px solid var(--udp)"><b style="color:var(--udp)">UDP : simple et rapide, non fiable</b>
+      <ul style="margin:6px 0 0;padding-left:20px">
+        <li>Il fait seulement passer le message à l'application destination.</li>
+        <li><b>Ni segmentation, ni remise en ordre</b> : si l'application en a besoin, elle doit s'en charger elle-même.</li>
+        <li>Seul contrôle : le <b>checksum</b>. Un message erroné est <b>ignoré</b>, et la source n'est <b>pas prévenue</b>.</li>
+        <li>Utilisé en <b>temps réel</b> : jeux en ligne, appels Skype ou WhatsApp, vidéo en direct. Mieux vaut perdre une image que la recevoir en retard.</li>
+      </ul></div>
+    <div class="box" style="border-left:5px solid var(--tcp)"><b style="color:var(--tcp)">TCP : fiable et orienté connexion</b>
+      <ul style="margin:6px 0 0;padding-left:20px">
+        <li>Le protocole transport le plus utilisé (d'où son nom dans « TCP/IP »).</li>
+        <li><b>Orienté connexion</b> : une connexion est ouverte avant d'échanger (section 6). <b>Fiable</b> : il garantit la livraison, dans l'ordre (acquittements, retransmissions).</li>
+        <li><b>Full duplex</b> : les deux côtés envoient en même temps.</li>
+        <li>L'application lui donne un <b>flux</b> d'octets ; TCP le <b>découpe en segments</b>, les encapsule et les passe à la couche réseau.</li>
+        <li><b>Contrôle de flux</b> par fenêtre glissante (section 8). Chaque segment envoyé lance un <b>chrono</b> : sans ACK avant la fin, il est retransmis ; après trop d'échecs, TCP abandonne.</li>
+      </ul></div>
+  </div>
+  <div class="controls" style="margin-top:12px"><button class="primary" id="cmpGo">Envoyer 5 messages (le n°3 se perd)</button></div>
+  <svg id="cmpSvg" viewBox="0 0 760 300"></svg>
+  <div class="log" id="cmpLog">Les deux protocoles envoient les messages 1 à 5. Le réseau perd le n°3 et inverse 4 et 5.</div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>L'en-tête d'un segment TCP <span class="tag">clique sur un champ</span></h2>
+<div class="card">
+  <p style="margin-top:0">Lecture ligne par ligne, chaque ligne fait 32 bits (4 octets). Sans options, l'en-tête fait <b>20 octets</b>.</p>
+  <div class="hdr" id="hdr"></div>
+  <div class="log" id="hdrLog" style="min-height:90px">Clique sur un champ pour voir son rôle.</div>
+  <h3>Le champ offset : où s'arrête l'en-tête</h3>
+  <p style="margin-top:0">L'offset (4 bits) donne la taille de l'en-tête en <b>mots de 4 octets</b>. Il indique donc où l'en-tête s'arrête et où les données de l'application commencent.</p>
+  <div class="controls"><span class="lbl">Valeur de l'offset :</span><input type="range" id="offS" min="5" max="15" step="1" value="5"><b class="mono" id="offV" style="width:340px"></b></div>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>Les flags de contrôle <span class="tag">clique sur un flag</span></h2>
+<div class="card">
+  <p style="margin-top:0">Chacun des 6 bits a une signification. Allumer un flag = mettre son bit à 1.</p>
+  <div class="flagrow" id="flagRow"></div>
+  <div class="controls"><span class="lbl">Segments typiques :</span><button data-pre="SYN">ouverture (SYN)</button><button data-pre="SYN,ACK">réponse (SYN + ACK)</button><button data-pre="ACK">acquittement (ACK)</button><button data-pre="PSH,ACK">données à remonter (PSH + ACK)</button><button data-pre="FIN,ACK">fin (FIN + ACK)</button><button data-pre="RST">coupure brutale (RST)</button></div>
+  <div class="log" id="flagLog"></div>
+</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>Ouvrir et fermer une connexion TCP <span class="tag">pas à pas</span></h2>
+<div class="card">
+  <p style="margin-top:0">Avant tout, <b>B (le serveur)</b> crée un socket et écoute les connexions entrantes sur le port NUMPORT : en pratique, on instancie un socket avec NUMPORT en argument, puis on attend avec <span class="mono">accept()</span>. <b>A (le client)</b> lance la connexion avec <span class="mono">connect()</span>.</p>
+  <div class="controls"><button class="primary" id="hsStep">Étape suivante ▶</button><button id="hsReset">Recommencer ↺</button><span class="mono" id="hsWhere"></span></div>
+  <div class="two">
+    <svg id="hsSvg" viewBox="0 0 440 560"></svg>
+    <div>
+      <div class="log" id="hsLog" style="min-height:150px"></div>
+      <div class="box"><b>À retenir sur les numéros</b><br>Chaque côté choisit un numéro de séquence de départ au hasard (ici 100 pour A, 300 pour B). Un SYN ou un FIN « compte » pour 1, comme un octet de données : on répond donc avec ACK = numéro reçu + 1.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>Les acquittements cumulatifs</h2>
+<div class="card">
+  <p style="margin-top:0">Le numéro de séquence compte les <b>octets</b> : c'est le numéro du premier octet de données du segment. L'ACK est <b>cumulatif</b> : un ACK de valeur <b>201</b> veut dire « j'ai bien reçu <b>tous</b> les octets jusqu'à 200, j'attends l'octet 201 ».</p>
+  <p style="margin-bottom:0">Si des octets à partir de 201 ont été envoyés et même reçus, ils ne sont <b>pas</b> acquittés tant que l'octet 201 manque : un ACK cumulatif ne peut pas « sauter » un trou. Le simulateur de la section 8 le montre.</p>
+</div>
+
+<!-- 8 -->
+<h2><span class="n">8</span>La fenêtre glissante <span class="tag">simulateur</span></h2>
+<div class="card">
+  <p style="margin-top:0">Chaque ACK du récepteur contient une valeur <b>window size</b> : la quantité de données qu'il peut encore mettre en mémoire tampon (son buffer). L'émetteur ne peut donc pas avoir plus de données envoyées <b>et pas encore acquittées</b> que cette taille. Les octets, côté émetteur, se rangent en quatre zones :</p>
+  <div class="legend"><span style="--c:var(--acked)">envoyés et acquittés (à gauche du bord gauche)</span><span style="--c:var(--sent)">envoyés, pas encore acquittés</span><span style="--c:var(--usable)">fenêtre utilisable (on peut encore envoyer)</span><span style="--c:var(--out)">hors fenêtre (interdit pour l'instant)</span></div>
+  <div class="formula">fenêtre annoncée = (envoyés non acquittés) + (fenêtre utilisable)</div>
+  <div class="controls">
+    <span class="lbl">Fenêtre :</span><input type="range" id="wS" min="200" max="600" step="100" value="400" style="flex:0 0 140px;min-width:120px"><b class="mono" id="wV"></b>
+    <span class="lbl" style="margin-left:10px">Si le chrono expire :</span><button data-strat="gbn">tout renvoyer depuis le trou</button><button data-strat="sel">renvoyer seulement le segment manquant</button>
+  </div>
+  <div class="controls">
+    <button class="primary" id="wSend">Émetteur : envoyer un segment</button><button id="wLose">Le prochain segment sera perdu</button><button id="wAck">Récepteur : envoyer un ACK</button><button id="wTo">Le chrono expire</button><button id="wReset">Recommencer ↺</button>
+  </div>
+  <div class="win" id="win"></div>
+  <div class="log" id="wLog"></div>
+  <p class="note" style="margin-bottom:0">Si l'émetteur a envoyé toute la fenêtre utilisable, il <b>s'arrête</b> jusqu'à recevoir un ACK. Chaque ACK fait <b>glisser</b> la fenêtre vers la droite, jusqu'au numéro acquitté. Un segment envoyé dont le chrono expire sans ACK qui le couvre est retransmis.</p>
+</div>
+
+<!-- 9 -->
+<h2><span class="n">9</span>Le problème de l'acquittement cumulatif</h2>
+<div class="card">
+  <p style="margin-top:0">On envoie 100 segments et <b>seul le 3<sup>e</sup></b> est perdu. Le destinataire a reçu 99 segments, mais il ne peut acquitter que <b>les 2 premiers</b> : tous ses ACK disent « j'attends le 3<sup>e</sup> ». L'émetteur ne sait pas que les 97 autres sont arrivés. Deux stratégies :</p>
+  <div class="two">
+    <div class="box"><b>1. Tout retransmettre depuis le trou</b> (Go-Back-N)<br>On renvoie le 3<sup>e</sup> et tous les suivants non acquittés. Simple, mais on renvoie 97 segments déjà reçus : gaspillage.</div>
+    <div class="box"><b>2. Retransmettre segment par segment</b> (répétition sélective)<br>On attend l'expiration du chrono de <b>chaque</b> segment, et on ne renvoie que ceux dont le chrono expire. Moins de gaspillage, mais il faut attendre les chronos.</div>
+  </div>
+  <p style="margin-bottom:0"><b>En pratique, TCP fait mieux</b> : (a) le <b>fast retransmit</b> : 3 ACK identiques (dupliqués) suffisent à deviner une perte et à renvoyer le segment manquant sans attendre le chrono ; (b) l'option <b>SACK</b> (selective acknowledgment) : le récepteur indique, dans les options, les blocs reçus au-delà du trou, et l'émetteur ne renvoie que ce qui manque vraiment.</p>
+</div>
+
+<!-- 10 -->
+<h2><span class="n">10</span>L'option window scale <span class="tag">calculateur</span></h2>
+<div class="card">
+  <p style="margin-top:0">Le champ window fait 2 octets : au maximum 65 535 octets, trop petit pour les connexions rapides. L'option <b>window scale</b>, placée dans le champ options, donne une valeur <b>i entre 0 et 14</b> : la vraie fenêtre vaut <b>window × 2<sup>i</sup></b>. Elle est échangée <b>une seule fois, à l'ouverture</b> (dans les segments SYN), puis s'applique à toute la connexion.</p>
+  <div class="controls"><span class="lbl">Champ window :</span><input type="number" id="wsVal" min="0" max="65535" value="65535"><span class="lbl" style="margin-left:10px">i :</span><input type="range" id="wsI" min="0" max="14" step="1" value="7" style="flex:0 0 200px;min-width:150px"><b class="mono" id="wsIV"></b></div>
+  <div class="formula" id="wsRes"></div>
+</div>
+
+<!-- 11 -->
+<h2><span class="n">11</span>Contrôle de flux et contrôle de congestion</h2>
+<div class="card">
+  <p style="margin-top:0">Deux mécanismes qui limitent la vitesse de l'émetteur, mais pour protéger deux choses différentes :</p>
+  <div class="two">
+    <div class="box" style="border-left:5px solid var(--ok)"><b>Contrôle de flux : protéger le récepteur</b><br>Le <b>récepteur</b> annonce dans le champ window (et le window scale) combien il peut encore recevoir. L'émetteur ne doit pas noyer son buffer. C'est la fenêtre glissante de la section 8.</div>
+    <div class="box" style="border-left:5px solid var(--bad)"><b>Contrôle de congestion : protéger le réseau</b><br>La <b>congestion</b> se produit quand le débit de paquets vers un nœud (un routeur) dépasse sa capacité de traitement : il perd des paquets. L'<b>émetteur</b> estime lui-même la capacité du réseau avec une <b>fenêtre de congestion</b> : il augmente son débit petit à petit, et le réduit fortement dès qu'il détecte une perte.</div>
+  </div>
+  <div class="formula">ce que l'émetteur peut envoyer sans ACK = min( fenêtre du récepteur , fenêtre de congestion )</div>
+  <svg id="congSvg" viewBox="0 0 760 260"></svg>
+  <p class="note" style="margin-bottom:0">Schéma illustratif de la fenêtre de congestion : démarrage rapide (elle double à chaque aller-retour), puis croissance lente (+1 par aller-retour) au-delà d'un seuil, et division par 2 à chaque perte détectée.</p>
+</div>
+
+<!-- recap -->
+<h2><span class="n">✓</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>Socket</b> = IP + port (+ protocole). Un port par application et par protocole. Ports 0–1023 réservés. Une connexion TCP = 4 valeurs (IP et port, source et destination).</li>
+  <li><b>Couche transport</b> : livre à la bonne application grâce aux ports. Les protocoles applicatifs (HTTP, FTP, DNS) s'appuient sur TCP ou UDP.</li>
+  <li><b>UDP</b> : simple, rapide, non fiable ; ni découpage ni remise en ordre ; checksum seulement, message erroné ignoré sans prévenir. Temps réel.</li>
+  <li><b>TCP</b> : orienté connexion, fiable, full duplex, flux d'octets découpé en segments, chrono + retransmission.</li>
+  <li><b>En-tête TCP</b> (20 à 60 octets) : ports (2 + 2), séquence (4), acquittement (4), offset (4 bits), réservé, flags, window (2), checksum (2), pointeur urgent (2), options (0 à 40 octets).</li>
+  <li><b>Flags</b> : URG, ACK, PSH, RST, SYN, FIN.</li>
+  <li><b>Ouverture</b> : SYN → SYN+ACK → ACK (three-way handshake). <b>Fermeture</b> : FIN → ACK dans chaque sens (4 segments).</li>
+  <li><b>ACK cumulatif</b> : ACK 201 = tout reçu jusqu'à 200. Un trou bloque l'acquittement de la suite.</li>
+  <li><b>Fenêtre glissante</b> : envoyés non acquittés + utilisable = fenêtre annoncée par le récepteur. Chaque ACK la fait glisser. <b>Window scale</b> : × 2<sup>i</sup>, i de 0 à 14, fixé à l'ouverture.</li>
+  <li><b>Flux</b> = protéger le récepteur (window) ; <b>congestion</b> = protéger le réseau (fenêtre de congestion). Perte isolée : Go-Back-N, répétition sélective, fast retransmit, SACK.</li>
+</ol>
+</div>
+<div class="sig"><span class="note">Fiche de révision : la couche transport, UDP et TCP</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+function animate(svg,segs,done){const layer=el('g',{},svg);const dots=segs.map(s=>{const g=el('g',{opacity:0},layer);el('circle',{r:s.r||11,fill:s.color||'#f2c94c',stroke:'#1d2433','stroke-width':1.5},g);if(s.label)el('text',{'text-anchor':'middle',y:4,'font-size':11,'font-weight':800,fill:'#1d2433'},g,s.label);return g;});
+  const t0=performance.now(),end=Math.max(...segs.map(s=>(s.delay||0)+(s.dur||700)));
+  (function tick(now){const t=now-t0;segs.forEach((s,i)=>{const u=(t-(s.delay||0))/(s.dur||700);if(u<0||u>1){dots[i].setAttribute('opacity',0);return;}
+      const x=s.from[0]+(s.to[0]-s.from[0])*u,y=s.from[1]+(s.to[1]-s.from[1])*u;dots[i].setAttribute('opacity',s.fade&&u>0.5?Math.max(0,1-(u-0.5)*4):1);dots[i].setAttribute('transform',`translate(${x},${y})`);});
+    if(t<end+40)requestAnimationFrame(tick);else{layer.remove();done&&done();}})(t0);}
+
+// ===== 1 : sockets =====
+let clients=[],clash=false;const CLIP=['192.168.1.2','192.168.1.7','10.0.0.5','192.168.1.2'];
+function drawSock(){const s=$('sockSvg');s.innerHTML='';
+  el('rect',{x:150,y:10,width:280,height:310,rx:14,fill:'#f4f5f8',stroke:'#ced4da'},s);
+  el('text',{x:290,y:32,'text-anchor':'middle','font-size':13,'font-weight':800,fill:'#1d2433'},s,'Serveur 192.168.1.3');
+  const apps=[['Serveur web','TCP 80','#7048e8',70],['SSH','TCP 22','#495057',200],['DNS','UDP 53','#1c7ed6',265]];
+  apps.forEach(([n,p,c,y])=>{el('rect',{x:240,y:y-8,width:180,height:40,rx:8,fill:c},s);el('text',{x:330,y:y+10,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#fff'},s,n);el('text',{x:330,y:y+25,'text-anchor':'middle','font-size':11,fill:'#fff','font-family':'JetBrains Mono'},s,p);
+    el('circle',{cx:240,cy:y+12,r:7,fill:'#fff',stroke:c,'stroke-width':3},s);});
+  // processus fils
+  clients.forEach((c,i)=>{const y=118+i*17;el('rect',{x:262,y,width:150,height:14,rx:4,fill:'#e5dbff'},s);el('text',{x:337,y:y+11,'text-anchor':'middle','font-size':10,fill:'#5f3dc4','font-weight':700},s,`processus n°${i+1} → client ${i+1}`);});
+  if(clash){el('rect',{x:160,y:120+clients.length*17,width:80,height:30,rx:6,fill:'#fdecec',stroke:'#c92a2a'},s);el('text',{x:200,y:139+clients.length*17,'text-anchor':'middle','font-size':10,fill:'#c92a2a','font-weight':700},s,'appli B ✗ 80');}
+  clients.forEach((c,i)=>{const y=60+i*62;el('rect',{x:6,y,width:110,height:44,rx:8,fill:'#fff',stroke:'#1d2433','stroke-width':1.8},s);
+    el('text',{x:61,y:y+18,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#1d2433'},s,'client '+(i+1));el('text',{x:61,y:y+34,'text-anchor':'middle','font-size':9.5,fill:'#5b6475','font-family':'JetBrains Mono'},s,c.ip+':'+c.port);
+    el('line',{x1:116,y1:y+22,x2:233,y2:82,stroke:'#7048e8','stroke-width':1.6,'stroke-dasharray':'5 4'},s);});
+  $('connTable').innerHTML='<tr><th>#</th><th>IP source : port</th><th>IP dest : port</th></tr>'+(clients.length?clients.map((c,i)=>`<tr><td>${i+1}</td><td class="m">${c.ip}:${c.port}</td><td class="m">192.168.1.3:80</td></tr>`).join(''):'<tr><td colspan="3" class="note">aucune connexion</td></tr>');}
+$('cliNew').onclick=()=>{if(clients.length>=4){$('sockLog').innerHTML='Assez de clients pour l\'exemple : recommence si tu veux.';return;}
+  const port=49152+Math.floor(Math.random()*16000);clients.push({ip:CLIP[clients.length],port});drawSock();
+  const c=clients[clients.length-1];
+  $('sockLog').innerHTML=`Le client ${clients.length} (${c.ip}) se connecte au port <b>80</b> depuis un port <b>dynamique</b> choisi par son système : <b>${c.port}</b>. Le serveur crée un <b>processus</b> dédié à ce client (serveur multi-processus).`+(clients.length===4?` Le client 4 a la <b>même IP</b> que le client 1, mais un port source différent : c'est bien une autre connexion.`:'');};
+$('cliClash').onclick=()=>{clash=true;drawSock();$('sockLog').innerHTML='Une 2<sup>e</sup> application (B) essaie d\'ouvrir le port 80 en TCP : <b>refusé</b> (erreur « Address already in use »), car le serveur web l\'occupe déjà. Elle pourrait par contre ouvrir le port 80 en <b>UDP</b>, ou un autre port TCP.';};
+$('cliReset').onclick=()=>{clients=[];clash=false;drawSock();$('sockLog').innerHTML='Le serveur 192.168.1.3 a trois applications, chacune sur son port. Fais connecter des clients.';};
+drawSock();
+
+// ===== 2 : encapsulation transport =====
+(function(){const s=$('encSvg');const blk=(x,w,t,c,sub)=>{el('rect',{x,y:30,width:w,height:52,rx:6,fill:c},s);el('text',{x:x+w/2,y:52,'text-anchor':'middle','font-size':12.5,'font-weight':700,fill:'#fff'},s,t);if(sub)el('text',{x:x+w/2,y:70,'text-anchor':'middle','font-size':10.5,fill:'#fff','font-family':'JetBrains Mono'},s,sub);};
+  blk(20,230,'En-tête IP (couche 3)','#d9a400','192.168.1.2 → 192.168.1.3');blk(254,230,'En-tête transport (couche 4)','#e0661b','port 52011 → port 5000');blk(488,250,'Données de l\'application A','#7048e8','« … »');
+  el('text',{x:135,y:104,'text-anchor':'middle','font-size':11.5,fill:'#5b6475'},s,'→ la bonne machine');el('text',{x:369,y:104,'text-anchor':'middle','font-size':11.5,fill:'#5b6475'},s,'→ la bonne application (B)');
+  el('text',{x:369,y:20,'text-anchor':'middle','font-size':11.5,'font-weight':700,fill:'#e0661b'},s,'segment = en-tête transport + données');})();
+
+// ===== 3 : UDP vs TCP =====
+function drawCmp(udpRx,tcpRx,tcpNote){const s=$('cmpSvg');s.innerHTML='';
+  [['UDP',60,'#1c7ed6'],['TCP',190,'#e0661b']].forEach(([n,y,c])=>{el('text',{x:10,y:y+5,'font-size':15,'font-weight':800,fill:c},s,n);
+    el('rect',{x:60,y:y-22,width:90,height:44,rx:8,fill:'#fff',stroke:c,'stroke-width':2},s);el('text',{x:105,y:y+5,'text-anchor':'middle','font-size':12,'font-weight':700,fill:c},s,'émetteur');
+    el('rect',{x:560,y:y-22,width:90,height:44,rx:8,fill:'#fff',stroke:c,'stroke-width':2},s);el('text',{x:605,y:y+5,'text-anchor':'middle','font-size':12,'font-weight':700,fill:c},s,'récepteur');
+    el('line',{x1:150,x2:560,y1:y,y2:y,stroke:'#dee2e6','stroke-width':3},s);el('text',{x:355,y:y-30,'text-anchor':'middle','font-size':11,fill:'#adb5bd'},s,'réseau');});
+  const shelf=(y,arr,c)=>{arr.forEach((v,i)=>{el('rect',{x:660+i*20,y:y-10,width:18,height:20,rx:3,fill:v==='?'?'#fdecec':c,stroke:v==='?'?'#c92a2a':'none'},s);el('text',{x:669+i*20,y:y+4,'text-anchor':'middle','font-size':11,'font-weight':800,fill:v==='?'?'#c92a2a':'#fff'},s,v);});};
+  if(udpRx)shelf(100,udpRx,'#1c7ed6');if(tcpRx)shelf(230,tcpRx,'#e0661b');
+  if(udpRx)el('text',{x:660,y:126,'font-size':10.5,fill:'#5b6475'},s,'reçu par l\'appli');if(tcpRx)el('text',{x:660,y:256,'font-size':10.5,fill:'#5b6475'},s,tcpNote||'reçu par l\'appli');}
+drawCmp();
+$('cmpGo').onclick=()=>{$('cmpGo').disabled=true;drawCmp();const s=$('cmpSvg');const segs=[];
+  const order=[1,2,3,5,4],dl={1:0,2:250,3:500,4:1000,5:750};
+  [1,2,3,4,5].forEach(k=>{[60,190].forEach(y=>segs.push({from:[150,y],to:k===3?[355,y]:[560,y],delay:dl[k],dur:k===3?600:1100,label:String(k),color:y===60?'#a5d8ff':'#ffd8a8',fade:k===3}));});
+  segs.push({from:[560,190],to:[150,190],delay:1900,dur:900,label:'ACK',color:'#d3f9d8',r:16});
+  segs.push({from:[150,190],to:[560,190],delay:3000,dur:1100,label:'3',color:'#ffa94d'});
+  $('cmpLog').innerHTML='Envoi en cours : le n°3 disparaît dans le réseau, et le 5 double le 4…';
+  animate(s,segs,()=>{drawCmp(['1','2','5','4'],['1','2','3','4','5'],'remis dans l\'ordre');$('cmpGo').disabled=false;
+    $('cmpLog').innerHTML='<b style="color:#1c7ed6">UDP</b> : l\'application reçoit 1, 2, 5, 4. Le n°3 est perdu pour de bon, l\'ordre est faux, et l\'émetteur n\'en sait rien.<br><b style="color:#e0661b">TCP</b> : le récepteur garde 4 et 5 de côté et renvoie des ACK « j\'attends le 3 ». Le chrono du n°3 expire, l\'émetteur le <b>retransmet</b>, et l\'application reçoit 1, 2, 3, 4, 5 dans l\'ordre. Fiable, mais plus lent.';});};
+
+// ===== 4 : en-tête TCP =====
+const F=[
+ {r:0,s:0,w:16,n:'Port source',sz:'2 octets',d:'Le numéro de port de l\'application source (ex. 52011). Il permet au destinataire de savoir à qui répondre.'},
+ {r:0,s:16,w:16,n:'Port destination',sz:'2 octets',d:'Le numéro de port de l\'application destinataire (ex. 80 pour un serveur web).'},
+ {r:1,s:0,w:32,n:'Numéro de séquence',sz:'4 octets',d:'Le numéro du <b>premier octet</b> de données de ce segment. Le récepteur s\'en sert pour remettre les segments dans l\'ordre et repérer ceux qui manquent.'},
+ {r:2,s:0,w:32,n:'Numéro d\'acquittement',sz:'4 octets',d:'Valable si le flag ACK est allumé. Acquittement <b>cumulatif</b> : tous les octets dont le numéro est inférieur à cette valeur sont bien reçus. C\'est aussi le numéro du prochain octet attendu.'},
+ {r:3,s:0,w:4,n:'Offset',sz:'4 bits',d:'La taille de l\'en-tête en mots de 4 octets : 5 = 20 octets (sans options), au maximum 15 = 60 octets. Indique où commencent les données.'},
+ {r:3,s:4,w:6,n:'Réservé',sz:'6 bits',d:'Non utilisé, toujours à 0 (dans la version classique).'},
+ {r:3,s:10,w:6,n:'Flags',sz:'6 bits',d:'URG, ACK, PSH, RST, SYN, FIN : un bit chacun (section 5).'},
+ {r:3,s:16,w:16,n:'Window',sz:'2 octets',d:'La place libre dans le buffer du récepteur pour cette connexion. Ajustée tout au long de l\'échange pour contrôler le flux (section 8). Maximum 65 535, sauf avec le window scale (section 10).'},
+ {r:4,s:0,w:16,n:'Checksum',sz:'2 octets',d:'Somme de contrôle sur l\'en-tête et les données : vérifie l\'intégrité du segment.'},
+ {r:4,s:16,w:16,n:'Pointeur urgent',sz:'2 octets',d:'Généralement 0. Si le flag URG est allumé, indique où se terminent les données à traiter en priorité.'},
+ {r:5,s:0,w:32,n:'Options (+ bourrage)',sz:'0 à 40 octets',d:'Le plus souvent absentes, sauf à l\'ouverture de la connexion, où les deux côtés échangent des paramètres : <b>MSS</b> (taille maximale d\'un segment), <b>window scale</b>, <b>SACK</b> autorisé…'},
+ {r:6,s:0,w:32,n:'Données de l\'application',sz:'taille variable',d:'Ce n\'est plus l\'en-tête : ce sont les données transportées, qui commencent là où l\'offset l\'indique.'}];
+(function(){const h=$('hdr');let html='';for(let b=0;b<32;b++)html+=`<div class="bitn">${b%8===0||b===31?b:''}</div>`;
+  F.forEach((f,i)=>{const bg=i===11?'#e9ecef':(i===10?'#fff3bf':(i===6?'#ffd8a8':'#e7f1fc'));html+=`<div class="f" data-i="${i}" style="grid-row:${f.r+2};grid-column:${f.s+1} / span ${f.w};background:${bg}">${f.n}<small>${f.sz}</small></div>`;});
+  h.innerHTML=html;h.querySelectorAll('.f').forEach(d=>d.onclick=()=>{h.querySelectorAll('.f').forEach(x=>x.classList.remove('on'));d.classList.add('on');const f=F[+d.dataset.i];$('hdrLog').innerHTML=`<b>${f.n}</b> (${f.sz})<br>${f.d}`;});})();
+function renderOff(){const v=+$('offS').value;$('offV').innerHTML=`${v} × 4 = <b>${v*4} octets</b> d'en-tête → options : ${v*4-20} octets`;}
+$('offS').oninput=renderOff;renderOff();
+
+// ===== 5 : flags =====
+const FL=[['URG','urgent','Le segment contient des données à traiter en <b>urgence</b> ; le pointeur urgent dit où elles s\'arrêtent.'],
+ ['ACK','acquittement','Le champ numéro d\'acquittement est valable : ce segment <b>acquitte</b> des données. Allumé sur presque tous les segments après l\'ouverture.'],
+ ['PSH','push','Côté émetteur : envoyer le segment <b>tout de suite</b>, sans attendre d\'en accumuler d\'autres. Côté récepteur : le <b>remonter immédiatement</b> à l\'application.'],
+ ['RST','reset','<b>Couper brutalement</b> (réinitialiser) la connexion : par exemple un segment arrivé sur un port où personne n\'écoute, ou une erreur grave.'],
+ ['SYN','synchronisation','Demande de <b>synchronisation</b> : ouverture de connexion, avec le numéro de séquence de départ.'],
+ ['FIN','fin','L\'émetteur n\'a <b>plus de données</b> à envoyer : demande de fermeture de son sens de la connexion.']];
+let flags=new Set(['SYN']);
+function renderFlags(){$('flagRow').innerHTML=FL.map(([n,s])=>`<div class="flag ${flags.has(n)?'on':''}" data-f="${n}">${n}<small>${s}</small></div>`).join('');
+  $('flagRow').querySelectorAll('.flag').forEach(d=>d.onclick=()=>{const n=d.dataset.f;flags.has(n)?flags.delete(n):flags.add(n);renderFlags();});
+  const bits=FL.map(([n])=>flags.has(n)?1:0).join('');
+  $('flagLog').innerHTML=`Bits URG ACK PSH RST SYN FIN = <b class="mono">${bits}</b><br>`+(flags.size?FL.filter(([n])=>flags.has(n)).map(([n,,d])=>`<b>${n}</b> : ${d}`).join('<br>'):'Aucun flag allumé.');}
+document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{flags=new Set(b.dataset.pre.split(','));renderFlags();});
+renderFlags();
+
+// ===== 6 : handshake =====
+const HS=[
+ {txt:'<b>Préparation.</b> B crée un socket sur le port NUMPORT et attend avec <span class="mono">accept()</span> : B est en écoute (LISTEN). A appelle <span class="mono">connect()</span>.',st:['CLOSED','LISTEN']},
+ {dir:1,lab:'SYN  seq=100',col:'#e0661b',txt:'<b>Étape 1.</b> La couche transport de A envoie un segment au port NUMPORT avec le flag <b>SYN</b>. Pas de données : A veut se <b>synchroniser</b> avec B et annonce son numéro de départ, 100.',st:['SYN envoyé','LISTEN']},
+ {dir:-1,lab:'SYN+ACK  seq=300 ack=101',col:'#e0661b',txt:'<b>Étape 2.</b> B répond avec un segment vide, flags <b>SYN et ACK</b>. ACK=101 : « j\'ai reçu ta demande ». SYN avec seq=300 : B annonce <b>son</b> numéro de départ.',st:['SYN envoyé','SYN reçu']},
+ {dir:1,lab:'ACK  seq=101 ack=301',col:'#e0661b',txt:'<b>Étape 3.</b> A envoie un segment avec <b>ACK</b> : ack=301 acquitte le SYN de B. La connexion est <b>établie</b> des deux côtés : c\'est le <b>three-way handshake</b>.',st:['ÉTABLIE','ÉTABLIE']},
+ {dir:1,lab:'données (50 octets) seq=101',col:'#7048e8',txt:'<b>Échange de données.</b> A envoie 50 octets numérotés 101 à 150.',st:['ÉTABLIE','ÉTABLIE']},
+ {dir:-1,lab:'ACK  ack=151',col:'#7048e8',txt:'B acquitte : ack=151, « tout reçu jusqu\'à 150, j\'attends 151 ».',st:['ÉTABLIE','ÉTABLIE']},
+ {dir:1,lab:'FIN  seq=151',col:'#c92a2a',txt:'<b>Clôture, sens A → B.</b> A n\'a plus rien à envoyer : segment avec <b>FIN</b>.',st:['FIN envoyé','ÉTABLIE']},
+ {dir:-1,lab:'ACK  ack=152',col:'#c92a2a',txt:'B acquitte le FIN de A. Le sens A → B est fermé, mais B peut <b>encore envoyer</b> des données à A s\'il en a.',st:['attend le FIN de B','fermeture en cours']},
+ {dir:-1,lab:'FIN  seq=301',col:'#c92a2a',txt:'<b>Clôture, sens B → A.</b> B fait la même procédure : segment avec <b>FIN</b>.',st:['attend le FIN de B','FIN envoyé']},
+ {dir:1,lab:'ACK  ack=302',col:'#c92a2a',txt:'A acquitte le FIN de B : la connexion est fermée <b>dans les deux sens</b>, avec 4 segments au total (FIN, ACK, FIN, ACK).',st:['FERMÉE','FERMÉE']}];
+let hs=0;
+function renderHs(){const s=$('hsSvg');s.innerHTML='';const xa=70,xb=370,y0=60,dy=48;
+  [[xa,'A (client)'],[xb,'B (serveur)']].forEach(([x,t])=>{el('rect',{x:x-55,y:8,width:110,height:32,rx:8,fill:'#1d2433'},s);el('text',{x,y:29,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#fff'},s,t);el('line',{x1:x,x2:x,y1:40,y2:550,stroke:'#adb5bd','stroke-width':2},s);});
+  const defs=el('defs',{},s);['#e0661b','#7048e8','#c92a2a'].forEach((c,i)=>{const m=el('marker',{id:'ar'+i,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m);});
+  for(let i=1;i<=hs;i++){const h=HS[i],y=y0+(i-1)*dy+10,y2=y+30,from=h.dir>0?xa:xb,to=h.dir>0?xb:xa,ci=['#e0661b','#7048e8','#c92a2a'].indexOf(h.col);
+    el('line',{x1:from,y1:y,x2:to,y2:y2,stroke:h.col,'stroke-width':i===hs?3:2,'marker-end':`url(#ar${ci})`,opacity:i===hs?1:.7},s);
+    const mx=(from+to)/2,my=(y+y2)/2;el('rect',{x:mx-88,y:my-17,width:176,height:18,rx:4,fill:'#fff'},s);el('text',{x:mx,y:my-4,'text-anchor':'middle','font-size':11,'font-weight':700,'font-family':'JetBrains Mono',fill:h.col},s,h.lab);}
+  const st=HS[hs].st;el('text',{x:xa,y:556,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#2b8a3e'},s,st[0]);el('text',{x:xb,y:556,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#2b8a3e'},s,st[1]);
+  if(hs>=3){el('rect',{x:4,y:y0+2*dy+48,width:432,height:2,fill:'#2b8a3e',opacity:.4},s);}
+  $('hsLog').innerHTML=HS[hs].txt;$('hsWhere').textContent=`étape ${hs} / ${HS.length-1}`;$('hsStep').disabled=hs>=HS.length-1;}
+$('hsStep').onclick=()=>{hs++;renderHs();};$('hsReset').onclick=()=>{hs=0;renderHs();};renderHs();
+
+// ===== 8 : fenêtre glissante =====
+const NSEG=12,SZ=100,seq=i=>1+SZ*i;
+let W=4,base=0,next=0,rcv=[],lost=[],loseNext=false,strat='gbn';
+function resetWin(){base=0;next=0;rcv=Array(NSEG).fill(false);lost=Array(NSEG).fill(false);loseNext=false;$('wLog').innerHTML='Rien n\'est encore envoyé : toute la fenêtre est utilisable. Commence par envoyer des segments.';renderWin();}
+function renderWin(){$('wV').textContent=`${W*SZ} octets = ${W} segments`;
+  const cols=`70px repeat(${NSEG},1fr)`;let h=`<div class="row" style="grid-template-columns:${cols}"><span class="lab">octets</span>`;
+  for(let i=0;i<NSEG;i++)h+=`<div style="font-family:JetBrains Mono;font-size:.62rem;color:#5b6475;text-align:center">${seq(i)}–${seq(i)+SZ-1}</div>`;
+  h+=`</div><div class="row" style="grid-template-columns:${cols}"><span class="lab">émetteur</span>`;
+  for(let i=0;i<NSEG;i++){let bg,t;if(i<base){bg='var(--acked)';t='acquitté';}else if(i<next){bg='var(--sent)';t='envoyé<br>non acq.';}else if(i<base+W){bg='var(--usable)';t='utilisable';}else{bg='var(--out)';t='hors<br>fenêtre';}
+    const edge=i===base?'box-shadow:-4px 0 0 #1d2433;':'';h+=`<div class="seg" style="background:${bg};${edge}">${t}</div>`;}
+  h+=`</div><div class="row" style="grid-template-columns:${cols}"><span class="lab">fenêtre</span><div style="grid-column:${base+2} / span ${Math.min(W,NSEG-base)};border:3px solid #1d2433;border-top:none;height:12px;border-radius:0 0 8px 8px"></div></div>`;
+  h+=`<div class="row" style="grid-template-columns:${cols}"><span class="lab">récepteur</span>`;
+  for(let i=0;i<NSEG;i++){let bg='#fff',t='',bd='1px dashed #ced4da';if(rcv[i]){bg='#d3f9d8';t='✓ reçu';bd='1px solid #2b8a3e';}else if(lost[i]&&i<next){bg='#fdecec';t='✗ perdu';bd='1px solid #c92a2a';}
+    h+=`<div class="seg" style="background:${bg};border:${bd};color:${rcv[i]?'#2b8a3e':'#c92a2a'}">${t}</div>`;}
+  h+='</div>';$('win').innerHTML=h;
+  document.querySelectorAll('[data-strat]').forEach(b=>b.classList.toggle('sel',b.dataset.strat===strat));
+  $('wLose').classList.toggle('sel',loseNext);}
+$('wSend').onclick=()=>{if(next>=NSEG){$('wLog').innerHTML='Tout le flux a été envoyé.';return;}
+  if(next>=base+W){$('wLog').innerHTML=`<b>Fenêtre pleine</b> : ${W*SZ} octets sont envoyés sans être acquittés, il n'y a plus de fenêtre utilisable. L'émetteur <b>s'arrête</b> et attend un ACK.`;return;}
+  const i=next;if(loseNext){lost[i]=true;loseNext=false;$('wLog').innerHTML=`Segment seq=${seq(i)} (octets ${seq(i)}–${seq(i)+SZ-1}) envoyé… et <b>perdu</b> dans le réseau. Son chrono tourne.`;}
+  else{rcv[i]=true;$('wLog').innerHTML=`Segment seq=${seq(i)} (octets ${seq(i)}–${seq(i)+SZ-1}) envoyé et reçu. Il passe en « envoyé non acquitté » jusqu'au prochain ACK.`;}
+  next++;renderWin();};
+$('wLose').onclick=()=>{loseNext=!loseNext;renderWin();$('wLog').innerHTML=loseNext?'Le <b>prochain</b> segment envoyé sera perdu.':'Annulé.';};
+$('wAck').onclick=()=>{let k=0;while(k<NSEG&&rcv[k])k++;const ack=seq(k);
+  const later=[];for(let j=k+1;j<next;j++)if(rcv[j])later.push(seq(j));
+  if(k===base){$('wLog').innerHTML=next===base?'Rien à acquitter pour l\'instant.':`Le récepteur renvoie <b>ACK=${ack}</b> : « j'attends toujours l'octet ${ack} ». C'est un <b>ACK dupliqué</b>, la fenêtre ne bouge pas.`+(later.length?` Les segments ${later.join(', ')} sont pourtant arrivés, mais l'ACK cumulatif ne peut pas sauter le trou.`:'');}
+  else{const old=base;base=k;$('wLog').innerHTML=`Le récepteur envoie <b>ACK=${ack}</b> : tous les octets jusqu'à ${ack-1} sont reçus. La fenêtre <b>glisse</b> de ${(k-old)*SZ} octets vers la droite.`+(later.length?` Attention : ${later.join(', ')} sont reçus mais pas acquittés, car l'octet ${ack} manque.`:'');}
+  renderWin();};
+$('wTo').onclick=()=>{if(base>=next){$('wLog').innerHTML='Aucun segment en attente d\'ACK : pas de chrono en cours.';return;}
+  if(rcv[base]){$('wLog').innerHTML=`Le segment seq=${seq(base)} est arrivé : envoie plutôt un ACK pour faire glisser la fenêtre.`;return;}
+  let resent=[];if(strat==='gbn'){for(let j=base;j<next;j++){resent.push(seq(j));rcv[j]=true;lost[j]=false;}}else{resent=[seq(base)];rcv[base]=true;lost[base]=false;}
+  $('wLog').innerHTML=`Le chrono du segment seq=${seq(base)} expire sans ACK. `+(strat==='gbn'?`Stratégie « tout renvoyer depuis le trou » : l'émetteur retransmet <b>${resent.join(', ')}</b> (${resent.length} segment${resent.length>1?'s':''}, dont certains étaient déjà reçus).`:`Stratégie « seulement le manquant » : l'émetteur retransmet uniquement <b>${resent[0]}</b>.`)+' Envoie maintenant un ACK.';renderWin();};
+$('wReset').onclick=resetWin;
+$('wS').oninput=e=>{W=+e.target.value/SZ;renderWin();};
+document.querySelectorAll('[data-strat]').forEach(b=>b.onclick=()=>{strat=b.dataset.strat;renderWin();});
+resetWin();
+
+// ===== 10 : window scale =====
+function renderWs(){let v=Math.max(0,Math.min(65535,Math.round(+$('wsVal').value||0)));const i=+$('wsI').value;$('wsIV').textContent=i;const r=v*2**i;
+  const hum=r>=2**30?(r/2**30).toFixed(2)+' Gio':r>=2**20?(r/2**20).toFixed(2)+' Mio':r>=1024?(r/1024).toFixed(1)+' Kio':r+' octets';
+  $('wsRes').innerHTML=`fenêtre réelle = ${v.toLocaleString('fr-FR')} × 2<sup>${i}</sup> = ${v.toLocaleString('fr-FR')} × ${(2**i).toLocaleString('fr-FR')} = <b>${r.toLocaleString('fr-FR')} octets</b> ≈ ${hum.replace('.',',')}`;}
+$('wsVal').oninput=renderWs;$('wsI').oninput=renderWs;renderWs();
+
+// ===== 11 : congestion (illustratif) =====
+(function(){const s=$('congSvg');const W=760,H=260,pl=50,pr=14,pt=16,pb=34,N=30,Y=34;
+  const sx=v=>pl+v/N*(W-pl-pr),sy=v=>H-pb-v/Y*(H-pt-pb);
+  [0,8,16,24,32].forEach(t=>{el('line',{x1:pl,x2:W-pr,y1:sy(t),y2:sy(t),stroke:'#eef0f4'},s);el('text',{x:pl-6,y:sy(t)+4,'text-anchor':'end','font-size':11,fill:'#5b6475'},s,t);});
+  el('line',{x1:pl,x2:W-pr,y1:H-pb,y2:H-pb,stroke:'#1d2433'},s);el('line',{x1:pl,x2:pl,y1:pt,y2:H-pb,stroke:'#1d2433'},s);
+  el('text',{x:W-pr,y:H-6,'text-anchor':'end','font-size':12,'font-weight':700,fill:'#1d2433'},s,'allers-retours (temps)');el('text',{x:pl+6,y:pt+10,'font-size':12,'font-weight':700,fill:'#1d2433'},s,'fenêtre de congestion (segments)');
+  let c=1,th=16;const pts=[],loss=[];for(let t=0;t<=N;t++){pts.push([t,c]);if(t===13||t===23){loss.push([t,c]);th=Math.max(2,Math.floor(c/2));c=th;continue;}c=c<th?Math.min(c*2,th):c+1;}
+  el('line',{x1:sx(0),x2:sx(13),y1:sy(16),y2:sy(16),stroke:'#adb5bd','stroke-dasharray':'4 4'},s);el('text',{x:sx(0.3),y:sy(16)-6,'font-size':10.5,fill:'#5b6475'},s,'seuil');
+  el('path',{d:pts.map((p,i)=>(i?'L':'M')+sx(p[0])+','+sy(p[1])).join(''),fill:'none',stroke:'#c92a2a','stroke-width':2.8},s);
+  loss.forEach(([t,v])=>{el('circle',{cx:sx(t),cy:sy(v),r:6,fill:'#fff',stroke:'#c92a2a','stroke-width':3},s);el('text',{x:sx(t),y:sy(v)-12,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#c92a2a'},s,'perte → ÷2');});
+  el('text',{x:sx(4.4),y:sy(7),'font-size':11,fill:'#5b6475'},s,'← démarrage : ×2');el('text',{x:sx(5.2),y:sy(26),'font-size':11,fill:'#5b6475'},s,'+1 par aller-retour');})();
+</script>
+</body>
+</html>

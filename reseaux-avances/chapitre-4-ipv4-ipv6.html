@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapitre 4 : l'adressage dans la couche internet, avec mes mots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff; --hl:#fff3bf;
+  --ip:#d9a400; --mac:#2b8a3e; --v6:#7048e8; --ok:#2b8a3e; --bad:#c92a2a; --rt:#7048e8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.05rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+input[type=range]{flex:1;min-width:150px}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.95rem;margin:8px 0;min-height:46px}
+table.t{border-collapse:collapse;width:100%;font-size:.93rem}
+table.t th,table.t td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+table.t td.m{font-family:"JetBrains Mono",monospace}
+.hdr{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;font-size:.78rem;margin:8px 0}
+.hdr .bitn{font-family:"JetBrains Mono",monospace;font-size:.62rem;color:var(--muted);text-align:center}
+.hdr .f{border-radius:6px;padding:7px 2px;text-align:center;font-weight:700;cursor:pointer;color:#1d2433;border:2px solid transparent;line-height:1.15;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.hdr .f:hover,.hdr .f.on{border-color:var(--ink)}
+.hdr .f small{display:block;font-weight:600;color:#5b6475;font-size:.68rem}
+.hdr .f .val{font-family:"JetBrains Mono",monospace;font-size:.68rem;color:#1d2433;font-weight:600}
+.bitrow{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.bit{font-family:"JetBrains Mono",monospace;font-weight:700;border:2px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer;background:#fff;min-width:62px;text-align:center}
+.bit.on{background:var(--ip);border-color:var(--ip);color:#fff}
+.bit.fixed{cursor:default;background:#f1f3f5;color:#adb5bd}
+.bit small{display:block;font-size:.62rem;opacity:.85;font-weight:600}
+.frame{display:flex;flex-wrap:wrap;margin:8px 0;font-family:"JetBrains Mono",monospace;font-size:.8rem;font-weight:700}
+.frame span{padding:8px 9px;color:#fff;border-right:2px solid #fff}
+.frags{display:grid;gap:6px;margin:8px 0}
+.fr{display:flex;align-items:stretch;height:36px;font-family:"JetBrains Mono",monospace;font-size:.75rem;font-weight:700}
+.fr .h{background:var(--ip);color:#fff;display:grid;place-items:center;padding:0 6px;border-radius:6px 0 0 6px}
+.fr .d{background:#ffe8a3;display:grid;place-items:center;border-radius:0 6px 6px 0;color:#7a5b00}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+.chain .hb{border-radius:10px;padding:8px 10px;color:#fff;font-weight:700;font-size:.85rem;text-align:center;min-width:120px}
+.chain .hb small{display:block;font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.72rem;opacity:.9}
+.chain .ar{font-weight:800;color:var(--muted)}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.fix li{margin:8px 0}
+.note{color:var(--muted);font-size:.9rem}
+select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>Chapitre 4 : l'adressage dans la couche internet, avec mes mots</h1>
+<p class="sub">Fiche de révision, suite de « La couche transport ». Adresse IP et adresse MAC, ARP, les en-têtes IPv4 et IPv6, et la fragmentation.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>La couche internet : IP, MAC et ARP <span class="tag">pas à pas</span></h2>
+<div class="card">
+  <p style="margin-top:0">Pour communiquer avec une machine placée <b>hors du réseau local</b>, il faut son <b>adresse IP</b>. Sur le réseau local, c'est l'<b>adresse physique MAC</b> qui sert à atteindre une machine ; le protocole <b>ARP</b> trouve l'adresse MAC qui correspond à une adresse IP.</p>
+  <div class="two">
+    <div class="box"><b style="color:var(--ip)">Adresse IP</b> (couche 3) : l'adresse <b>de bout en bout</b>. Elle désigne la destination finale et <b>ne change pas</b> pendant tout le trajet.</div>
+    <div class="box"><b style="color:var(--mac)">Adresse MAC</b> (couche 2) : l'adresse <b>du prochain saut</b>. Elle désigne la machine suivante sur le lien local et <b>change à chaque routeur</b>.</div>
+  </div>
+  <div class="controls" style="margin-top:12px"><button class="primary" id="pathStep">Étape suivante ▶</button><button id="pathReset">Recommencer ↺</button><span class="mono" id="pathWhere"></span></div>
+  <svg id="pathSvg" viewBox="0 0 760 230"></svg>
+  <div class="frame" id="pathFrame"></div>
+  <div class="log" id="pathLog"></div>
+  <p class="note" style="margin-bottom:0">Le protocole IP ne garantit pas la livraison des paquets : il fait « au mieux » (<b>best effort</b>). Un paquet peut être perdu, dupliqué ou arriver dans le désordre ; c'est TCP, au-dessus, qui corrige ça si besoin.</p>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Deux versions : IPv4 et IPv6</h2>
+<div class="card">
+  <table class="t">
+    <tr><th></th><th>IPv4</th><th>IPv6</th></tr>
+    <tr><td><b>Taille d'une adresse</b></td><td>32 bits (4 octets)</td><td>128 bits (16 octets)</td></tr>
+    <tr><td><b>Écriture</b></td><td class="m">192.168.1.10</td><td class="m">2001:db8:85a3::8a2e:370:7334</td></tr>
+    <tr><td><b>Nombre d'adresses</b></td><td>2<sup>32</sup> ≈ 4,3 milliards (épuisées)</td><td>2<sup>128</sup> ≈ 3,4 × 10<sup>38</sup></td></tr>
+    <tr><td><b>En-tête</b></td><td>20 à 60 octets, taille variable</td><td>40 octets fixes + en-têtes d'extension</td></tr>
+    <tr><td><b>Fragmentation</b></td><td>par la source <b>et</b> par les routeurs</td><td>par la <b>source seulement</b></td></tr>
+  </table>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>L'en-tête IPv4 <span class="tag">clique sur un champ</span></h2>
+<div class="card">
+  <p style="margin-top:0">Une ligne = 32 bits (4 octets). Les petites valeurs sous chaque champ sont celles d'un exemple : un paquet TCP de 60 octets envoyé par 192.168.1.10 à 172.16.0.20.</p>
+  <div class="hdr" id="hdr4"></div>
+  <div class="log" id="hdr4Log" style="min-height:80px">Clique sur un champ pour voir son rôle.</div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>Le champ Type of Service <span class="tag">clique sur les bits</span></h2>
+<div class="card">
+  <p style="margin-top:0">8 bits qui disent comment traiter le paquet en priorité, pour assurer une <b>qualité de service</b> (QoS).</p>
+  <div class="bitrow" id="tosRow"></div>
+  <div class="log" id="tosLog"></div>
+  <p class="note" style="margin-bottom:0">Aujourd'hui, ce champ est réinterprété : les 6 premiers bits forment le <b>DSCP</b> (classe de service) et les 2 derniers l'<b>ECN</b> (signaler la congestion). Le principe reste le même : marquer les paquets prioritaires.</p>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>Flags et fragmentation en IPv4 <span class="tag">calculateur</span></h2>
+<div class="card">
+  <p style="margin-top:0">Chaque lien a une taille maximale de paquet, le <b>MTU</b> (Maximum Transmission Unit) : 1 500 octets pour Ethernet. Un paquet plus gros doit être <b>fragmenté</b>. En IPv4, la source ou n'importe quel routeur peut le faire. Trois champs servent à le reconstruire :</p>
+  <ul>
+    <li><b>Identification</b> : tous les fragments d'un même paquet ont <b>le même identifiant</b>.</li>
+    <li><b>Flags</b> (3 bits) : bit 0 réservé (toujours 0) ; <b>DF</b> (Don't Fragment) : à 1, interdit de fragmenter, à 0, fragmentation permise ; <b>MF</b> (More Fragments) : à 1, d'autres fragments suivent.</li>
+    <li><b>Fragment offset</b> (13 bits) : où placer ce fragment dans le paquet d'origine, compté en <b>blocs de 8 octets</b>.</li>
+  </ul>
+  <div class="controls">
+    <span class="lbl">Données du paquet :</span><input type="range" id="fData" min="200" max="6000" step="20" value="3980"><b class="mono" id="fDataV" style="width:110px"></b>
+    <span class="lbl">MTU du lien :</span><select id="fMtu"><option value="1500">1500 (Ethernet)</option><option value="1006">1006</option><option value="576">576</option></select>
+    <button id="fDf">DF = 0</button>
+  </div>
+  <div class="frags" id="frags"></div>
+  <table class="t" id="fTable"></table>
+  <div class="log" id="fLog"></div>
+</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>L'en-tête IPv6 <span class="tag">clique sur un champ</span></h2>
+<div class="card">
+  <p style="margin-top:0">L'en-tête principal fait toujours <b>40 octets</b> : plus simple et de taille fixe, donc plus rapide à traiter pour les routeurs.</p>
+  <div class="hdr" id="hdr6"></div>
+  <div class="log" id="hdr6Log" style="min-height:80px">Clique sur un champ pour voir son rôle.</div>
+  <h3>Ce qui a changé par rapport à IPv4</h3>
+  <table class="t">
+    <tr><th>IPv4</th><th>IPv6</th></tr>
+    <tr><td>Type of Service</td><td><b>Traffic class</b> (même rôle)</td></tr>
+    <tr><td>Protocole</td><td><b>Next header</b> (même rôle, mais peut aussi désigner un en-tête d'extension)</td></tr>
+    <tr><td>TTL</td><td><b>Hop limit</b> (même rôle, nom plus juste : on compte des sauts)</td></tr>
+    <tr><td>Taille totale (en-tête + données)</td><td><b>Payload length</b> : la taille de tout ce qui suit les 40 octets (extensions + données)</td></tr>
+    <tr><td>IHL</td><td>supprimé : l'en-tête a une taille fixe</td></tr>
+    <tr><td>Identification, flags, offset</td><td>déplacés dans l'en-tête d'extension <b>Fragment</b>, utilisé seulement si la source fragmente</td></tr>
+    <tr><td>Checksum de l'en-tête</td><td>supprimé : les couches 2 et 4 vérifient déjà les erreurs, et les routeurs n'ont plus à le recalculer à chaque saut</td></tr>
+    <tr><td>Options + padding</td><td>remplacés par les <b>en-têtes d'extension</b> (section 7)</td></tr>
+    <tr><td>—</td><td><b>Flow label</b> (nouveau) : identifie les paquets d'un même flux</td></tr>
+  </table>
+</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>Next header : la chaîne d'en-têtes <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Les options d'IPv6 sont rangées dans des <b>en-têtes d'extension</b> facultatifs, placés après l'en-tête principal. Chaque en-tête a un champ <b>next header</b> qui dit ce qui vient juste après : on obtient une <b>chaîne</b>, qui se termine par le protocole de la couche transport. Les <b>routeurs</b> ne lisent que l'en-tête principal (et l'extension Hop-by-Hop si elle est là) : le reste ne concerne que la destination, et l'acheminement est plus rapide.</p>
+  <div class="controls"><span class="lbl">Extensions :</span><button data-ext="0">Hop-by-Hop (0)</button><button data-ext="43">Routing (43)</button><button data-ext="44">Fragment (44)</button><button data-ext="60">Destination options (60)</button>
+    <span class="lbl" style="margin-left:10px">Transport :</span><select id="upper"><option value="6">TCP (6)</option><option value="17">UDP (17)</option><option value="58">ICMPv6 (58)</option></select></div>
+  <div class="chain" id="chain"></div>
+  <div class="log" id="chainLog"></div>
+</div>
+
+<!-- 8 -->
+<h2><span class="n">8</span>La fragmentation en IPv6 <span class="tag">pas à pas</span></h2>
+<div class="card">
+  <p style="margin-top:0">En IPv6, <b>seule la source</b> fragmente : les routeurs sont libérés de cette charge. La source découvre le <b>plus petit MTU</b> du chemin (Path MTU Discovery) et fragmente selon lui. Sinon, elle utilise le <b>MTU minimal</b> qu'IPv6 garantit sur tout lien : <b>1 280 octets</b>.</p>
+  <div class="controls"><button class="primary" id="v6Step">Étape suivante ▶</button><button id="v6Reset">Recommencer ↺</button><span class="mono" id="v6Where"></span></div>
+  <svg id="v6Svg" viewBox="0 0 760 210"></svg>
+  <div class="log" id="v6Log"></div>
+</div>
+
+<!-- recap -->
+<h2><span class="n">✓</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>IP</b> = adresse de bout en bout (ne change pas). <b>MAC</b> = adresse du prochain saut (change à chaque routeur). <b>ARP</b> : trouve la MAC à partir de l'IP, sur le réseau local.</li>
+  <li><b>IP est « best effort »</b> : aucune garantie de livraison.</li>
+  <li><b>En-tête IPv4</b> (20 à 60 octets) : version, IHL (en mots de 4 octets), ToS, taille totale, identification, flags (0, DF, MF), offset (en blocs de 8 octets), TTL, protocole (TCP = 6, UDP = 17 = 0x11), checksum de l'en-tête seul, IP source, IP destination, options, padding (multiple de 4 octets).</li>
+  <li><b>ToS</b> : 3 bits de priorité, puis délai (D), débit (T), fiabilité (R), coût (C), 1 bit à 0.</li>
+  <li><b>TTL</b> : −1 à chaque routeur ; à 0, le paquet est détruit (pas de boucle infinie).</li>
+  <li><b>Fragmentation IPv4</b> : même identification, MF = 1 sauf le dernier, offset en blocs de 8 octets ; DF = 1 interdit de fragmenter.</li>
+  <li><b>En-tête IPv6</b> : 40 octets fixes, adresses de 16 octets, version = 6, traffic class, flow label, payload length, next header, hop limit.</li>
+  <li><b>Next header</b> : chaîne d'en-têtes d'extension ; les routeurs ne lisent que l'en-tête principal. <b>Fragmentation IPv6</b> : par la source seulement, avec le plus petit MTU du chemin ou 1 280 octets.</li>
+</ol>
+</div>
+<div class="sig"><span class="note">Fiche de révision : chapitre 4, l'adressage dans la couche internet</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+const IPC='#d9a400',MACC='#2b8a3e',RT='#7048e8';
+
+// ===== 1 : trajet =====
+const N1=[
+ {x:70,lab:'PC A',sub:['192.168.1.10','MAC AA:AA']},
+ {x:270,lab:'Routeur R1',sub:['192.168.1.1 | 10.0.0.1','R1:01 | R1:02'],rt:1},
+ {x:490,lab:'Routeur R2',sub:['10.0.0.2 | 172.16.0.1','R2:01 | R2:02'],rt:1},
+ {x:690,lab:'Serveur B',sub:['172.16.0.20','MAC BB:BB']}];
+const NETS=[[20,170,'Réseau 192.168.1.0/24'],[300,460,'Réseau 10.0.0.0/30'],[520,740,'Réseau 172.16.0.0/24']];
+const ST=[
+ {seg:null,txt:'A veut envoyer un paquet à <b>172.16.0.20</b>. Cette adresse n\'est <b>pas</b> dans son réseau (192.168.1.0/24) : il doit passer par sa <b>passerelle</b>, le routeur R1 (192.168.1.1). Pour lui envoyer une trame, il lui faut l\'adresse <b>MAC</b> de R1. Il ne la connaît pas encore.',fr:null},
+ {seg:[0,1],col:'#868e96',dash:1,txt:'<b>Requête ARP</b>, envoyée en <b>broadcast</b> (MAC FF:FF:FF:FF:FF:FF) à tout le réseau local : « Qui a l\'adresse 192.168.1.1 ? Répondez à AA:AA. »',fr:[['MAC dest FF:FF:FF:FF:FF:FF',MACC],['MAC src AA:AA',MACC],['ARP : qui a 192.168.1.1 ?','#868e96']]},
+ {seg:[1,0],col:'#868e96',dash:1,txt:'<b>Réponse ARP</b> de R1, directement à A : « 192.168.1.1, c\'est moi : R1:01. » A garde cette correspondance dans son <b>cache ARP</b> pour les prochaines fois.',fr:[['MAC dest AA:AA',MACC],['MAC src R1:01',MACC],['ARP : 192.168.1.1 = R1:01','#868e96']]},
+ {seg:[0,1],col:IPC,txt:'<b>Saut 1 : A → R1.</b> La trame est adressée à la MAC de R1, mais l\'<b>IP de destination est celle de B</b>. TTL de départ : 64.',fr:[['MAC dest R1:01',MACC],['MAC src AA:AA',MACC],['IP src 192.168.1.10',IPC],['IP dest 172.16.0.20',IPC],['TTL 64','#e0661b'],['données','#495057']]},
+ {seg:[1,2],col:IPC,txt:'<b>Saut 2 : R1 → R2.</b> R1 retire la trame, lit l\'<b>IP de destination</b>, consulte sa table de routage (172.16.0.0/24 → via R2), <b>décrémente le TTL</b> (63), puis fabrique une <b>nouvelle trame</b> avec de nouvelles MAC.',fr:[['MAC dest R2:01',MACC],['MAC src R1:02',MACC],['IP src 192.168.1.10',IPC],['IP dest 172.16.0.20',IPC],['TTL 63','#e0661b'],['données','#495057']]},
+ {seg:[2,3],col:IPC,txt:'<b>Saut 3 : R2 → B.</b> Même travail : TTL 62, nouvelles MAC. B est dans le réseau directement relié à R2 : R2 envoie à la MAC de B.',fr:[['MAC dest BB:BB',MACC],['MAC src R2:02',MACC],['IP src 192.168.1.10',IPC],['IP dest 172.16.0.20',IPC],['TTL 62','#e0661b'],['données','#495057']]},
+ {seg:null,txt:'<b>Arrivé.</b> Résumé : les <b>adresses IP</b> source et destination n\'ont <b>jamais changé</b> (de bout en bout). Les <b>adresses MAC</b> ont changé <b>à chaque saut</b> (elles ne valent que sur un lien). Le TTL a perdu 1 à chaque routeur.',fr:null}];
+let ps=0;
+function renderPath(){const s=$('pathSvg');s.innerHTML='';
+  NETS.forEach(([a,b,t])=>{el('rect',{x:a,y:20,width:b-a,height:200,rx:12,fill:'#f4f5f8'},s);el('text',{x:(a+b)/2,y:212,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#5b6475'},s,t);});
+  for(let i=0;i<3;i++)el('line',{x1:N1[i].x,x2:N1[i+1].x,y1:100,y2:100,stroke:'#ced4da','stroke-width':4},s);
+  const st=ST[ps];if(st.seg){const a=N1[st.seg[0]].x,b=N1[st.seg[1]].x;
+    const defs=el('defs',{},s),m=el('marker',{id:'pa',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:st.col},m);
+    el('line',{x1:a+(b>a?55:-55),x2:b+(b>a?-60:60),y1:70,y2:70,stroke:st.col,'stroke-width':4,'stroke-dasharray':st.dash?'7 5':'','marker-end':'url(#pa)'},s);}
+  N1.forEach(n=>{const c=n.rt?RT:'#1d2433';el('rect',{x:n.x-58,y:76,width:116,height:48,rx:9,fill:'#fff',stroke:c,'stroke-width':2.4},s);
+    el('text',{x:n.x,y:105,'text-anchor':'middle','font-size':13,'font-weight':800,fill:c},s,n.lab);
+    el('text',{x:n.x,y:144,'text-anchor':'middle','font-size':10.5,'font-family':'JetBrains Mono',fill:IPC,'font-weight':700},s,n.sub[0]);
+    el('text',{x:n.x,y:160,'text-anchor':'middle','font-size':10.5,'font-family':'JetBrains Mono',fill:MACC,'font-weight':700},s,n.sub[1]);});
+  $('pathFrame').innerHTML=st.fr?st.fr.map(([t,c])=>`<span style="background:${c}">${t}</span>`).join(''):'';
+  $('pathLog').innerHTML=st.txt;$('pathWhere').textContent=`étape ${ps+1} / ${ST.length}`;$('pathStep').disabled=ps>=ST.length-1;}
+$('pathStep').onclick=()=>{ps++;renderPath();};$('pathReset').onclick=()=>{ps=0;renderPath();};renderPath();
+
+// ===== header grids =====
+function grid(id,fields,logId,rows){const h=$(id);let html='';for(let b=0;b<32;b++)html+=`<div class="bitn">${b%8===0||b===31?b:''}</div>`;
+  fields.forEach((f,i)=>{html+=`<div class="f" data-i="${i}" style="grid-row:${f.r+2} / span ${f.rs||1};grid-column:${f.s+1} / span ${f.w};background:${f.bg||'#fff3cd'}">${f.n}<small>${f.sz}</small>${f.v?`<span class="val">${f.v}</span>`:''}</div>`;});
+  h.innerHTML=html;h.querySelectorAll('.f').forEach(d=>d.onclick=()=>{h.querySelectorAll('.f').forEach(x=>x.classList.remove('on'));d.classList.add('on');const f=fields[+d.dataset.i];$(logId).innerHTML=`<b>${f.n}</b> (${f.sz})<br>${f.d}`;});}
+const F4=[
+ {r:0,s:0,w:4,n:'Version',sz:'4 bits',v:'4',d:'La version du protocole : 4 pour IPv4 (6 pour IPv6). C\'est le premier champ lu, pour savoir comment interpréter la suite.'},
+ {r:0,s:4,w:4,n:'IHL',sz:'4 bits',v:'5',d:'Internet Header Length : la taille de l\'en-tête en <b>mots de 4 octets</b>. 5 = 20 octets (sans options), au maximum 15 = 60 octets.'},
+ {r:0,s:8,w:8,n:'Type of Service',sz:'8 bits',v:'0',d:'Comment traiter le paquet en priorité, pour la qualité de service (QoS). Détail des bits en section 4.'},
+ {r:0,s:16,w:16,n:'Taille totale',sz:'2 octets',v:'60',d:'La taille <b>de tout le paquet</b>, en-tête + données, en octets. Au maximum 65 535 octets.'},
+ {r:1,s:0,w:16,n:'Identification',sz:'2 octets',v:'0x1c46',d:'Un identifiant donné à chaque paquet. Si le paquet est fragmenté, <b>tous les fragments gardent le même identifiant</b>, ce qui permet au destinataire de les rassembler.'},
+ {r:1,s:16,w:3,n:'Flags',sz:'3 bits',v:'010',d:'Bit 0 réservé (0), <b>DF</b> (Don\'t Fragment), <b>MF</b> (More Fragments). Ici 010 : DF allumé, interdit de fragmenter. Détail en section 5.'},
+ {r:1,s:19,w:13,n:'Fragment offset',sz:'13 bits',v:'0',d:'La position de ce fragment dans le paquet d\'origine, comptée en <b>blocs de 8 octets</b>. 0 pour un paquet non fragmenté ou pour le premier fragment.'},
+ {r:2,s:0,w:8,n:'TTL',sz:'8 bits',v:'64',d:'Time To Live : la durée de vie du paquet. <b>Chaque routeur le décrémente de 1</b> ; à 0, le paquet est détruit et la source reçoit un message ICMP « Time Exceeded ». Ça évite qu\'un paquet tourne en boucle à l\'infini.'},
+ {r:2,s:8,w:8,n:'Protocole',sz:'8 bits',v:'6',d:'Le protocole de la couche supérieure encapsulé dans ce paquet : <b>TCP = 6</b>, <b>UDP = 17</b> en décimal (0x11 en hexadécimal), ICMP = 1.'},
+ {r:2,s:16,w:16,n:'Checksum de l\'en-tête',sz:'2 octets',v:'0xb1e6',d:'Contrôle d\'erreur portant sur <b>l\'en-tête seulement</b>, pas sur les données. Comme le TTL change à chaque saut, chaque routeur doit le recalculer.'},
+ {r:3,s:0,w:32,n:'Adresse IP source',sz:'4 octets',v:'192.168.1.10',d:'L\'adresse IP de la machine qui a envoyé le paquet.'},
+ {r:4,s:0,w:32,n:'Adresse IP destination',sz:'4 octets',v:'172.16.0.20',d:'L\'adresse IP de la machine destinataire finale. Elle ne change pas pendant le trajet.'},
+ {r:5,s:0,w:24,n:'Options',sz:'0 à 40 octets',bg:'#e7f1fc',d:'Rarement utilisées : par exemple <b>imposer la route</b> vers la destination (source routing), ou <b>enregistrer les sauts</b> traversés (record route).'},
+ {r:5,s:24,w:8,n:'Padding',sz:'bourrage',bg:'#e7f1fc',d:'Des octets à 0 ajoutés pour que l\'en-tête fasse un <b>multiple de 4 octets</b> (puisque l\'IHL compte en mots de 4 octets).'},
+ {r:6,s:0,w:32,n:'Données (segment TCP ou UDP)',sz:'taille variable',bg:'#e9ecef',d:'Ce n\'est plus l\'en-tête : c\'est ce que transporte le paquet, par exemple un segment TCP.'}];
+grid('hdr4',F4,'hdr4Log');
+const F6=[
+ {r:0,s:0,w:4,n:'Version',sz:'4 bits',v:'6',bg:'#e5dbff',d:'Vaut 6 pour indiquer IPv6.'},
+ {r:0,s:4,w:8,n:'Traffic class',sz:'8 bits',v:'0',bg:'#e5dbff',d:'Similaire au Type of Service d\'IPv4 : la priorité du paquet (QoS).'},
+ {r:0,s:12,w:20,n:'Flow label',sz:'20 bits',v:'0x2f3a1',bg:'#e5dbff',d:'Les paquets d\'un même trafic (par exemple un même appel vidéo) portent <b>le même identifiant de flux</b>. Les routeurs peuvent ainsi les traiter de la même façon, ce qui aide à assurer la QoS.'},
+ {r:1,s:0,w:16,n:'Payload length',sz:'2 octets',v:'40',bg:'#e5dbff',d:'La taille de tout ce qui suit l\'en-tête principal : <b>en-têtes d\'extension + données</b>. Les 40 octets de l\'en-tête principal ne sont pas comptés.'},
+ {r:1,s:16,w:8,n:'Next header',sz:'8 bits',v:'6',bg:'#e5dbff',d:'Comme le champ Protocole d\'IPv4 (6 = TCP, 17 = UDP, 58 = ICMPv6), mais il peut aussi annoncer un <b>en-tête d\'extension</b>. Voir la chaîne en section 7.'},
+ {r:1,s:24,w:8,n:'Hop limit',sz:'8 bits',v:'64',bg:'#e5dbff',d:'Le même rôle que le TTL : −1 à chaque routeur, paquet détruit à 0.'},
+ {r:2,rs:4,s:0,w:32,n:'Adresse source',sz:'16 octets (128 bits)',v:'2001:db8::a',bg:'#d0bfff',d:'L\'adresse IPv6 de la machine source.'},
+ {r:6,rs:4,s:0,w:32,n:'Adresse destination',sz:'16 octets (128 bits)',v:'2001:db8:1::14',bg:'#d0bfff',d:'L\'adresse IPv6 de la machine destinataire.'}];
+grid('hdr6',F6,'hdr6Log');
+
+// ===== 4 : ToS =====
+const TOS=[['P','priorité',1],['P','priorité',1],['P','priorité',1],['D','délai min.',1],['T','débit max.',1],['R','fiabilité',1],['C','coût min.',1],['0','réservé',0]];
+const PREC=['Routine (normal)','Priority','Immediate','Flash','Flash Override','Critical','Internetwork Control','Network Control'];
+let tosB=[1,0,1,1,0,0,0,0];
+function renderTos(){$('tosRow').innerHTML=TOS.map(([n,s,ok],i)=>`<div class="bit ${!ok?'fixed':(tosB[i]?'on':'')}" data-i="${i}">${n}${i<3?i:''} = ${tosB[i]}<small>bit ${i+1} · ${s}</small></div>`).join('');
+  $('tosRow').querySelectorAll('.bit').forEach(d=>d.onclick=()=>{const i=+d.dataset.i;if(!TOS[i][2])return;tosB[i]^=1;renderTos();});
+  const p=tosB[0]*4+tosB[1]*2+tosB[2];const want=[];if(tosB[3])want.push('<b>délai minimal</b> (ex. : jeu, appel)');if(tosB[4])want.push('<b>débit maximal</b> (ex. : gros transfert)');if(tosB[5])want.push('<b>fiabilité maximale</b> (moins de pertes)');if(tosB[6])want.push('<b>coût minimal</b>');
+  $('tosLog').innerHTML=`Octet ToS = <b class="mono">${tosB.join('')}</b><br>Bits 1 à 3 (précédence) = ${tosB.slice(0,3).join('')} = <b>${p}</b> : ${PREC[p]}<br>Le paquet demande : ${want.length?want.join(', '):'rien de particulier'}.`;}
+renderTos();
+
+// ===== 5 : fragmentation IPv4 =====
+let df=0;
+function renderFrag(){const data=+$('fData').value,mtu=+$('fMtu').value;$('fDataV').textContent=data+' octets';$('fDf').textContent='DF = '+df;$('fDf').classList.toggle('sel',!!df);
+  const total=data+20;const maxD=Math.floor((mtu-20)/8)*8;
+  if(total<=mtu){$('frags').innerHTML=`<div class="fr"><div class="h">IP 20</div><div class="d" style="flex:1">données ${data}</div></div>`;
+    $('fTable').innerHTML='';$('fLog').innerHTML=`Paquet de ${total} octets ≤ MTU de ${mtu} : <b>pas besoin de fragmenter</b>.`;return;}
+  if(df){$('frags').innerHTML=`<div class="fr" style="opacity:.4"><div class="h">IP 20</div><div class="d" style="flex:1">données ${data}</div></div>`;$('fTable').innerHTML='';
+    $('fLog').innerHTML=`Paquet de ${total} octets &gt; MTU de ${mtu}, mais <b>DF = 1</b> : le routeur n'a pas le droit de fragmenter. Il <b>détruit le paquet</b> et renvoie à la source un message ICMP « fragmentation nécessaire » (en donnant le MTU du lien).`;return;}
+  const fr=[];let off=0;while(off<data){const d=Math.min(maxD,data-off);fr.push({off,d,mf:off+d<data?1:0});off+=d;}
+  $('frags').innerHTML=fr.map(f=>`<div class="fr"><div class="h">IP 20</div><div class="d" style="width:${Math.max(8,f.d/data*85)}%">${f.d}</div></div>`).join('');
+  $('fTable').innerHTML='<tr><th>Fragment</th><th>Identification</th><th>Données (octets)</th><th>Octets n°</th><th>Offset (÷ 8)</th><th>MF</th><th>Taille totale</th></tr>'+
+    fr.map((f,i)=>`<tr><td>${i+1}</td><td class="m">0x1c46</td><td class="m">${f.d}</td><td class="m">${f.off} – ${f.off+f.d-1}</td><td class="m">${f.off} ÷ 8 = <b>${f.off/8}</b></td><td class="m"><b>${f.mf}</b></td><td class="m">${f.d+20}</td></tr>`).join('');
+  $('fLog').innerHTML=`Paquet de ${total} octets (20 d'en-tête + ${data} de données) sur un lien de MTU ${mtu}. Chaque fragment a son propre en-tête de 20 octets, donc au plus ${mtu-20} octets de données, arrondi au <b>multiple de 8</b> inférieur : <b>${maxD}</b>. On obtient <b>${fr.length} fragments</b>, tous avec la même identification. MF = 1 partout sauf sur le dernier, et le destinataire remet tout en place grâce aux offsets.`;}
+$('fData').oninput=renderFrag;$('fMtu').onchange=renderFrag;$('fDf').onclick=()=>{df^=1;renderFrag();};renderFrag();
+
+// ===== 7 : chaîne next header =====
+const EXT={0:['Hop-by-Hop','#c2255c','lu par chaque routeur du chemin'],43:['Routing','#e0661b','imposer des routeurs par lesquels passer'],44:['Fragment','#1c7ed6','identification, offset, M : utilisé si la source a fragmenté'],60:['Destination options','#2b8a3e','options lues seulement par la destination']};
+const UP={6:'TCP',17:'UDP',58:'ICMPv6'};const ORDER=[0,43,44,60];let exts=new Set([44]);
+function renderChain(){const up=+$('upper').value;const list=ORDER.filter(e=>exts.has(e));const seqv=[...list,up];
+  let h=`<div class="hb" style="background:#7048e8">En-tête IPv6 principal<small>40 octets · next header = ${seqv[0]}</small></div>`;
+  list.forEach((e,i)=>{h+=`<span class="ar">→</span><div class="hb" style="background:${EXT[e][1]}">${EXT[e][0]} (${e})<small>next header = ${seqv[i+1]}</small></div>`;});
+  h+=`<span class="ar">→</span><div class="hb" style="background:#495057">${UP[up]} (${up})<small>+ données</small></div>`;$('chain').innerHTML=h;
+  $('chainLog').innerHTML=`Chaque en-tête annonce le suivant : ${['IPv6',...list.map(e=>EXT[e][0])].map((n,i)=>`${n} → <b>${seqv[i]}</b>`).join(' ; ')}.<br>`+
+    (list.length?list.map(e=>`<b>${EXT[e][0]}</b> : ${EXT[e][2]}.`).join('<br>')+'<br>':'Aucune extension : le next header de l\'en-tête principal désigne directement le protocole de transport.<br>')+
+    `Les routeurs en chemin lisent : <b>l'en-tête principal${exts.has(0)?' + Hop-by-Hop':''}</b>. Le reste n'est lu que par la destination.`;
+  document.querySelectorAll('[data-ext]').forEach(b=>b.classList.toggle('sel',exts.has(+b.dataset.ext)));}
+document.querySelectorAll('[data-ext]').forEach(b=>b.onclick=()=>{const e=+b.dataset.ext;exts.has(e)?exts.delete(e):exts.add(e);renderChain();});
+$('upper').onchange=renderChain;renderChain();
+
+// ===== 8 : fragmentation IPv6 =====
+const V6N=[{x:70,l:'Source S'},{x:290,l:'Routeur R1'},{x:500,l:'Routeur R2'},{x:700,l:'Destination D'}];const V6L=['MTU 1500','MTU 1500','MTU 1280'];
+const V6S=[
+ {a:null,txt:'S veut envoyer un paquet de <b>1 500 octets</b> à D. Le dernier lien du chemin (R2 → D) n\'accepte que <b>1 280 octets</b>, mais S ne le sait pas encore.'},
+ {a:[0,1,'#d9a400','1500 o'],txt:'S envoie le paquet de 1 500 octets. Le premier lien a un MTU de 1 500 : il passe.'},
+ {a:[1,2,'#d9a400','1500 o'],txt:'R1 transmet à R2 (lien MTU 1 500) : il passe encore.'},
+ {a:[2,0,'#c92a2a','ICMPv6 Packet Too Big (MTU 1280)'],x:true,txt:'R2 doit l\'envoyer sur un lien de MTU 1 280. En IPv4, il le fragmenterait lui-même. <b>En IPv6, il n\'en a pas le droit</b> : il détruit le paquet et renvoie à S un message <b>ICMPv6 « Packet Too Big »</b>, qui donne le MTU du lien : 1 280.'},
+ {a:[0,3,'#2b8a3e','fragments ≤ 1280 o'],txt:'S retient que le plus petit MTU du chemin est 1 280 (<b>Path MTU Discovery</b>). C\'est <b>la source</b> qui fragmente : elle ajoute un en-tête d\'extension <b>Fragment</b> (identification, offset, bit M) et envoie des paquets de 1 280 octets au plus. Ils passent partout.'},
+ {a:null,txt:'D rassemble les fragments grâce à l\'en-tête Fragment. Les routeurs n\'ont rien eu à fragmenter. Si S ne voulait pas faire cette découverte, elle pouvait directement utiliser <b>1 280 octets</b>, le MTU minimal qu\'IPv6 garantit sur tout lien.'}];
+let vs=0;
+function renderV6(){const s=$('v6Svg');s.innerHTML='';const y=110;
+  for(let i=0;i<3;i++){const a=V6N[i].x,b=V6N[i+1].x;el('line',{x1:a,x2:b,y1:y,y2:y,stroke:i===2?'#e0661b':'#ced4da','stroke-width':i===2?6:4},s);el('text',{x:(a+b)/2,y:y+30,'text-anchor':'middle','font-size':11,'font-weight':700,fill:i===2?'#e0661b':'#5b6475'},s,V6L[i]);}
+  V6N.forEach((n,i)=>{const c=i===1||i===2?RT:'#1d2433';el('rect',{x:n.x-55,y:y-22,width:110,height:44,rx:9,fill:'#fff',stroke:c,'stroke-width':2.4},s);el('text',{x:n.x,y:y+5,'text-anchor':'middle','font-size':13,'font-weight':800,fill:c},s,n.l);});
+  const st=V6S[vs];if(st.a){const[f,t,c,lab]=st.a,xa=V6N[f].x,xb=V6N[t].x,yy=st.a[0]>st.a[1]?y+62:y-48;
+    const defs=el('defs',{},s),m=el('marker',{id:'v6a',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m);
+    el('line',{x1:xa+(xb>xa?40:-40),x2:xb+(xb>xa?-45:45),y1:yy,y2:yy,stroke:c,'stroke-width':4,'marker-end':'url(#v6a)'},s);
+    el('text',{x:(xa+xb)/2,y:yy-8,'text-anchor':'middle','font-size':12,'font-weight':800,fill:c},s,lab);
+    if(st.x){el('text',{x:V6N[2].x+70,y:y-30,'font-size':22,'font-weight':900,fill:'#c92a2a'},s,'✕');}}
+  $('v6Log').innerHTML=st.txt;$('v6Where').textContent=`étape ${vs+1} / ${V6S.length}`;$('v6Step').disabled=vs>=V6S.length-1;}
+$('v6Step').onclick=()=>{vs++;renderV6();};$('v6Reset').onclick=()=>{vs=0;renderV6();};renderV6();
+</script>
+</body>
+</html>

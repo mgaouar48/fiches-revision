@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La descente de gradient, avec mes mots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#ffffff;
+  --a:#e0661b; --a-soft:#fdeee3; --b:#178a7e; --b-soft:#e1f4f1;
+  --pt:#3b5bdb; --err:#c92a2a; --ok:#2b8a3e; --warn:#b7791f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:38px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.goal{border-left:5px solid var(--pt);font-size:1.08rem}
+.grid5{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.ing h3{margin:0 0 6px;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ing .f{font-family:"JetBrains Mono",monospace;font-size:.92rem}
+.mono{font-family:"JetBrains Mono",monospace}
+.ca{color:var(--a);font-weight:600}.cb{color:var(--b);font-weight:600}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.9em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1.02rem;background:#f4f5f8;border-radius:10px;padding:12px 14px;margin:10px 0;overflow-x:auto;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+td:first-child,th:first-child{text-align:left}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:600;margin-right:2px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.chart h4{margin:0 0 4px;font-size:.95rem}
+.chart p{margin:0 0 6px;font-size:.84rem;color:var(--muted)}
+svg{width:100%;height:auto;display:block}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
+.step{border-radius:12px;padding:12px 14px;font-size:.95rem}
+.step.sa{background:var(--a-soft)}.step.sb{background:var(--b-soft)}.step.sc{background:#eef1fb;grid-column:1/-1}
+.step ol{margin:6px 0 0;padding-left:20px}.step li{margin:3px 0}
+.why{display:inline-block;margin-top:4px;font-weight:600}
+.banner{margin-top:12px;padding:10px 14px;border-radius:10px;font-weight:600;display:none}
+.banner.ok{display:block;background:#e6f4ea;color:var(--ok)}
+.banner.bad{display:block;background:#fdecec;color:var(--err)}
+.banner.warn{display:block;background:#fff6e0;color:var(--warn)}
+.hist{max-height:260px;overflow:auto;margin-top:12px}
+.alpha-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.alpha-grid .card h3{margin:0 0 4px;font-size:1.02rem}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.fix li{margin:6px 0}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:var(--pt);margin-left:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>La descente de gradient, avec mes mots</h1>
+<p class="sub">Fiche de révision : le but, les 5 ingrédients, puis le défilement étape par étape sur les graphes.</p>
+
+<!-- 1. LE BUT -->
+<h2><span class="n">1</span>Pourquoi on fait tout ça</h2>
+<div class="card goal">
+On cherche les <b>meilleures valeurs de <span class="ca">a</span> et <span class="cb">b</span></b>, celles qui <b>minimisent la fonction coût</b>.
+Elles donnent la droite <span class="mono">y = <span class="ca">a</span>x + <span class="cb">b</span></span> qui <b>épouse au mieux le nuage de points</b>,
+parce qu'avec elles <b>la somme des carrés des différences entre valeur prédite et valeur réelle est à sa plus basse valeur</b>.
+</div>
+
+<!-- 2. INGREDIENTS -->
+<h2><span class="n">2</span>Les 5 ingrédients</h2>
+<div class="grid5">
+  <div class="card ing">
+    <h3>① Data</h3>
+    <table id="dataTable"><tr><th>x</th><th>y réel</th></tr></table>
+  </div>
+  <div class="card ing">
+    <h3>② Modèle</h3>
+    <div class="f">ŷ = <span class="ca">a</span>·x + <span class="cb">b</span></div>
+    <p style="margin:8px 0 0;font-size:.9rem;color:var(--muted)">Une droite. ŷ = la valeur <b>prédite</b>.</p>
+  </div>
+  <div class="card ing">
+    <h3>③ Fonction coût (MSE)</h3>
+    <div class="f">J(<span class="ca">a</span>,<span class="cb">b</span>) = <span class="frac"><span>1</span><span>2m</span></span> Σ (ŷ − y)²</div>
+    <p style="margin:8px 0 0;font-size:.9rem;color:var(--muted)">Moyenne des erreurs au carré. Petit J = bonne droite.</p>
+  </div>
+  <div class="card ing">
+    <h3>④ Gradients (= pentes)</h3>
+    <div class="f"><span class="ca">∂J/∂a</span> = <span class="frac"><span>1</span><span>m</span></span>Σ (ŷ − y)·x</div>
+    <div class="f" style="margin-top:6px"><span class="cb">∂J/∂b</span> = <span class="frac"><span>1</span><span>m</span></span>Σ (ŷ − y)</div>
+  </div>
+  <div class="card ing">
+    <h3>⑤ Algorithme</h3>
+    <div class="f"><span class="ca">a<sub>i+1</sub> = a<sub>i</sub> − α·∂J/∂a</span></div>
+    <div class="f" style="margin-top:6px"><span class="cb">b<sub>i+1</sub> = b<sub>i</sub> − α·∂J/∂b</span></div>
+    <p style="margin:8px 0 0;font-size:.9rem;color:var(--muted)">On répète jusqu'au creux.</p>
+  </div>
+</div>
+
+<!-- 3. LA REGLE DU SIGNE -->
+<h2><span class="n">3</span>L'idée clé : le signe de la pente</h2>
+<div class="card">
+  <div class="charts">
+    <div class="chart"><svg id="signSvg" viewBox="0 0 520 250"></svg></div>
+    <div>
+      <p style="margin-top:0"><b>Axe vertical :</b> les valeurs de la fonction coût J.<br><b>Axe horizontal :</b> les valeurs de <span class="ca">a</span>.</p>
+      <p><b style="color:var(--err)">Côté gauche</b> de la courbe : la pente est <b>négative</b>.<br>
+      <span class="mono">− α × (pente négative) = + quelque chose</span><br>donc <b><span class="ca">a</span> augmente</b> et on va vers le creux ➜</p>
+      <p><b style="color:var(--pt)">Côté droit</b> : la pente est <b>positive</b>.<br>
+      <span class="mono">− α × (pente positive) = − quelque chose</span><br>donc <b><span class="ca">a</span> diminue</b> et on va vers le creux ⬅</p>
+      <p style="margin-bottom:0">Dans les deux cas, le signe <b>moins</b> de la formule nous ramène <b>toujours vers le creux</b>. Au creux, la pente vaut 0, donc a ne bouge plus : on a trouvé.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 4. DEFILEMENT -->
+<h2><span class="n">4</span>Le défilement, étape par étape <span class="tag">interactif</span></h2>
+<div class="card">
+  <div class="controls">
+    <button class="primary" id="btnStep">Étape suivante ▶</button>
+    <button id="btnAuto">Lecture auto ⏵</button>
+    <button id="btnReset">Recommencer ↺</button>
+    <span style="width:10px"></span>
+    <span class="lbl">α :</span>
+    <button data-alpha="0.02">0,02 trop petit</button>
+    <button data-alpha="0.3">0,3 bien</button>
+    <button data-alpha="0.9">0,9 trop grand</button>
+    <button data-alpha="1.1">1,1 beaucoup trop grand</button>
+    <span style="width:10px"></span>
+    <span class="lbl">Départ :</span>
+    <button data-start="left">à gauche (a=0, b=0)</button>
+    <button data-start="right">à droite (a=4, b=6)</button>
+  </div>
+
+  <div class="charts">
+    <div class="chart">
+      <h4>Le nuage de points et la droite</h4>
+      <p>Les traits rouges sont les erreurs (ŷ − y). La droite se rapproche du nuage à chaque étape.</p>
+      <svg id="dataSvg" viewBox="0 0 340 280"></svg>
+    </div>
+    <div class="chart">
+      <h4>Courbe de J en fonction de <span class="ca">a</span></h4>
+      <p>Le point descend la courbe. Le trait = la pente au point.</p>
+      <svg id="aSvg" viewBox="0 0 340 280"></svg>
+    </div>
+    <div class="chart">
+      <h4>Courbe de J en fonction de <span class="cb">b</span></h4>
+      <p>Même travail pour b, en même temps.</p>
+      <svg id="bSvg" viewBox="0 0 340 280"></svg>
+    </div>
+  </div>
+
+  <div class="steps" id="explain"></div>
+  <div class="banner" id="banner"></div>
+
+  <div class="hist">
+    <table id="histTable">
+      <thead><tr><th>Itération i</th><th class="ca">a<sub>i</sub></th><th class="cb">b<sub>i</sub></th><th>J(a<sub>i</sub>,b<sub>i</sub>)</th><th class="ca">∂J/∂a</th><th class="cb">∂J/∂b</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 5. ALPHA -->
+<h2><span class="n">5</span>Le rôle de α (taux d'apprentissage)</h2>
+<div class="alpha-grid">
+  <div class="card"><h3>α trop petit</h3>Des pas minuscules : il faut une <b>infinité d'itérations</b> (en pratique, énormément) pour trouver les bonnes valeurs de a et b. <i>Essaie 0,02 ci-dessus.</i></div>
+  <div class="card"><h3>α bien choisi</h3>Le point descend vite et s'arrête au creux en <b>peu d'itérations</b>. <i>Essaie 0,3.</i></div>
+  <div class="card"><h3>α trop grand</h3>On <b>dépasse le creux</b> : le point saute d'un côté à l'autre (zigzag). Encore plus grand, il remonte à chaque saut et <b>diverge</b>. <i>Essaie 0,9 puis 1,1.</i></div>
+</div>
+
+<!-- 6. RECAP -->
+<h2><span class="n">6</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>But :</b> trouver a et b qui minimisent la MSE, donc la droite qui épouse au mieux le nuage.</li>
+  <li><b>La courbe :</b> J en vertical, a (ou b) en horizontal. Elle a une forme de U avec un seul creux.</li>
+  <li><b>La formule :</b> a<sub>i+1</sub> = a<sub>i</sub> − α·∂J/∂a, et pareil pour b.</li>
+  <li><b>Le signe :</b> pente négative (à gauche), a augmente. Pente positive (à droite), a diminue. On va toujours vers le creux.</li>
+  <li><b>α :</b> trop petit, c'est interminable. Trop grand, on dépasse le creux.</li>
+  <li><b>Fin :</b> au creux la pente vaut ≈ 0, a et b ne bougent plus.</li>
+</ol>
+</div>
+<div class="card" style="margin-top:14px"><p style="margin:0;color:var(--muted);font-size:.92rem">Note : avec a et b ensemble, J est en réalité un <b>bol</b> en 3D. Les deux courbes en U ci-dessus sont deux « tranches » de ce bol. Les données de l'exemple ont été choisies (x centrés autour de 0) pour que la tranche en a ne dépende pas de b, ce qui garde les graphes lisibles.</p></div>
+<div style="margin-top:36px;padding-top:14px;border-top:1px solid #e3e6ec;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span style="color:#5b6475;font-size:.9rem">Fiche de révision : La descente de gradient</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+// ---------- Données ----------
+const X = [-2,-1,0,1,2];
+const Y = [-1.1,1.2,2.9,5.1,6.9];
+const m = X.length;
+const fmt = (v,d=2)=> (Math.abs(v)<5e-13?0:v).toFixed(d).replace('.',',');
+const sgn = v => v<0 ? 'négative' : (v>0 ? 'positive' : 'nulle');
+
+function J(a,b){let s=0;for(let i=0;i<m;i++){const e=a*X[i]+b-Y[i];s+=e*e;}return s/(2*m);}
+function grads(a,b){let ga=0,gb=0;for(let i=0;i<m;i++){const e=a*X[i]+b-Y[i];ga+=e*X[i];gb+=e;}return [ga/m,gb/m];}
+
+// table data
+const dt=document.getElementById('dataTable');
+X.forEach((x,i)=>{const tr=document.createElement('tr');tr.innerHTML=`<td class="mono">${fmt(x,0)}</td><td class="mono">${fmt(Y[i],1)}</td>`;dt.appendChild(tr);});
+dt.insertAdjacentHTML('beforeend',`<tr><td colspan="2" style="text-align:left;color:var(--muted);font-size:.85rem;border:0">m = ${m} points</td></tr>`);
+
+// ---------- SVG helpers ----------
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+function frame(svg,W,H,pad,xr,yr,xlab,ylab,xticks,yticks){
+  svg.innerHTML='';
+  const sx=v=>pad.l+(v-xr[0])/(xr[1]-xr[0])*(W-pad.l-pad.r);
+  const sy=v=>H-pad.b-(v-yr[0])/(yr[1]-yr[0])*(H-pad.t-pad.b);
+  xticks.forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:pad.t,y2:H-pad.b,stroke:'#eef0f4'},svg);el('text',{x:sx(t),y:H-pad.b+15,'text-anchor':'middle','font-size':11,fill:'#5b6475'},svg,fmt(t,0));});
+  yticks.forEach(t=>{el('line',{x1:pad.l,x2:W-pad.r,y1:sy(t),y2:sy(t),stroke:'#eef0f4'},svg);el('text',{x:pad.l-6,y:sy(t)+4,'text-anchor':'end','font-size':11,fill:'#5b6475'},svg,fmt(t,0));});
+  el('line',{x1:pad.l,x2:W-pad.r,y1:H-pad.b,y2:H-pad.b,stroke:'#1d2433'},svg);
+  el('line',{x1:pad.l,x2:pad.l,y1:pad.t,y2:H-pad.b,stroke:'#1d2433'},svg);
+  el('text',{x:W-pad.r,y:H-4,'text-anchor':'end','font-size':12,'font-weight':700,fill:'#1d2433'},svg,xlab);
+  el('text',{x:pad.l-30,y:pad.t-6,'font-size':12,'font-weight':700,fill:'#1d2433'},svg,ylab);
+  // clip
+  const cid='c'+Math.random().toString(36).slice(2);
+  const defs=el('defs',{},svg);const cp=el('clipPath',{id:cid},defs);
+  el('rect',{x:pad.l,y:pad.t,width:W-pad.l-pad.r,height:H-pad.t-pad.b},cp);
+  const g=el('g',{'clip-path':`url(#${cid})`},svg);
+  return {sx,sy,g};
+}
+function marker(svg,id,color){const d=svg.querySelector('defs');const mk=el('marker',{id,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'},d);el('path',{d:'M0,0 L10,5 L0,10 z',fill:color},mk);}
+
+// ---------- Section 3 : schéma du signe ----------
+(function(){
+  const svg=document.getElementById('signSvg');
+  const {sx,sy,g}=frame(svg,520,250,{l:40,r:14,t:20,b:28},[-1,5],[0,10],'a','J',[],[]);
+  marker(svg,'arrR','#c92a2a');marker(svg,'arrB','#3b5bdb');
+  const f=a=>(a-2)*(a-2)+0.6;
+  let d='';for(let a=-1;a<=5;a+=0.05)d+=(d?'L':'M')+sx(a)+','+sy(f(a));
+  el('path',{d,fill:'none',stroke:'#1d2433','stroke-width':2.5},g);
+  // creux
+  el('circle',{cx:sx(2),cy:sy(f(2)),r:5,fill:'#2b8a3e'},g);
+  el('text',{x:sx(2),y:sy(f(2))+20,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#2b8a3e'},svg,'creux (pente = 0)');
+  // gauche
+  const aL=0.2,sL=2*(aL-2);
+  el('line',{x1:sx(aL-0.6),y1:sy(f(aL)-0.6*sL),x2:sx(aL+0.6),y2:sy(f(aL)+0.6*sL),stroke:'#c92a2a','stroke-width':2,'stroke-dasharray':'4 3'},g);
+  el('circle',{cx:sx(aL),cy:sy(f(aL)),r:6,fill:'#c92a2a'},g);
+  el('line',{x1:sx(aL)+8,y1:sy(f(aL))+10,x2:sx(aL)+60,y2:sy(f(aL))+10,stroke:'#c92a2a','stroke-width':2.5,'marker-end':'url(#arrR)'},svg);
+  el('text',{x:sx(aL)+12,y:sy(f(aL))+28,'font-size':12,fill:'#c92a2a','font-weight':700},svg,'pente < 0 → a augmente');
+  // droite
+  const aR=4.0,sR=2*(aR-2);
+  el('line',{x1:sx(aR-0.6),y1:sy(f(aR)-0.6*sR),x2:sx(aR+0.6),y2:sy(f(aR)+0.6*sR),stroke:'#3b5bdb','stroke-width':2,'stroke-dasharray':'4 3'},g);
+  el('circle',{cx:sx(aR),cy:sy(f(aR)),r:6,fill:'#3b5bdb'},g);
+  el('line',{x1:sx(aR)-8,y1:sy(f(aR))+10,x2:sx(aR)-60,y2:sy(f(aR))+10,stroke:'#3b5bdb','stroke-width':2.5,'marker-end':'url(#arrB)'},svg);
+  el('text',{x:sx(aR)-12,y:sy(f(aR))+28,'text-anchor':'end','font-size':12,fill:'#3b5bdb','font-weight':700},svg,'pente > 0 → a diminue');
+})();
+
+// ---------- Section 4 : simulation ----------
+let alpha=0.3, start='left', path=[], timer=null;
+const START={left:[0,0],right:[4,6]};
+const AR=[-2,6], BR=[-3,9], JMAX=32;
+
+function reset(){stopAuto();const [a,b]=START[start];path=[{a,b}];render();}
+function step(){
+  const last=path[path.length-1];
+  if(isDone(last))return;
+  const [ga,gb]=grads(last.a,last.b);
+  path.push({a:last.a-alpha*ga,b:last.b-alpha*gb});
+  render();
+}
+function isDone(p){const [ga,gb]=grads(p.a,p.b);return (Math.abs(ga)<0.005&&Math.abs(gb)<0.005)||!isFinite(p.a)||Math.abs(p.a)>1e4||path.length>400;}
+function stopAuto(){if(timer){clearInterval(timer);timer=null;document.getElementById('btnAuto').textContent='Lecture auto ⏵';}}
+function toggleAuto(){
+  if(timer){stopAuto();return;}
+  document.getElementById('btnAuto').textContent='Pause ⏸';
+  timer=setInterval(()=>{const p=path[path.length-1];if(isDone(p)){stopAuto();render();return;}step();}, alpha<0.05?60:450);
+}
+
+function drawData(){
+  const svg=document.getElementById('dataSvg');
+  const {sx,sy,g}=frame(svg,340,280,{l:36,r:12,t:22,b:28},[-3,3],[-4,10],'x','y',[-3,-2,-1,0,1,2,3],[-4,-2,0,2,4,6,8,10]);
+  // anciennes droites
+  path.slice(0,-1).forEach((p,i)=>{el('line',{x1:sx(-3),y1:sy(p.a*-3+p.b),x2:sx(3),y2:sy(p.a*3+p.b),stroke:'#adb5c7','stroke-width':1,opacity:0.25+0.5*i/path.length},g);});
+  const p=path[path.length-1];
+  // erreurs
+  X.forEach((x,i)=>{el('line',{x1:sx(x),y1:sy(Y[i]),x2:sx(x),y2:sy(p.a*x+p.b),stroke:'#c92a2a','stroke-width':2},g);});
+  el('line',{x1:sx(-3),y1:sy(p.a*-3+p.b),x2:sx(3),y2:sy(p.a*3+p.b),stroke:'#1d2433','stroke-width':2.5},g);
+  X.forEach((x,i)=>{el('circle',{cx:sx(x),cy:sy(Y[i]),r:5,fill:'#3b5bdb'},g);el('circle',{cx:sx(x),cy:sy(p.a*x+p.b),r:3,fill:'#fff',stroke:'#1d2433','stroke-width':1.5},g);});
+  el('text',{x:44,y:16,'font-size':12,'font-weight':700,fill:'#1d2433'},svg,`ŷ = ${fmt(p.a)}·x + ${fmt(p.b)}`);
+}
+
+function drawCut(id,which){
+  const svg=document.getElementById(id);
+  const isA=which==='a', color=isA?'#e0661b':'#178a7e';
+  const R=isA?AR:BR;
+  const ticks=[];for(let t=Math.ceil(R[0]);t<=R[1];t+= (isA?1:2))ticks.push(t);
+  const {sx,sy,g}=frame(svg,340,280,{l:36,r:12,t:22,b:28},R,[0,JMAX],which,'J',ticks,[0,10,20,30]);
+  marker(svg,'arr'+which,color);
+  const p=path[path.length-1];
+  const fJ=v=>isA?J(v,p.b):J(p.a,v);
+  let d='';for(let v=R[0];v<=R[1]+1e-9;v+=0.05)d+=(d?'L':'M')+sx(v)+','+sy(fJ(v));
+  el('path',{d,fill:'none',stroke:'#1d2433','stroke-width':2.2},g);
+  // creux
+  const opt=isA?1.99:3.0;
+  el('line',{x1:sx(opt),x2:sx(opt),y1:22,y2:252,stroke:'#2b8a3e','stroke-dasharray':'3 4'},g);
+  // traînée : points précédents projetés sur la courbe courante
+  const pts=path.map(q=>isA?q.a:q.b);
+  for(let i=0;i<pts.length-1;i++){
+    el('line',{x1:sx(pts[i]),y1:sy(fJ(pts[i])),x2:sx(pts[i+1]),y2:sy(fJ(pts[i+1])),stroke:color,'stroke-width':1.6,opacity:.55,'marker-end':`url(#arr${which})`},g);
+    el('circle',{cx:sx(pts[i]),cy:sy(fJ(pts[i])),r:3,fill:color,opacity:.45},g);
+  }
+  const v=pts[pts.length-1];
+  if(v<R[0]||v>R[1]||fJ(v)>JMAX){
+    el('text',{x:180,y:60,'text-anchor':'middle','font-size':14,'font-weight':800,fill:'#c92a2a'},svg,'hors du graphe : ça diverge !');
+    return;
+  }
+  const [ga,gb]=grads(p.a,p.b);const s=isA?ga:gb;
+  const w=0.9;
+  el('line',{x1:sx(v-w),y1:sy(fJ(v)-w*s),x2:sx(v+w),y2:sy(fJ(v)+w*s),stroke:s<0?'#c92a2a':'#3b5bdb','stroke-width':2.4,'stroke-dasharray':'5 3'},g);
+  el('circle',{cx:sx(v),cy:sy(fJ(v)),r:7,fill:color,stroke:'#fff','stroke-width':2},g);
+  el('text',{x:44,y:16,'font-size':12,'font-weight':700,fill:color},svg,`${which} = ${fmt(v)}   pente = ${fmt(s)} (${sgn(s)})`);
+}
+
+function explain(){
+  const i=path.length-1, p=path[i];
+  const [ga,gb]=grads(p.a,p.b);
+  const yh=X.map(x=>p.a*x+p.b), e=yh.map((v,k)=>v-Y[k]);
+  const na=p.a-alpha*ga, nb=p.b-alpha*gb;
+  const dirA = ga<0?'pente négative → on est à <b>gauche</b> du creux':(ga>0?'pente positive → on est à <b>droite</b> du creux':'pente nulle → <b>au creux</b>');
+  const dirB = gb<0?'pente négative → on est à <b>gauche</b> du creux':(gb>0?'pente positive → on est à <b>droite</b> du creux':'pente nulle → <b>au creux</b>');
+  const effA = ga<0?'− α × (négatif) = <b>+</b> → <b>a augmente</b>':'− α × (positif) = <b>−</b> → <b>a diminue</b>';
+  const effB = gb<0?'− α × (négatif) = <b>+</b> → <b>b augmente</b>':'− α × (positif) = <b>−</b> → <b>b diminue</b>';
+  const ok=isFinite(p.a)&&Math.abs(p.a)<1e4;
+  document.getElementById('explain').innerHTML = ok ? `
+  <div class="step sc"><b>Itération ${i}</b> : on a <span class="ca">a<sub>${i}</sub> = ${fmt(p.a,3)}</span> et <span class="cb">b<sub>${i}</sub> = ${fmt(p.b,3)}</span> (α = ${fmt(alpha,2)})
+    <ol>
+      <li><b>Modèle</b> : prédictions ŷ = a·x + b → <span class="mono">${yh.map(v=>fmt(v)).join(' ; ')}</span></li>
+      <li><b>Erreurs</b> ŷ − y → <span class="mono">${e.map(v=>fmt(v)).join(' ; ')}</span></li>
+      <li><b>Fonction coût</b> : J = somme des erreurs² / (2×${m}) = <span class="mono"><b>${fmt(J(p.a,p.b),3)}</b></span></li>
+    </ol>
+  </div>
+  <div class="step sa"><b class="ca">Pour a</b>
+    <ol>
+      <li>Pente : ∂J/∂a = moyenne(erreur × x) = <span class="mono"><b>${fmt(ga,3)}</b></span><br><span class="why">${dirA}</span></li>
+      <li>Mise à jour : a<sub>${i+1}</sub> = ${fmt(p.a,3)} − ${fmt(alpha,2)} × (${fmt(ga,3)}) = <span class="mono"><b>${fmt(na,3)}</b></span><br><span class="why">${Math.abs(ga)<0.005?'a ne bouge (presque) plus':effA}</span></li>
+    </ol>
+  </div>
+  <div class="step sb"><b class="cb">Pour b</b> (même travail)
+    <ol>
+      <li>Pente : ∂J/∂b = moyenne(erreur) = <span class="mono"><b>${fmt(gb,3)}</b></span><br><span class="why">${dirB}</span></li>
+      <li>Mise à jour : b<sub>${i+1}</sub> = ${fmt(p.b,3)} − ${fmt(alpha,2)} × (${fmt(gb,3)}) = <span class="mono"><b>${fmt(nb,3)}</b></span><br><span class="why">${Math.abs(gb)<0.005?'b ne bouge (presque) plus':effB}</span></li>
+    </ol>
+  </div>` : `<div class="step sc"><b>Les valeurs ont explosé.</b> Avec α trop grand, chaque pas dépasse le creux de plus en plus loin.</div>`;
+
+  const bn=document.getElementById('banner');
+  const [g1,g2]=grads(p.a,p.b);
+  if(!ok || (path.length>2 && J(p.a,p.b)>J(path[i-1].a,path[i-1].b)+1e-9)){bn.className='banner bad';bn.textContent=`α = ${fmt(alpha,2)} est trop grand : J augmente au lieu de diminuer, on dépasse le creux et on s'en éloigne (divergence).`;}
+  else if(Math.abs(g1)<0.005&&Math.abs(g2)<0.005){bn.className='banner ok';bn.textContent=`Creux atteint en ${i} itérations : a ≈ ${fmt(p.a)} et b ≈ ${fmt(p.b)}. La pente vaut ≈ 0, a et b ne bougent plus. C'est la meilleure droite.`;}
+  else if(path.length>400){bn.className='banner warn';bn.textContent=`400 itérations et toujours pas au creux : α = ${fmt(alpha,2)} est trop petit.`;}
+  else if(alpha>=0.9 && i>0){bn.className='banner warn';bn.textContent=`Regarde la courbe de a : le point saute d'un côté du creux à l'autre (zigzag). α est trop grand, on dépasse le creux à chaque pas.`;}
+  else if(alpha<0.05 && i>=5){bn.className='banner warn';bn.textContent=`Les pas sont minuscules : avec α = ${fmt(alpha,2)}, il faudra des centaines d'itérations. Essaie « Lecture auto ».`;}
+  else {bn.className='banner';bn.textContent='';}
+
+  document.getElementById('btnStep').disabled = isDone(p);
+}
+
+function history(){
+  const tb=document.querySelector('#histTable tbody');
+  tb.innerHTML='';
+  path.forEach((p,i)=>{
+    if(!isFinite(p.a))return;
+    const [ga,gb]=grads(p.a,p.b);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${i}</td><td class="mono">${fmt(p.a,3)}</td><td class="mono">${fmt(p.b,3)}</td><td class="mono">${fmt(J(p.a,p.b),3)}</td><td class="mono">${fmt(ga,3)}</td><td class="mono">${fmt(gb,3)}</td>`;
+    tb.appendChild(tr);
+  });
+  const h=document.querySelector('.hist');h.scrollTop=h.scrollHeight;
+}
+
+function render(){
+  drawData();drawCut('aSvg','a');drawCut('bSvg','b');explain();history();
+  document.querySelectorAll('[data-alpha]').forEach(b=>b.classList.toggle('sel',+b.dataset.alpha===alpha));
+  document.querySelectorAll('[data-start]').forEach(b=>b.classList.toggle('sel',b.dataset.start===start));
+}
+
+document.getElementById('btnStep').onclick=step;
+document.getElementById('btnAuto').onclick=toggleAuto;
+document.getElementById('btnReset').onclick=reset;
+document.querySelectorAll('[data-alpha]').forEach(b=>b.onclick=()=>{alpha=+b.dataset.alpha;reset();});
+document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{start=b.dataset.start;reset();});
+reset();
+</script>
+</body>
+</html>

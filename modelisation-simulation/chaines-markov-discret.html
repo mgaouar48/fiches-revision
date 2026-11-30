@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les chaînes de Markov, avec mes mots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff;
+  --sun:#e8a20c; --sun-soft:#fff4d6; --rain:#1c7ed6; --rain-soft:#e7f1fc;
+  --hl:#fff3bf; --ok:#2b8a3e; --bad:#c92a2a; --warn:#b7791f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.cs{color:var(--sun);font-weight:700}.cr{color:var(--rain);font-weight:700}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1.1rem;background:#f4f5f8;border-radius:10px;padding:12px 16px;margin:10px 0;text-align:center;overflow-x:auto;white-space:nowrap}
+sub,sup{font-size:.7em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+.slider{display:flex;align-items:center;gap:10px;margin:6px 0}
+.slider label{width:230px;font-weight:600;font-size:.95rem}
+.slider input{flex:1}
+.slider .v{width:52px;text-align:right;font-family:"JetBrains Mono",monospace}
+.timeline{display:flex;gap:6px;align-items:center;margin:8px 0}
+.timeline .x{opacity:.35;text-decoration:line-through}
+.chip{display:inline-grid;place-items:center;min-width:52px;height:52px;border-radius:12px;font-size:1.5rem;padding:0 6px}
+.chip.s{background:var(--sun-soft);color:var(--sun)}.chip.r{background:var(--rain-soft);color:var(--rain)}
+.chip small{display:block;font-size:.65rem;color:var(--muted);line-height:1}
+.ptable{border-collapse:separate;border-spacing:4px;margin:6px auto;font-family:"JetBrains Mono",monospace}
+.ptable td,.ptable th{padding:8px 14px;text-align:center;border-radius:8px}
+.ptable th{font-family:"Source Sans 3",sans-serif;font-size:.85rem;color:var(--muted)}
+.ptable td.c{background:#f4f5f8;font-weight:700;font-size:1.05rem}
+.ptable td.hl{background:var(--hl);box-shadow:0 0 0 2px #f2c94c inset}
+.ptable td.sum{color:var(--ok);font-size:.85rem;background:none}
+.hist{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;min-height:40px}
+.hist span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:7px;font-size:1rem}
+.hist span.s{background:var(--sun-soft);color:var(--sun)}.hist span.r{background:var(--rain-soft);color:var(--rain)}
+.hist span.last{outline:2px solid var(--ink)}
+.calc{background:var(--hl);border-radius:10px;padding:10px 14px;font-family:"JetBrains Mono",monospace;font-size:.95rem;margin:8px 0;overflow-x:auto}
+.distbar{display:flex;height:34px;border-radius:9px;overflow:hidden;font-weight:700;font-size:.9rem;margin:6px 0}
+.distbar div{display:grid;place-items:center;transition:flex .3s;white-space:nowrap;overflow:hidden}
+.verdict{padding:10px 14px;border-radius:10px;font-weight:700;margin-top:8px}
+.v-ok{background:#e6f4ea;color:var(--ok)}.v-bad{background:#fdecec;color:var(--bad)}.v-warn{background:#fff6e0;color:var(--warn)}
+table.t{border-collapse:collapse;width:100%;font-size:.95rem}
+table.t th,table.t td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.fix li{margin:8px 0}
+.note{color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>Les chaînes de Markov, avec mes mots</h1>
+<p class="sub">Fiche de révision. Exemple utilisé partout : la météo, avec deux états, <span class="cs">☀ soleil</span> et <span class="cr">☁ pluie</span>.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>L'idée</h2>
+<div class="card">
+  <p style="margin-top:0">Une <b>chaîne de Markov</b> est un modèle mathématique qui représente l'<b>évolution d'un système entre plusieurs états</b>, de manière <b>aléatoire</b> au cours du temps.</p>
+  <p>On l'utilise pour des phénomènes dont <b>l'état futur dépend uniquement de l'état actuel</b>, et pas de tout l'historique. C'est la <b>propriété de Markov</b> (on dit aussi « sans mémoire ») :</p>
+  <div class="timeline">
+    <span class="lbl">Pour prévoir demain :</span>
+    <span class="chip s x">☀<small>lundi</small></span><span class="chip r x">☁<small>mardi</small></span><span class="chip r x">☁<small>mercredi</small></span>
+    <span class="chip s" style="outline:3px solid var(--ink)">☀<small>aujourd'hui</small></span>
+    <b style="font-size:1.4rem;color:var(--muted)">→</b>
+    <span class="chip" style="background:#f1f3f5;color:var(--muted)">?<small>demain</small></span>
+  </div>
+  <p class="note" style="margin-bottom:0">Les jours barrés ne servent à rien : seul l'état d'aujourd'hui compte.</p>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Chaîne de Markov à temps discret</h2>
+<div class="card">
+  <p style="margin-top:0"><b>À temps discret</b> veut dire que le temps avance <b>par étapes</b> : n = 0, 1, 2, 3… Ici, une étape = un jour.</p>
+  <p style="margin-bottom:0"><b>Exemple :</b> pour prévoir la météo de demain, on regarde seulement la météo d'aujourd'hui, sans tenir compte des jours précédents. On note X<sub>n</sub> l'état du jour n, et la propriété de Markov s'écrit :</p>
+  <div class="formula">P( X<sub>n+1</sub> = demain | X<sub>n</sub>, X<sub>n−1</sub>, …, X<sub>0</sub> ) = P( X<sub>n+1</sub> = demain | X<sub>n</sub> )</div>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Les éléments d'une chaîne de Markov <span class="tag">modifiable</span></h2>
+<div class="card">
+  <ul style="margin-top:0">
+    <li><b>Les états</b> : les situations possibles du système. Ici <span class="cs">☀ soleil</span> et <span class="cr">☁ pluie</span>.</li>
+    <li><b>Les probabilités de transition</b> : la probabilité de passer d'un état donné aujourd'hui à un état donné demain. On note p<sub>ij</sub> = P(passer de i à j).</li>
+    <li><b>La matrice de transition P</b> : elle range toutes ces probabilités. <b>Ligne = état de départ</b> (aujourd'hui), <b>colonne = état d'arrivée</b> (demain).</li>
+    <li><b>Le graphe</b> : la même information en dessin. Un rond par état, une flèche par transition possible, avec sa probabilité.</li>
+  </ul>
+  <div class="slider"><label>P(<span class="cs">☀</span> → <span class="cr">☁</span>) : soleil puis pluie</label><input type="range" id="aS" min="0" max="1" step="0.05"><span class="v" id="aV"></span></div>
+  <div class="slider"><label>P(<span class="cr">☁</span> → <span class="cs">☀</span>) : pluie puis soleil</label><input type="range" id="bS" min="0" max="1" step="0.05"><span class="v" id="bV"></span></div>
+  <div class="controls"><span class="lbl">Exemples :</span><button id="preMeteo">Météo (0,2 et 0,4)</button><button id="preAlt">Chaîne qui alterne (1 et 1)</button></div>
+  <div class="two">
+    <div>
+      <h3>La matrice de transition P</h3>
+      <table class="ptable" id="pTable"></table>
+      <p class="note">La <b>somme de chaque ligne vaut 1</b> : en partant d'un état, on arrive forcément quelque part demain. Les probabilités « rester » se déduisent donc des probabilités « changer ».</p>
+    </div>
+    <div>
+      <h3>Le graphe</h3>
+      <svg id="graph" viewBox="0 0 440 230"></svg>
+      <p class="note" style="margin:0">Les flèches qui sortent d'un même état ont des probabilités dont la somme vaut 1, comme sa ligne dans P.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>Une chaîne en action : la simulation <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Chaque jour, on tire au hasard le temps de demain en utilisant <b>uniquement la ligne de P de l'état actuel</b>. C'est la propriété de Markov en pratique.</p>
+  <div class="controls"><button class="primary" id="simStep">Jour suivant ▶</button><button id="sim100">+ 100 jours</button><button id="simReset">Recommencer ↺</button></div>
+  <div class="hist" id="hist"></div>
+  <div class="calc" id="simCalc"></div>
+  <p class="note" id="simFreq" style="margin-bottom:0"></p>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>Distribution de probabilité et distribution initiale</h2>
+<div class="card">
+  <p style="margin-top:0">La simulation donne <b>un</b> scénario. La <b>distribution de probabilité</b> m<sub>n</sub> dit plutôt, pour le jour n, <b>la probabilité d'être dans chaque état</b>. On l'écrit comme un <b>vecteur ligne</b> dont la somme vaut 1 :</p>
+  <div class="formula">m<sub>n</sub> = ( P(<span class="cs">☀</span> le jour n) , P(<span class="cr">☁</span> le jour n) )</div>
+  <p style="margin-bottom:0">La <b>distribution initiale</b> m<sub>0</sub> donne ces probabilités au temps 0. Par exemple <span class="mono">m<sub>0</sub> = (1, 0)</span> : au départ, le système est sûrement dans l'état soleil.</p>
+</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>Calcul des distributions successives : m<sub>n+1</sub> = m<sub>n</sub> × P <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Pour obtenir la distribution de l'étape suivante, on <b>multiplie la distribution actuelle par la matrice de transition</b>. En répétant : m<sub>n</sub> = m<sub>0</sub> × P<sup>n</sup>.</p>
+  <div class="controls">
+    <span class="lbl">m<sub>0</sub> :</span><button data-m0="1">(1, 0) : soleil</button><button data-m0="0">(0, 1) : pluie</button><button data-m0="0.5">(0,5 ; 0,5)</button>
+    <span style="width:10px"></span><button class="primary" id="dStep">Étape suivante ▶</button><button id="dReset">Recommencer ↺</button>
+  </div>
+  <div class="two">
+    <div>
+      <div id="dLabel" style="font-weight:700"></div>
+      <div class="distbar" id="dBar"></div>
+      <div class="calc" id="dCalc"></div>
+    </div>
+    <div>
+      <svg id="dChart" viewBox="0 0 440 250"></svg>
+      <p class="note" style="margin:0">Courbe : P(<span class="cs">☀</span>) au fil des étapes. Pointillés : la distribution stationnaire (section 7).</p>
+    </div>
+  </div>
+</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>La distribution stationnaire</h2>
+<div class="card">
+  <p style="margin-top:0">Une <b>distribution stationnaire</b> (on dit aussi <b>invariante</b>) π est une distribution qui <b>ne change pas après une transition</b> : si le système est dans π aujourd'hui, il est encore dans π demain.</p>
+  <div class="formula">π × P = π &nbsp;&nbsp; avec &nbsp;&nbsp; π(<span class="cs">☀</span>) + π(<span class="cr">☁</span>) = 1</div>
+  <div class="two">
+    <div class="box">
+      <b>Cas de 2 états : la formule toute faite</b><br>
+      On applique la méthode ci-dessous avec π = (x, y), a = P(☀→☁) et b = P(☁→☀). La 1<sup>re</sup> colonne donne x = (1−a)x + b·y, donc <b>a·x = b·y</b>. Avec x + y = 1 :
+      <div class="mono" style="margin:8px 0;font-size:1.05rem">π = ( b / (a+b) , a / (a+b) )</div>
+      <div id="piCalc" class="mono"></div>
+    </div>
+    <div id="piVerdict"></div>
+  </div>
+  <h3>Méthode de calcul, pour n'importe quel nombre d'états</h3>
+  <ol>
+    <li><b>Inconnues</b> : on écrit π = (x, y, z, …), une inconnue par état.</li>
+    <li><b>Équations</b> : on écrit π × P = π. Chaque <b>colonne j</b> de P donne une équation : π<sub>j</sub> = Σ<sub>i</sub> π<sub>i</sub> × p<sub>ij</sub> (« ce qui arrive en j vient de tous les états »).</li>
+    <li><b>On en retire une</b> : une de ces équations est toujours une conséquence des autres (les lignes de P ont une somme de 1). On la remplace par <b>x + y + z + … = 1</b>.</li>
+    <li><b>On résout</b> le système (substitution : exprimer tout en fonction d'une seule inconnue).</li>
+    <li><b>On vérifie</b> : π × P doit redonner π, et toutes les valeurs doivent être entre 0 et 1.</li>
+  </ol>
+  <div class="two">
+    <div class="box">
+      <b>Exemple à 3 états</b> : <span class="cs">☀</span> soleil, <span class="cr">☁</span> nuageux, <span style="color:#7048e8;font-weight:700">☂</span> pluie
+      <table class="ptable" style="margin:8px 0">
+        <tr><th></th><th>vers ☀</th><th>vers ☁</th><th>vers ☂</th></tr>
+        <tr><th>depuis ☀</th><td class="c">0,5</td><td class="c">0,5</td><td class="c">0</td></tr>
+        <tr><th>depuis ☁</th><td class="c">0,25</td><td class="c">0,5</td><td class="c">0,25</td></tr>
+        <tr><th>depuis ☂</th><td class="c">0</td><td class="c">0,5</td><td class="c">0,5</td></tr>
+      </table>
+      <span class="note">π = (x, y, z) : x pour ☀, y pour ☁, z pour ☂.</span>
+    </div>
+    <div class="calc" style="margin:0;font-size:.9rem">
+      <b>② Une équation par colonne :</b><br>
+      col. ☀ : x = 0,5x + 0,25y<br>
+      col. ☁ : y = 0,5x + 0,5y + 0,5z &nbsp;<span style="color:#5b6475">← on la retire</span><br>
+      col. ☂ : z = 0,25y + 0,5z<br>
+      <b>③</b> on ajoute : x + y + z = 1<br><br>
+      <b>④ On résout :</b><br>
+      col. ☀ : 0,5x = 0,25y → <b>y = 2x</b><br>
+      col. ☂ : 0,5z = 0,25y → y = 2z → <b>z = x</b><br>
+      somme : x + 2x + x = 1 → <b>x = 0,25</b><br>
+      donc <b>π = (0,25 ; 0,5 ; 0,25)</b><br><br>
+      <b>⑤ Vérification</b> (colonne ☁) : 0,25×0,5 + 0,5×0,5 + 0,25×0,5 = 0,5 ✓
+    </div>
+  </div>
+  <p><b>Lecture :</b> à long terme, il fait nuageux 1 jour sur 2, et soleil ou pluie 1 jour sur 4 chacun.</p>
+  <p class="note"><b>Autre façon, si P est primitive</b> (section 11) : on calcule Pᵏ pour un grand k (section 8). Toutes ses lignes deviennent égales à π. C'est pratique pour vérifier un résultat, mais ça ne donne qu'une valeur approchée.</p>
+  <p class="note"><b>Combien de solutions ?</b> Une chaîne finie a toujours au moins une distribution stationnaire. Si elle est <b>irréductible</b> (section 9), il y en a <b>une seule</b>, et tous ses coefficients sont &gt; 0. Sinon, il peut y en avoir plusieurs (exemple : a = b = 0, toute distribution est stationnaire).</p>
+  <h3>Stationnaire ≠ convergence</h3>
+  <ul style="margin-bottom:0">
+    <li><b>Stationnaire</b> : si on <b>est</b> dans π, on y <b>reste</b>.</li>
+    <li><b>Convergence</b> : en partant de n'importe quel m<sub>0</sub>, les distributions m<sub>n</sub> <b>se rapprochent</b> de π. Avec la météo (0,2 et 0,4), essaie les trois m<sub>0</sub> en section 6 : on arrive toujours vers (0,667 ; 0,333).</li>
+    <li><b>La convergence n'est pas garantie.</b> Clique sur « Chaîne qui alterne » en section 3, puis déroule la section 6 avec m<sub>0</sub> = (1, 0) : on oscille entre (1, 0) et (0, 1) sans jamais converger. Pourtant π = (0,5 ; 0,5) est bien stationnaire : en partant de (0,5 ; 0,5), on y reste.</li>
+    <li>Pour une chaîne avec un nombre fini d'états, la convergence vers un π <b>unique</b> est garantie si la chaîne est <b>irréductible</b> (on peut aller de tout état à tout état) et <b>apériodique</b> (elle ne revient pas à un état selon un rythme fixe, comme la chaîne qui alterne). Autrement dit, si P est <b>primitive</b> (sections 9 à 11).</li>
+  </ul>
+</div>
+
+<!-- 8 -->
+<h2><span class="n">8</span>Calculer Pᵏ pour vérifier une probabilité <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0"><b>Règle :</b> le coefficient (i, j) de <b>Pᵏ</b> est la <b>probabilité d'aller de l'état i à l'état j en exactement k étapes</b>.</p>
+  <div class="formula">P( X<sub>n+k</sub> = j | X<sub>n</sub> = i ) = (Pᵏ)<sub>ij</sub> &nbsp;&nbsp; et &nbsp;&nbsp; Pᵏ = Pᵏ⁻¹ × P</div>
+  <p><b>Pourquoi ?</b> Pour aller de i à j en 2 étapes, on passe par un état intermédiaire l, et on additionne tous les chemins : Σ<sub>l</sub> p<sub>il</sub> × p<sub>lj</sub>. C'est exactement la formule du produit de matrices P × P. Pour k étapes, on additionne tous les chemins de longueur k.</p>
+  <div class="controls">
+    <span class="lbl">Question :</span>
+    <span>il fait</span><button data-pi="0">☀</button><button data-pi="1">☁</button>
+    <span>aujourd'hui, probabilité de</span><button data-pj="0">☀</button><button data-pj="1">☁</button>
+    <span>dans</span><input type="range" id="kS" min="1" max="10" step="1" value="2" style="flex:0 0 160px;min-width:120px"><b class="mono" id="kV"></b><span>jour(s) ?</span>
+  </div>
+  <div class="two">
+    <div>
+      <h3 id="pkTitle"></h3>
+      <table class="ptable" id="pkTable"></table>
+      <div class="verdict v-ok" id="pkAns"></div>
+      <p class="note">Elle utilise la matrice P réglée en section 3. Avec la météo, les lignes de Pᵏ se rapprochent toutes de π = (0,667 ; 0,333) quand k grandit : au bout de quelques jours, la météo d'aujourd'hui n'a presque plus d'influence.</p>
+    </div>
+    <div>
+      <h3>Vérification par les chemins</h3>
+      <div class="calc" id="pkPaths" style="font-size:.88rem"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 9 -->
+<h2><span class="n">9</span>Chaîne irréductible (et période)</h2>
+<div class="card">
+  <p style="margin-top:0">Une chaîne est <b>irréductible</b> si <b>on peut aller de n'importe quel état à n'importe quel autre état</b>, en un nombre d'étapes qui peut être différent selon le couple (i, j). Sur le graphe : en suivant les flèches, on peut relier chaque état à chaque état.</p>
+  <div class="two">
+    <div class="box" style="background:#e6f4ea">
+      <b style="color:var(--ok)">✓ Irréductible : la météo</b>
+      <svg id="gIrr" viewBox="0 0 440 200"></svg>
+      <span class="note">☀ → ☁ et ☁ → ☀ : tout le monde atteint tout le monde.</span>
+    </div>
+    <div class="box" style="background:#fdecec">
+      <b style="color:var(--bad)">✗ Pas irréductible : soleil éternel</b>
+      <svg id="gRed" viewBox="0 0 440 200"></svg>
+      <span class="note">Une fois en ☀, on y reste : impossible d'aller de ☀ à ☁.</span>
+    </div>
+  </div>
+  <h3>Comment vérifier qu'une chaîne est irréductible</h3>
+  <ol>
+    <li><b>Dessiner le graphe</b> : une flèche de i vers j dès que p<sub>ij</sub> &gt; 0 (les boucles ne servent pas ici).</li>
+    <li><b>Pour chaque état</b>, lister tous les états qu'on peut atteindre en suivant les flèches, autant de pas qu'on veut.</li>
+    <li><b>Conclure</b> : si chaque état atteint <b>tous</b> les autres, la chaîne est irréductible. Dès qu'un état n'en atteint pas un autre, elle ne l'est pas.</li>
+  </ol>
+  <p><b>Raccourci :</b> si on trouve un <b>circuit</b> (un chemin qui revient à son départ) qui passe par <b>tous</b> les états, la chaîne est irréductible. Par exemple 1 → 2 → 3 → 1.</p>
+  <div class="two">
+    <div class="box">
+      <b>Exemple : la chaîne à 4 états de la section 10</b>
+      <table class="t" style="margin-top:6px">
+        <tr><th>Depuis</th><th>États atteignables</th></tr>
+        <tr><td>1</td><td>{1, 2, 3, 4}</td></tr>
+        <tr><td>2</td><td>{2, 3}</td></tr>
+        <tr><td>3</td><td>{2, 3}</td></tr>
+        <tr><td>4</td><td>{4}</td></tr>
+      </table>
+      <span style="color:var(--bad);font-weight:700">Pas irréductible</span> : par exemple, 2 n'atteint ni 1 ni 4.
+    </div>
+    <div class="box">
+      <b>Avec les matrices</b> (utile quand le graphe est grand) : pour n états, la chaîne est irréductible si et seulement si la matrice <b>(I + P)<sup>n−1</sup></b> n'a <b>aucun zéro</b>.<br><br>
+      <span class="note">Pourquoi : ajouter I revient à autoriser « rester sur place ». Les chemins de longueur au plus n−1 sont alors tous comptés, et n−1 pas suffisent toujours pour relier deux états quand c'est possible.</span>
+    </div>
+  </div>
+  <h3>La période d'un état</h3>
+  <p>La <b>période</b> d'un état i est le <b>PGCD des nombres d'étapes</b> après lesquels on peut revenir en i. Si elle vaut 1, l'état est <b>apériodique</b>.</p>
+  <ul style="margin-bottom:0">
+    <li><b>Chaîne qui alterne</b> (☀ → ☁ → ☀…) : on revient en ☀ après 2, 4, 6… étapes. PGCD = 2 : période 2. Elle est irréductible, mais <b>périodique</b>.</li>
+    <li><b>Astuce :</b> s'il y a une <b>boucle</b> sur un état (p<sub>ii</sub> &gt; 0), on peut y revenir en 1 étape, donc sa période vaut 1. Dans une chaîne irréductible, tous les états ont la même période : une seule boucle suffit à rendre toute la chaîne apériodique.</li>
+  </ul>
+</div>
+
+<!-- 10 -->
+<h2><span class="n">10</span>Les types d'états : transitoire, récurrent, absorbant <span class="tag">interactif</span></h2>
+<div class="card">
+  <div class="two" style="grid-template-columns:1fr 1fr 1fr">
+    <div class="box" style="background:#fff0f0"><b style="color:#c92a2a">Transitoire</b><br>On peut le quitter <b>sans jamais pouvoir y revenir</b>. La probabilité d'y revenir est &lt; 1 : à long terme, on finit par le quitter pour toujours.</div>
+    <div class="box" style="background:#e7f1fc"><b style="color:#1c7ed6">Récurrent</b><br>On y revient <b>avec probabilité 1</b>, et donc une infinité de fois. Dans une chaîne finie : c'est un état d'un groupe d'états qu'on ne peut plus quitter (une <b>classe fermée</b>).</div>
+    <div class="box" style="background:#e6f4ea"><b style="color:#2b8a3e">Absorbant</b><br><b>p<sub>ii</sub> = 1</b> : une fois dedans, on n'en sort plus jamais. C'est un cas particulier d'état récurrent (une classe fermée à un seul état).</div>
+  </div>
+  <h3>Exemple à 4 états</h3>
+  <div class="two">
+    <div>
+      <svg id="g4" viewBox="0 0 440 300"></svg>
+      <ul style="margin:0">
+        <li><b style="color:#c92a2a">État 1 : transitoire</b>. On peut partir vers 2 ou 4, et de là, aucune flèche ne ramène à 1.</li>
+        <li><b style="color:#1c7ed6">États 2 et 3 : récurrents</b>. Ils s'échangent entre eux et aucune flèche ne sort du groupe {2, 3}.</li>
+        <li><b style="color:#2b8a3e">État 4 : absorbant</b>. p<sub>44</sub> = 1.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="controls"><span class="lbl">k :</span><input type="range" id="k4" min="1" max="40" step="1" value="1"><b class="mono" id="k4V"></b></div>
+      <table class="ptable" id="p4Table"></table>
+      <div class="calc" id="p4Txt" style="font-size:.9rem"></div>
+    </div>
+  </div>
+  <p class="note" style="margin-bottom:0">Avec Pᵏ, on voit les types d'états : la colonne d'un état transitoire tend vers 0 (plus personne n'y est), tandis que les probabilités s'accumulent dans les classes fermées. Une chaîne irréductible finie n'a que des états récurrents.</p>
+</div>
+
+<!-- 11 -->
+<h2><span class="n">11</span>La matrice primitive <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Une matrice de transition P est <b>primitive</b> s'il existe <b>une puissance k</b> telle que <b>Pᵏ n'a aucun zéro</b> (tous ses coefficients sont strictement positifs).</p>
+  <p><b>En mots :</b> il existe un nombre d'étapes k, <b>le même pour tous les couples</b>, après lequel chaque état peut atteindre chaque état. C'est plus fort qu'irréductible, où le nombre d'étapes peut changer d'un couple à l'autre.</p>
+  <div class="two">
+    <div class="box"><b>Pourquoi primitive ⇒ irréductible et apériodique</b><br>
+      • Pᵏ &gt; 0 : tout état atteint tout état → <b>irréductible</b>.<br>
+      • Si Pᵏ &gt; 0, alors Pᵏ⁺¹ &gt; 0 aussi (chaque ligne de P contient au moins une case positive). On peut donc revenir en i en k <b>et</b> en k + 1 étapes, et PGCD(k, k+1) = 1 → <b>apériodique</b>.<br>
+      Pour une chaîne finie, la réciproque est vraie : <b>primitive ⇔ irréductible + apériodique</b>.</div>
+    <div class="box"><b>Pourquoi c'est important</b><br>Si P est primitive, alors pour <b>n'importe quel m<sub>0</sub></b>, les distributions m<sub>n</sub> <b>convergent</b> vers une distribution stationnaire π <b>unique</b>, dont tous les coefficients sont &gt; 0 (théorème de Perron-Frobenius).<br><br><b>Combien de puissances tester ?</b> Pour n états, si P est primitive, P<sup>(n−1)²+1</sup> est déjà sans zéro (borne de Wielandt) : 2 puissances pour 2 états, 5 pour 3 états.</div>
+  </div>
+  <h3>Comment vérifier si une matrice est primitive</h3>
+  <ol>
+    <li><b>Irréductible ?</b> On le vérifie avec la méthode de la section 9. Si la chaîne n'est pas irréductible → <b>pas primitive</b>, on s'arrête.</li>
+    <li><b>Une boucle ?</b> Si au moins un p<sub>ii</sub> &gt; 0 (un chiffre non nul sur la diagonale) → la chaîne est apériodique → <b>primitive</b>. C'est le cas le plus fréquent.</li>
+    <li><b>Pas de boucle : calculer la période.</b> On liste les longueurs des circuits qui partent d'un état et y reviennent, puis on prend leur PGCD. PGCD = 1 → <b>primitive</b> ; PGCD &gt; 1 → <b>pas primitive</b>.</li>
+    <li><b>Méthode directe, pour vérifier</b> : calculer P, P², P³… jusqu'à k = (n−1)² + 1. Si une puissance n'a aucun zéro → primitive ; sinon → pas primitive.</li>
+  </ol>
+  <div class="controls" style="margin-top:12px"><span class="lbl">Exemple :</span><span id="primBtns" style="display:contents"></span></div>
+  <div class="two">
+    <div><svg id="gPrim" viewBox="0 0 440 260"></svg><div class="verdict" id="primVerdict"></div></div>
+    <div><div id="primPowers" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+      <div class="legend" style="margin-top:6px;font-size:.85rem;color:var(--muted)"><span style="background:#fdecec;color:#c92a2a;padding:1px 6px;border-radius:4px;font-weight:700">0</span> case nulle &nbsp; <span style="background:#e6f4ea;color:#2b8a3e;padding:1px 6px;border-radius:4px;font-weight:700">0,5</span> case &gt; 0</div></div>
+  </div>
+  <h3>La méthode appliquée à l'exemple choisi</h3>
+  <div class="calc" id="primMethod" style="font-family:'Source Sans 3',sans-serif;font-size:.98rem"></div>
+  <h3>Récapitulatif des exemples</h3>
+  <table class="t">
+    <tr><th>Exemple</th><th>Irréductible</th><th>Apériodique</th><th>Primitive</th><th>m<sub>n</sub> converge ?</th></tr>
+    <tr><td>Météo</td><td>oui</td><td>oui (boucles)</td><td><b>oui</b>, k = 1</td><td>oui, vers π unique</td></tr>
+    <tr><td>Avec un zéro</td><td>oui</td><td>oui (boucle sur ☁)</td><td><b>oui</b>, k = 2</td><td>oui, vers π unique</td></tr>
+    <tr><td>Cycle à 3 états + boucle</td><td>oui</td><td>oui (boucle sur 3)</td><td><b>oui</b>, k = <span id="kCycB"></span></td><td>oui, vers π unique</td></tr>
+    <tr><td>Chaîne qui alterne</td><td>oui</td><td>non, période 2</td><td>non</td><td>non, elle oscille</td></tr>
+    <tr><td>Cycle à 3 états pur</td><td>oui</td><td>non, période 3</td><td>non</td><td>non, elle tourne</td></tr>
+    <tr><td>Soleil éternel</td><td>non</td><td>oui</td><td>non</td><td>oui ici, vers (1, 0) : primitive n'est pas obligatoire pour converger</td></tr>
+  </table>
+</div>
+
+<!-- 12 -->
+<h2><span class="n">12</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>Chaîne de Markov</b> : un système passe aléatoirement d'un état à un autre au cours du temps.</li>
+  <li><b>Propriété de Markov</b> : le futur dépend seulement du présent, pas de l'historique.</li>
+  <li><b>Temps discret</b> : le temps avance par étapes (ex. un jour).</li>
+  <li><b>Matrice P</b> : ligne = départ, colonne = arrivée ; chaque ligne a une somme de 1. Le <b>graphe</b> dessine la même chose.</li>
+  <li><b>Distribution m<sub>n</sub></b> : vecteur ligne des probabilités d'être dans chaque état au temps n (somme = 1). <b>m<sub>0</sub></b> = distribution initiale.</li>
+  <li><b>Étape suivante</b> : m<sub>n+1</sub> = m<sub>n</sub> × P, donc m<sub>n</sub> = m<sub>0</sub> × P<sup>n</sup>.</li>
+  <li><b>Stationnaire (invariante)</b> : π × P = π. <b>Calcul</b> : une équation par colonne de P, on en retire une, on ajoute « somme = 1 », on résout. Pour 2 états : π = (b/(a+b), a/(a+b)). Unique si la chaîne est irréductible.</li>
+  <li><b>Convergence vers π</b> : pas garantie (ex. chaîne qui alterne) ; elle l'est si la chaîne finie est irréductible et apériodique.</li>
+  <li><b>Pᵏ</b> : (Pᵏ)<sub>ij</sub> = probabilité d'aller de i à j en exactement k étapes = somme des produits sur tous les chemins ; Pᵏ = Pᵏ⁻¹ × P.</li>
+  <li><b>Irréductible</b> : tout état peut atteindre tout état (nombre d'étapes libre). <b>Vérifier</b> : lister les états atteignables depuis chaque état sur le graphe (ou chercher un circuit qui passe par tous). <b>Période</b> = PGCD des durées de retour ; une boucle p<sub>ii</sub> &gt; 0 donne période 1.</li>
+  <li><b>Transitoire</b> : on peut le quitter sans retour possible. <b>Récurrent</b> : on y revient avec probabilité 1 (classe fermée). <b>Absorbant</b> : p<sub>ii</sub> = 1.</li>
+  <li><b>Primitive</b> : il existe k avec Pᵏ sans aucun zéro (même k pour tous les couples). Primitive ⇔ irréductible + apériodique ⇒ convergence vers π unique, quel que soit m<sub>0</sub>. <b>Vérifier</b> : irréductible ? puis une boucle p<sub>ii</sub> &gt; 0 suffit ; sinon PGCD des longueurs de circuits = 1 ? (ou tester les puissances jusqu'à k = (n−1)²+1).</li>
+</ol>
+</div>
+<div style="margin-top:36px;padding-top:14px;border-top:1px solid #e3e6ec;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span style="color:#5b6475;font-size:.9rem">Fiche de révision : Les chaînes de Markov</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+let a=0.2,b=0.4;
+const fmt=(v,d=3)=>(Math.round(v*10**d)/10**d).toString().replace('.',',');
+const P=()=>[[1-a,a],[b,1-b]];
+const NS='http://www.w3.org/2000/svg';
+function el(t,at,p,txt){const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const SUN='#e8a20c',RAIN='#1c7ed6';
+
+// ---------- matrice + graphe ----------
+let hlCell=null;
+function renderP(){
+  const p=P();
+  document.getElementById('aV').textContent=fmt(a,2);document.getElementById('bV').textContent=fmt(b,2);
+  document.getElementById('aS').value=a;document.getElementById('bS').value=b;
+  const c=(i,j)=>`<td class="c ${hlCell&&hlCell[0]===i&&hlCell[1]===j?'hl':''}">${fmt(p[i][j],2)}</td>`;
+  document.getElementById('pTable').innerHTML=
+   `<tr><th></th><th>vers <span class="cs">☀</span></th><th>vers <span class="cr">☁</span></th><th></th></tr>
+    <tr><th>depuis <span class="cs">☀</span></th>${c(0,0)}${c(0,1)}<td class="sum">somme = 1</td></tr>
+    <tr><th>depuis <span class="cr">☁</span></th>${c(1,0)}${c(1,1)}<td class="sum">somme = 1</td></tr>`;
+  const svg=document.getElementById('graph');svg.innerHTML='';
+  const defs=el('defs',{},svg);
+  [['ms',SUN],['mr',RAIN],['mh','#1d2433']].forEach(([id,col])=>{const m=el('marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:col},m);});
+  const S={x:120,y:130},R={x:320,y:130},r=42;
+  const isH=(i,j)=>hlCell&&hlCell[0]===i&&hlCell[1]===j;
+  const arrow=(d,col,i,j,lx,ly,val)=>{if(val<=0)return;const h=isH(i,j);
+    el('path',{d,fill:'none',stroke:h?'#1d2433':col,'stroke-width':h?4:2+3*val,'marker-end':`url(#${h?'mh':(col===SUN?'ms':'mr')})`},svg);
+    el('rect',{x:lx-24,y:ly-13,width:48,height:22,rx:6,fill:h?'#fff3bf':'#fff',stroke:'#e3e6ec'},svg);
+    el('text',{x:lx,y:ly+3,'text-anchor':'middle','font-size':13,'font-weight':700,'font-family':'JetBrains Mono',fill:'#1d2433'},svg,fmt(val,2));};
+  arrow(`M${S.x+30},${S.y-30} Q220,40 ${R.x-30},${R.y-30}`,SUN,0,1,220,72,a);
+  arrow(`M${R.x-30},${R.y+30} Q220,220 ${S.x+30},${S.y+30}`,RAIN,1,0,220,192,b);
+  arrow(`M${S.x-34},${S.y-24} C${S.x-110},${S.y-80} ${S.x-110},${S.y+80} ${S.x-36},${S.y+22}`,SUN,0,0,S.x-92,S.y+4,1-a);
+  arrow(`M${R.x+34},${R.y-24} C${R.x+110},${R.y-80} ${R.x+110},${R.y+80} ${R.x+36},${R.y+22}`,RAIN,1,1,R.x+92,R.y+4,1-b);
+  [[S,'☀','soleil','#fff4d6',SUN],[R,'☁','pluie','#e7f1fc',RAIN]].forEach(([p,ic,nm,bg,col])=>{
+    el('circle',{cx:p.x,cy:p.y,r,fill:bg,stroke:col,'stroke-width':3},svg);
+    el('text',{x:p.x,y:p.y+4,'text-anchor':'middle','font-size':26,fill:col},svg,ic);
+    el('text',{x:p.x,y:p.y+24,'text-anchor':'middle','font-size':12,'font-weight':700,fill:col},svg,nm);});
+}
+
+// ---------- simulation ----------
+let seed=12345;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+let days=[0];let lastCalc='';
+function simStep(){const cur=days[days.length-1],p=P(),u=rnd(),nxt=u<p[cur][0]?0:1;
+  hlCell=[cur,nxt];
+  lastCalc=`Aujourd'hui : ${cur===0?'☀ soleil':'☁ pluie'} → on utilise SEULEMENT la ligne « depuis ${cur===0?'☀':'☁'} » : (${fmt(p[cur][0],2)} ; ${fmt(p[cur][1],2)})<br>Tirage au hasard : ${fmt(u,2)} ${u<p[cur][0]?'&lt;':'≥'} ${fmt(p[cur][0],2)} → demain : <b>${nxt===0?'☀ soleil':'☁ pluie'}</b>`;
+  days.push(nxt);}
+function renderSim(){
+  const shown=days.slice(-60);
+  document.getElementById('hist').innerHTML=(days.length>60?'<span style="background:none;width:auto;color:#5b6475">…</span>':'')+shown.map((d,i)=>`<span class="${d===0?'s':'r'} ${i===shown.length-1?'last':''}">${d===0?'☀':'☁'}</span>`).join('');
+  document.getElementById('simCalc').innerHTML=lastCalc||`Jour 0 : ☀ soleil. Clique sur « Jour suivant ».`;
+  const n=days.length,fs=days.filter(d=>d===0).length/n;
+  const pi=(a+b)>0?b/(a+b):null;
+  document.getElementById('simFreq').innerHTML=`${n} jour${n>1?'s':''} simulé${n>1?'s':''} · proportion de jours ensoleillés : <b>${fmt(fs,2)}</b>`+(pi!==null&&!(a===1&&b===1)?` · sur une longue durée, elle se rapproche de π(☀) = ${fmt(pi,3)} (section 7).`:'');
+  renderP();
+}
+document.getElementById('simStep').onclick=()=>{simStep();renderSim();};
+document.getElementById('sim100').onclick=()=>{for(let i=0;i<100;i++)simStep();renderSim();};
+document.getElementById('simReset').onclick=()=>{days=[0];lastCalc='';hlCell=null;seed=12345;renderSim();};
+
+// ---------- distributions successives ----------
+let m0=1,hist=[[1,0]];
+function step(m){const p=P();return[m[0]*p[0][0]+m[1]*p[1][0],m[0]*p[0][1]+m[1]*p[1][1]];}
+function renderD(){
+  const n=hist.length-1,m=hist[n],p=P();
+  document.getElementById('dLabel').innerHTML=`m<sub>${n}</sub> = (${fmt(m[0])} ; ${fmt(m[1])})`;
+  document.getElementById('dBar').innerHTML=`<div style="flex:${Math.max(m[0],0.0001)};background:var(--sun-soft);color:var(--sun)">${m[0]>0.12?'☀ '+fmt(m[0],2):''}</div><div style="flex:${Math.max(m[1],0.0001)};background:var(--rain-soft);color:var(--rain)">${m[1]>0.12?'☁ '+fmt(m[1],2):''}</div>`;
+  if(n===0){document.getElementById('dCalc').innerHTML='Clique sur « Étape suivante » pour calculer m<sub>1</sub> = m<sub>0</sub> × P.';}
+  else{const q=hist[n-1];
+    document.getElementById('dCalc').innerHTML=`m<sub>${n}</sub> = m<sub>${n-1}</sub> × P<br>
+     P(☀) = ${fmt(q[0])}×${fmt(p[0][0],2)} + ${fmt(q[1])}×${fmt(p[1][0],2)} = <b>${fmt(m[0])}</b> &nbsp;<span style="color:#5b6475">(rester ☀ ou passer ☁→☀)</span><br>
+     P(☁) = ${fmt(q[0])}×${fmt(p[0][1],2)} + ${fmt(q[1])}×${fmt(p[1][1],2)} = <b>${fmt(m[1])}</b> &nbsp;<span style="color:#5b6475">(passer ☀→☁ ou rester ☁)</span>`;}
+  // chart
+  const svg=document.getElementById('dChart');svg.innerHTML='';
+  const W=440,H=250,pl=40,pr=10,pt=14,pb=28,N=Math.max(10,hist.length-1);
+  const sx=v=>pl+v/N*(W-pl-pr),sy=v=>H-pb-v*(H-pt-pb);
+  [0,0.25,0.5,0.75,1].forEach(t=>{el('line',{x1:pl,x2:W-pr,y1:sy(t),y2:sy(t),stroke:'#eef0f4'},svg);el('text',{x:pl-6,y:sy(t)+4,'text-anchor':'end','font-size':11,fill:'#5b6475'},svg,fmt(t,2));});
+  for(let t=0;t<=N;t+=Math.ceil(N/10))el('text',{x:sx(t),y:H-pb+15,'text-anchor':'middle','font-size':11,fill:'#5b6475'},svg,t);
+  el('line',{x1:pl,x2:W-pr,y1:H-pb,y2:H-pb,stroke:'#1d2433'},svg);el('line',{x1:pl,x2:pl,y1:pt,y2:H-pb,stroke:'#1d2433'},svg);
+  el('text',{x:W-pr,y:H-3,'text-anchor':'end','font-size':12,'font-weight':700,fill:'#1d2433'},svg,'étape n');
+  el('text',{x:pl+14,y:pt+12,'font-size':12,'font-weight':700,fill:SUN},svg,'P(☀) dans mₙ');
+  if(a+b>0){const pi=b/(a+b);el('line',{x1:pl,x2:W-pr,y1:sy(pi),y2:sy(pi),stroke:'#2b8a3e','stroke-dasharray':'5 4','stroke-width':2},svg);el('text',{x:W-pr-4,y:sy(pi)-6,'text-anchor':'end','font-size':11,fill:'#2b8a3e','font-weight':700},svg,'π(☀) = '+fmt(pi,3));}
+  let d='';hist.forEach((m,i)=>d+=(d?'L':'M')+sx(i)+','+sy(m[0]));
+  el('path',{d,fill:'none',stroke:SUN,'stroke-width':2.5},svg);
+  hist.forEach((m,i)=>el('circle',{cx:sx(i),cy:sy(m[0]),r:i===hist.length-1?5.5:3.5,fill:SUN},svg));
+  document.querySelectorAll('[data-m0]').forEach(bt=>bt.classList.toggle('sel',+bt.dataset.m0===m0));
+  document.getElementById('dStep').disabled=hist.length>40;
+}
+document.getElementById('dStep').onclick=()=>{hist.push(step(hist[hist.length-1]));renderD();};
+document.getElementById('dReset').onclick=()=>{hist=[[m0,1-m0]];renderD();};
+document.querySelectorAll('[data-m0]').forEach(bt=>bt.onclick=()=>{m0=+bt.dataset.m0;hist=[[m0,1-m0]];renderD();});
+
+// ---------- stationnaire ----------
+function renderPi(){
+  const c=document.getElementById('piCalc'),v=document.getElementById('piVerdict');
+  if(a+b===0){c.innerHTML='Ici a + b = 0 : la formule ne s\'applique pas.';
+    v.innerHTML='<div class="verdict v-warn">a = b = 0 : on ne change jamais d\'état. Toute distribution est stationnaire, il n\'y en a pas une seule. La chaîne n\'est pas irréductible.</div>';return;}
+  const pi=[b/(a+b),a/(a+b)],p=P(),chk=[pi[0]*p[0][0]+pi[1]*p[1][0],pi[0]*p[0][1]+pi[1]*p[1][1]];
+  c.innerHTML=`a = ${fmt(a,2)}, b = ${fmt(b,2)}<br>π = (${fmt(pi[0])} ; ${fmt(pi[1])})<br>Vérification π × P = (${fmt(chk[0])} ; ${fmt(chk[1])}) ✓`;
+  if(a===1&&b===1)v.innerHTML='<div class="verdict v-bad">Chaîne qui alterne : π = (0,5 ; 0,5) est stationnaire, mais en partant de (1, 0) on oscille sans converger. La chaîne est périodique (elle revient à ☀ tous les 2 jours).</div>';
+  else if(a===0||b===0)v.innerHTML=`<div class="verdict v-warn">Un des états ne peut plus être quitté : la chaîne finit bloquée dans ${a===0?'☀':'☁'}. Les m<sub>n</sub> convergent vers π = (${fmt(pi[0],2)} ; ${fmt(pi[1],2)}), mais la chaîne n'est pas irréductible.</div>`;
+  else v.innerHTML=`<div class="verdict v-ok">Chaîne irréductible et apériodique : quel que soit m<sub>0</sub>, les distributions m<sub>n</sub> convergent vers π. Sur le long terme, il fait soleil environ ${Math.round(pi[0]*100)} % des jours.</div>`;
+}
+
+function all(){hlCell=null;renderP();renderSim();hist=[[m0,1-m0]];renderD();renderPi();}
+document.getElementById('aS').oninput=e=>{a=+e.target.value;all();};
+document.getElementById('bS').oninput=e=>{b=+e.target.value;all();};
+document.getElementById('preMeteo').onclick=()=>{a=0.2;b=0.4;all();};
+document.getElementById('preAlt').onclick=()=>{a=1;b=1;all();};
+all();
+</script>
+<script>
+// ======== outils matrices ========
+const mm=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((s,v,l)=>s+v*B[l][j],0)));
+const mpow=(A,k)=>{let R=A;for(let i=1;i<k;i++)R=mm(R,A);return R;};
+const isPos=A=>A.every(r=>r.every(v=>v>1e-12));
+const f2=(v,d=3)=>{const r=Math.round(v*10**d)/10**d;return(Object.is(r,-0)?0:r).toString().replace('.',',');};
+
+// ======== graphe générique ========
+function drawGraph(svg,M,pos,names,colors,opt={}){
+  svg.innerHTML='';const R=opt.r||30,n=M.length;
+  const defs=el('defs',{},svg);const mk=el('marker',{id:svg.id+'m',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:'#5b6475'},mk);
+  const cx=pos.reduce((s,p)=>s+p[0],0)/n,cy=pos.reduce((s,p)=>s+p[1],0)/n;
+  const label=(x,y,v)=>{el('rect',{x:x-21,y:y-11,width:42,height:20,rx:6,fill:'#fff',stroke:'#e3e6ec'},svg);el('text',{x,y:y+4,'text-anchor':'middle','font-size':12,'font-weight':700,'font-family':'JetBrains Mono',fill:'#1d2433'},svg,f2(v,2));};
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const v=M[i][j];if(v<=0)continue;
+    const[x1,y1]=pos[i],[x2,y2]=pos[j];
+    if(i===j){let ang=Math.atan2(y1-cy,x1-cx);if(n===1||(Math.abs(x1-cx)<1&&Math.abs(y1-cy)<1))ang=-Math.PI/2;
+      if(opt.loopAng&&opt.loopAng[i]!==undefined)ang=opt.loopAng[i];
+      const ux=Math.cos(ang),uy=Math.sin(ang),px=-uy,py=ux;
+      const sx=x1+R*(ux*0.7+px*0.7),sy=y1+R*(uy*0.7+py*0.7),ex=x1+R*(ux*0.7-px*0.7),ey=y1+R*(uy*0.7-py*0.7);
+      const c1x=x1+ux*R*2.6+px*R*1.1,c1y=y1+uy*R*2.6+py*R*1.1,c2x=x1+ux*R*2.6-px*R*1.1,c2y=y1+uy*R*2.6-py*R*1.1;
+      el('path',{d:`M${sx},${sy} C${c1x},${c1y} ${c2x},${c2y} ${ex},${ey}`,fill:'none',stroke:'#5b6475','stroke-width':1.8,'marker-end':`url(#${svg.id}m)`},svg);
+      label(x1+ux*R*2.25,y1+uy*R*2.25,v);continue;}
+    const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+    const both=M[j][i]>0,off=both?28:0;
+    const mx=(x1+x2)/2+nx*off,my=(y1+y2)/2+ny*off;
+    const a1=Math.atan2(my-y1,mx-x1),a2=Math.atan2(my-y2,mx-x2);
+    const sx=x1+R*Math.cos(a1),sy=y1+R*Math.sin(a1),ex=x2+(R+3)*Math.cos(a2),ey=y2+(R+3)*Math.sin(a2);
+    el('path',{d:`M${sx},${sy} Q${mx},${my} ${ex},${ey}`,fill:'none',stroke:'#5b6475','stroke-width':1.8,'marker-end':`url(#${svg.id}m)`},svg);
+    label(0.25*sx+0.5*mx+0.25*ex,0.25*sy+0.5*my+0.25*ey,v);}
+  pos.forEach(([x,y],i)=>{const c=colors[i]||'#1d2433';el('circle',{cx:x,cy:y,r:R,fill:'#fff',stroke:c,'stroke-width':3},svg);
+    el('text',{x,y:y+(names[i].length<=2?8:5),'text-anchor':'middle','font-size':names[i].length<=2?22:13,'font-weight':700,fill:c},svg,names[i]);});
+}
+const NAMES2=['☀','☁'],COL2=[SUN,RAIN];
+
+// ======== section 8 : Pᵏ ========
+let pi_=0,pj_=1,K=2;
+function cellTable(A,names,colors,hl){
+  let h='<tr><th></th>'+names.map((n,j)=>`<th>vers <span style="color:${colors[j]}">${n}</span></th>`).join('')+'</tr>';
+  A.forEach((r,i)=>{h+=`<tr><th>depuis <span style="color:${colors[i]}">${names[i]}</span></th>`+r.map((v,j)=>`<td class="c ${hl&&hl[0]===i&&hl[1]===j?'hl':''}">${f2(v)}</td>`).join('')+'</tr>';});return h;}
+function renderPk(){
+  const p=P(),Pk=mpow(p,K),N=['☀ soleil','☁ pluie'];
+  document.getElementById('kV').textContent=K;
+  document.getElementById('pkTitle').innerHTML=`P<sup>${K}</sup>`;
+  document.getElementById('pkTable').innerHTML=cellTable(Pk,NAMES2,COL2,[pi_,pj_]);
+  document.getElementById('pkAns').innerHTML=`P(${N[pj_]} dans ${K} jour${K>1?'s':''} | ${N[pi_]} aujourd'hui) = (P<sup>${K}</sup>)<sub>${NAMES2[pi_]}${NAMES2[pj_]}</sub> = ${f2(Pk[pi_][pj_])}`;
+  let h='';
+  if(K<=4){const paths=[];const rec=(path)=>{if(path.length===K){paths.push([...path,pj_]);return;}for(const s of [0,1])rec([...path,s]);};
+    rec([pi_]);let tot=0;
+    paths.forEach(pt=>{let pr=1,f=[];for(let t=0;t<K;t++){pr*=p[pt[t]][pt[t+1]];f.push(f2(p[pt[t]][pt[t+1]],2));}tot+=pr;
+      h+=`${pt.map(s=>NAMES2[s]).join(' → ')} : ${f.join(' × ')} = <b>${f2(pr,4)}</b><br>`;});
+    h+=`<hr style="border:0;border-top:1px solid #e9d68a">Somme des ${paths.length} chemin${paths.length>1?'s':''} = <b>${f2(tot)}</b> = (P<sup>${K}</sup>)<sub>${NAMES2[pi_]}${NAMES2[pj_]}</sub> ✓`;}
+  else{const Pm=mpow(p,K-1);
+    h=`Avec k = ${K}, il y a 2<sup>${K-1}</sup> = ${2**(K-1)} chemins : trop pour les écrire un par un. On utilise P<sup>${K}</sup> = P<sup>${K-1}</sup> × P :<br><br>(P<sup>${K}</sup>)<sub>${NAMES2[pi_]}${NAMES2[pj_]}</sub> = (P<sup>${K-1}</sup>)<sub>${NAMES2[pi_]}☀</sub> × p<sub>☀${NAMES2[pj_]}</sub> + (P<sup>${K-1}</sup>)<sub>${NAMES2[pi_]}☁</sub> × p<sub>☁${NAMES2[pj_]}</sub><br>= ${f2(Pm[pi_][0])} × ${f2(p[0][pj_],2)} + ${f2(Pm[pi_][1])} × ${f2(p[1][pj_],2)} = <b>${f2(Pk[pi_][pj_])}</b> ✓<br><br><span style="color:#5b6475">C'est le même calcul que les chemins, mais groupé selon l'état de la veille.</span>`;}
+  document.getElementById('pkPaths').innerHTML=h;
+  document.querySelectorAll('[data-pi]').forEach(b=>b.classList.toggle('sel',+b.dataset.pi===pi_));
+  document.querySelectorAll('[data-pj]').forEach(b=>b.classList.toggle('sel',+b.dataset.pj===pj_));
+}
+document.getElementById('kS').oninput=e=>{K=+e.target.value;renderPk();};
+document.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{pi_=+b.dataset.pi;renderPk();});
+document.querySelectorAll('[data-pj]').forEach(b=>b.onclick=()=>{pj_=+b.dataset.pj;renderPk();});
+const _oldAll=all;all=function(){_oldAll();renderPk();};
+
+// ======== section 9 : irréductible ========
+const POS2=[[130,110],[310,110]],LA2=[Math.PI,0];
+drawGraph(document.getElementById('gIrr'),[[.8,.2],[.4,.6]],POS2,NAMES2,COL2,{loopAng:LA2});
+drawGraph(document.getElementById('gRed'),[[1,0],[.4,.6]],POS2,NAMES2,COL2,{loopAng:LA2});
+
+// ======== section 10 : types d'états ========
+const M4=[[.5,.3,0,.2],[0,.4,.6,0],[0,.7,.3,0],[0,0,0,1]],C4=['#c92a2a','#1c7ed6','#1c7ed6','#2b8a3e'];
+drawGraph(document.getElementById('g4'),M4,[[80,150],[240,70],[340,140],[240,240]],['1','2','3','4'],C4,{loopAng:[Math.PI,-Math.PI/2,0,Math.PI/2]});
+let k4=1;
+function render4(){
+  const A=mpow(M4,k4);document.getElementById('k4V').textContent=k4;
+  let h='<tr><th></th>'+[1,2,3,4].map((n,j)=>`<th style="color:${C4[j]}">vers ${n}</th>`).join('')+'</tr>';
+  A.forEach((r,i)=>{h+=`<tr><th style="color:${C4[i]}">depuis ${i+1}</th>`+r.map((v,j)=>`<td class="c" style="${j===0&&i===0?'background:#fff0f0;color:#c92a2a':''}${v<1e-12?';color:#c0c4cc':''}">${f2(v)}</td>`).join('')+'</tr>';});
+  document.getElementById('p4Table').innerHTML=h;const r=A[0];
+  document.getElementById('p4Txt').innerHTML=`En partant de l'état 1, après ${k4} étape${k4>1?'s':''} :<br>
+   encore en 1 : 0,5<sup>${k4}</sup> = <b>${f2(r[0],4)}</b> ${k4>=10?'→ tend vers 0 : <b>état transitoire</b>':''}<br>
+   dans la classe {2, 3} : <b>${f2(r[1]+r[2])}</b> ${k4>=10?'→ tend vers 0,6':''}<br>
+   absorbé en 4 : <b>${f2(r[3])}</b> ${k4>=10?'→ tend vers 0,4':''}<br>
+   <span style="color:#5b6475">Les lignes 2, 3 et 4 n'ont jamais de probabilité vers 1 : une fois parti de 1, on n'y revient pas.</span>`;
+}
+document.getElementById('k4').oninput=e=>{k4=+e.target.value;render4();};
+
+// ======== section 11 : primitive ========
+const POS3=[[220,55],[330,200],[110,200]];
+const EX=[
+ {id:'meteo',nom:'Météo',M:[[.8,.2],[.4,.6]],pos:POS2,names:NAMES2,cols:COL2,la:LA2,why:''},
+ {id:'zero',nom:'Avec un zéro',M:[[0,1],[.5,.5]],pos:POS2,names:NAMES2,cols:COL2,la:LA2,why:'P contient un zéro (on ne reste jamais en ☀), mais il suffit d\'attendre une étape de plus.'},
+ {id:'cycB',nom:'Cycle à 3 + boucle',M:[[0,1,0],[0,0,1],[.5,0,.5]],pos:POS3,names:['1','2','3'],cols:['#1d2433','#1d2433','#1d2433'],why:'Le cycle 1→2→3→1 dure 3 étapes, la boucle sur 3 en dure 1 : PGCD(3, 1) = 1. Il faut plusieurs puissances avant que tous les zéros disparaissent.'},
+ {id:'alt',nom:'Alterne',M:[[0,1],[1,0]],pos:POS2,names:NAMES2,cols:COL2,la:LA2,why:'Les puissances alternent entre P et I, qui ont toujours des zéros : période 2.'},
+ {id:'cyc',nom:'Cycle à 3 pur',M:[[0,1,0],[0,0,1],[1,0,0]],pos:POS3,names:['1','2','3'],cols:['#1d2433','#1d2433','#1d2433'],why:'On tourne en rond : les puissances reviennent à P tous les 3 pas, avec toujours des zéros. Période 3.'},
+ {id:'abs',nom:'Soleil éternel',M:[[1,0],[.4,.6]],pos:POS2,names:NAMES2,cols:COL2,la:LA2,why:'La case ☀→☁ reste à 0 pour toujours : on ne peut jamais aller de ☀ à ☁. La chaîne n\'est pas irréductible.'}
+];
+function firstK(M){const n=M.length,B=(n-1)**2+1;for(let k=1;k<=B;k++)if(isPos(mpow(M,k)))return k;return null;}
+document.getElementById('kCycB').textContent=firstK(EX[2].M);
+let ex=0;
+document.getElementById('primBtns').innerHTML=EX.map((e,i)=>`<button data-ex="${i}">${e.nom}</button>`).join('');
+function renderPrim(){
+  const E=EX[ex],n=E.M.length,B=(n-1)**2+1,kf=firstK(E.M),show=kf?kf:Math.max(B+1,4);
+  drawGraph(document.getElementById('gPrim'),E.M,E.pos,E.names,E.cols,{loopAng:E.la});
+  let h='';for(let k=1;k<=show;k++){const A=mpow(E.M,k),ok=isPos(A);
+    h+=`<div style="border:2px solid ${ok?'#2b8a3e':'#e3e6ec'};border-radius:10px;padding:6px 8px"><div style="font-weight:700;font-size:.9rem;margin-bottom:4px">P<sup>${k}</sup> ${ok?'<span style="color:#2b8a3e">✓ aucun zéro</span>':''}</div><table style="border-collapse:separate;border-spacing:3px">`+
+      A.map(r=>'<tr>'+r.map(v=>`<td style="padding:4px 7px;border-radius:5px;font-family:JetBrains Mono;font-size:.82rem;text-align:center;font-weight:700;background:${v>1e-12?'#e6f4ea':'#fdecec'};color:${v>1e-12?'#2b8a3e':'#c92a2a'}">${f2(v,2)}</td>`).join('')+'</tr>').join('')+'</table></div>';}
+  document.getElementById('primPowers').innerHTML=h;
+  const vd=document.getElementById('primVerdict');
+  if(kf){vd.className='verdict v-ok';vd.innerHTML=`Primitive : P<sup>${kf}</sup> n'a aucun zéro (k = ${kf}). ${E.why}`;}
+  else{vd.className='verdict v-bad';vd.innerHTML=`Non primitive : aucune puissance jusqu'à la borne de Wielandt (n−1)²+1 = ${B} n'est sans zéro, donc aucune ne le sera. ${E.why}`;}
+  document.querySelectorAll('[data-ex]').forEach(b=>b.classList.toggle('sel',+b.dataset.ex===ex));
+}
+document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{ex=+b.dataset.ex;renderPrim();});
+
+renderPk();render4();renderPrim();
+</script>
+<script>
+function reachable(M,i){const seen=new Set([i]),st=[i];while(st.length){const u=st.pop();M[u].forEach((v,j)=>{if(v>0&&!seen.has(j)){seen.add(j);st.push(j);}});}return seen;}
+const gcd=(x,y)=>y?gcd(y,x%y):x;
+function renderMethod(){
+  const E=EX[ex],M=E.M,n=M.length,N=E.names;
+  const nm=i=>N[i];let h='<b>① Irréductible ?</b><br>';let irr=true;
+  for(let i=0;i<n;i++){const R=reachable(M,i);const miss=[...Array(n).keys()].filter(j=>!R.has(j));if(miss.length)irr=false;
+    h+=`depuis ${nm(i)} : on atteint {${[...R].sort().map(nm).join(', ')}}${miss.length?` <span style="color:#c92a2a">→ pas ${miss.map(nm).join(', ')}</span>`:' ✓'}<br>`;}
+  if(!irr){h+='<b style="color:#c92a2a">→ Pas irréductible, donc pas primitive. On s\'arrête là.</b>';}
+  else{h+='→ Irréductible ✓<br><br><b>② Une boucle sur la diagonale ?</b><br>';
+    const loops=[...Array(n).keys()].filter(i=>M[i][i]>0);
+    if(loops.length){h+=`p<sub>ii</sub> &gt; 0 pour ${loops.map(nm).join(', ')} → apériodique<br><b style="color:#2b8a3e">→ Primitive ✓</b>`;}
+    else{h+='aucune boucle (diagonale pleine de zéros) → on passe à l\'étape ③<br><br><b>③ Période de l\'état '+nm(0)+'</b><br>';
+      const ks=[];let A=M;for(let k=1;k<=3*n;k++){if(k>1)A=mm(A,M);if(A[0][0]>1e-12)ks.push(k);}
+      const d=ks.reduce((g,k)=>gcd(g,k),0);
+      h+=`on peut revenir en ${nm(0)} après ${ks.join(', ')}… étapes → PGCD = ${d}<br>`+(d===1?'<b style="color:#2b8a3e">→ Période 1 : apériodique, donc primitive ✓</b>':`<b style="color:#c92a2a">→ Période ${d} : périodique, donc pas primitive.</b>`);}}
+  h+='<br><span style="color:#5b6475">④ Vérification directe : regarde les puissances affichées au-dessus, la conclusion est la même.</span>';
+  document.getElementById('primMethod').innerHTML=h;
+}
+const _rp=renderPrim;renderPrim=function(){_rp();renderMethod();};
+renderMethod();
+</script>
+
+
+</body>
+</html>

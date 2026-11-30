@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapitre 1 : bases et topologies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff;
+  --hub:#e0661b; --sw:#1c7ed6; --rt:#7048e8; --ok:#2b8a3e; --bad:#c92a2a; --pk:#f2c94c; --hl:#fff3bf;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:820px){.two,.three{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+input[type=range]{flex:1;min-width:160px}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.95rem;margin:8px 0;min-height:46px}
+table.t{border-collapse:collapse;width:100%;font-size:.93rem}
+table.t th,table.t td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.mac td,.mac th{font-family:"JetBrains Mono",monospace;font-size:.85rem}
+.osi{display:grid;gap:4px}
+.osi div{display:grid;grid-template-columns:34px 1fr 140px;align-items:center;border-radius:8px;padding:5px 10px;background:#f4f5f8;font-size:.92rem}
+.osi div b.num{font-family:"JetBrains Mono",monospace}
+.osi .dev{font-weight:700;text-align:right}
+.big{font-family:"JetBrains Mono",monospace;font-size:1.3rem;font-weight:700}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.fix li{margin:8px 0}
+.note{color:var(--muted);font-size:.9rem}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted);margin:4px 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>Les réseaux : bases et topologies, avec mes mots</h1>
+<p class="sub">Fiche de révision : ce qu'est un réseau, les trois façons d'envoyer, le matériel (hub, switch, routeur) et les topologies.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>Un réseau et les trois façons d'envoyer <span class="tag">animé</span></h2>
+<div class="card">
+  <p style="margin-top:0">Un <b>réseau</b> est un ensemble d'entités (ordinateurs, imprimantes, téléphones, serveurs…) <b>capables d'échanger des informations</b>. Le partage d'informations peut se faire de trois façons :</p>
+  <div class="three">
+    <div class="box"><b>Unicast</b><br>Envoi à <b>une seule</b> machine précise. <span class="note">Ex. : ouvrir une page web.</span></div>
+    <div class="box"><b>Broadcast</b><br>Envoi à <b>toutes</b> les machines du réseau. <span class="note">Ex. : « qui a cette adresse IP ? » (ARP).</span></div>
+    <div class="box"><b>Multicast</b><br>Envoi à un <b>groupe défini</b> de machines. <span class="note">Ex. : un flux vidéo pour les abonnés d'un groupe.</span></div>
+  </div>
+  <div class="controls" style="margin-top:12px"><span class="lbl">A envoie en :</span><button data-cast="uni">Unicast (vers D)</button><button data-cast="broad">Broadcast</button><button data-cast="multi">Multicast (groupe B, D, E)</button></div>
+  <svg id="castSvg" viewBox="0 0 760 300"></svg>
+  <div class="log" id="castLog">Choisis un mode d'envoi.</div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Le matériel : hub, switch, routeur</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">Chaque appareil travaille à une <b>couche</b> différente du <b>modèle OSI</b>. Plus la couche est haute, plus l'appareil « comprend » ce qu'il transporte.</p>
+      <div class="osi">
+        <div><b class="num">7</b><span>Application</span><span></span></div>
+        <div><b class="num">6</b><span>Présentation</span><span></span></div>
+        <div><b class="num">5</b><span>Session</span><span></span></div>
+        <div><b class="num">4</b><span>Transport</span><span></span></div>
+        <div style="background:#efe9ff"><b class="num">3</b><span>Réseau : adresses <b>IP</b></span><span class="dev" style="color:var(--rt)">routeur</span></div>
+        <div style="background:#e7f1fc"><b class="num">2</b><span>Liaison de données : adresses <b>MAC</b></span><span class="dev" style="color:var(--sw)">switch</span></div>
+        <div style="background:#fdeee3"><b class="num">1</b><span>Physique : des signaux, des bits</span><span class="dev" style="color:var(--hub)">hub</span></div>
+      </div>
+    </div>
+    <div>
+      <table class="t">
+        <tr><th></th><th style="color:var(--hub)">Hub</th><th style="color:var(--sw)">Switch</th><th style="color:var(--rt)">Routeur</th></tr>
+        <tr><td><b>Couche OSI</b></td><td>1 physique</td><td>2 liaison</td><td>3 réseau</td></tr>
+        <tr><td><b>Relie</b></td><td>des appareils d'un même réseau</td><td>des appareils d'un même réseau local (LAN)</td><td>des <b>réseaux différents</b></td></tr>
+        <tr><td><b>Lit</b></td><td>rien (signal brut)</td><td>l'adresse <b>MAC</b></td><td>l'adresse <b>IP</b></td></tr>
+        <tr><td><b>Envoie</b></td><td>à <b>tous</b> les ports</td><td>au <b>seul port</b> du destinataire</td><td>vers le bon réseau (table de routage)</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Hub ou switch : la différence en action <span class="tag">interactif</span></h2>
+<div class="card">
+  <div class="controls">
+    <span class="lbl">Appareil central :</span><button data-dev="hub">Hub</button><button data-dev="switch">Switch</button>
+    <span style="width:10px"></span><span class="lbl">Envoyer :</span><button data-send="0,2">A → C</button><button data-send="3,0">D → A</button><button data-send="2,4">C → E</button><button data-send="0,3">A → D</button>
+    <button id="macReset">Vider la table MAC</button>
+  </div>
+  <div class="two">
+    <svg id="devSvg" viewBox="0 0 440 320"></svg>
+    <div>
+      <div class="log" id="devLog"></div>
+      <div id="macBox"></div>
+    </div>
+  </div>
+  <p class="note" style="margin-bottom:0">Le switch <b>apprend</b> : à chaque trame reçue, il note « telle adresse MAC source est derrière tel port ». Tant qu'il ne connaît pas le destinataire, il envoie partout, comme un hub ; ensuite, il n'envoie plus qu'au bon port.</p>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>Le routeur : relier des réseaux différents <span class="tag">animé</span></h2>
+<div class="card">
+  <p style="margin-top:0"><b>Exemple :</b> le switch relie les machines entre elles, et le routeur relie le réseau de l'entreprise à Internet (ou deux réseaux de l'entreprise entre eux).</p>
+  <div class="controls"><button data-rt="lan">PC1 (réseau 1) → PC5 (réseau 2)</button><button data-rt="net">PC2 → un site sur Internet</button><button data-rt="local">PC1 → PC3 (même réseau)</button></div>
+  <svg id="rtSvg" viewBox="0 0 760 345"></svg>
+  <div class="log" id="rtLog">Choisis un envoi.</div>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>Topologie physique et topologie logique</h2>
+<div class="card">
+  <div class="two">
+    <div class="box"><b>Topologie physique</b><br>L'<b>organisation physique</b> des machines : comment elles sont placées et câblées.</div>
+    <div class="box"><b>Topologie logique</b><br><b>Comment les machines communiquent</b> : le chemin réel que suivent les données.</div>
+  </div>
+  <p style="margin-bottom:0"><b>Les deux peuvent être différentes.</b> Des machines branchées sur un <b>hub</b> forment une <b>étoile physique</b>, mais comme le hub répète tout à tout le monde, elles communiquent comme sur un <b>bus logique</b>. De même, le Token Ring était souvent câblé en étoile, mais fonctionnait en anneau logique.</p>
+</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>La topologie en bus et les collisions <span class="tag">animé</span></h2>
+<div class="card">
+  <p style="margin-top:0">Les machines sont reliées par un <b>bus</b> : un câble unique (souvent coaxial), sur lequel chaque machine est branchée par un <b>connecteur en T</b>, avec un <b>bouchon</b> (terminateur) à chaque extrémité pour absorber le signal. C'est comme si toutes les machines étaient sur le même câble.</p>
+  <div class="controls"><button data-bus="send">A envoie à C</button><button data-bus="coll">A et D émettent en même temps</button></div>
+  <svg id="busSvg" viewBox="0 0 760 230"></svg>
+  <div class="log" id="busLog">Choisis un scénario.</div>
+  <ul style="margin-bottom:0">
+    <li><b>Toutes les machines reçoivent toutes les transmissions</b>, pas seulement le destinataire (les autres l'ignorent).</li>
+    <li>Toutes les machines sont dans le <b>même domaine de collision</b>. Une <b>collision</b> se produit quand deux transmissions se chevauchent sur le câble : les signaux se mélangent et les deux messages sont perdus.</li>
+    <li>En Ethernet sur bus, on gère ça avec <b>CSMA/CD</b> : écouter avant de parler, détecter la collision, attendre un temps aléatoire, réessayer.</li>
+    <li>Autre défaut : <b>si le câble est coupé, tout le réseau tombe</b>.</li>
+  </ul>
+</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>La topologie en étoile <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Les machines sont reliées à un <b>élément central</b>, aujourd'hui presque toujours un <b>switch</b>. C'est la topologie des réseaux locaux actuels.</p>
+  <div class="controls"><span class="lbl">Élément central :</span><button data-star="hub">Hub</button><button data-star="switch">Switch</button></div>
+  <div class="two">
+    <svg id="starSvg" viewBox="0 0 440 300"></svg>
+    <div>
+      <div class="log" id="starLog"></div>
+      <ul style="margin:0">
+        <li><b>Avantage</b> : un câble coupé n'isole qu'une machine ; facile d'ajouter une machine.</li>
+        <li><b>Inconvénient</b> : si l'élément central tombe, tout le réseau tombe.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- 8 -->
+<h2><span class="n">8</span>L'anneau à jeton (Token Ring) <span class="tag">animé</span></h2>
+<div class="card">
+  <p style="margin-top:0">Les machines forment une <b>boucle fermée</b> (un anneau) : les données passent de machine en machine dans un seul sens. Un petit message spécial, le <b>jeton</b> (token), fait le tour en permanence. <b>Seule la machine qui possède le jeton a le droit d'émettre</b> : on parle chacun son tour, donc <b>pas de collision</b>.</p>
+  <div class="controls"><button class="primary" id="tkStart">Démarrer ▶</button><button data-tk="1,4">B veut envoyer à E</button><button data-tk="5,2">F veut envoyer à C</button></div>
+  <div class="two">
+    <svg id="tkSvg" viewBox="0 0 440 320"></svg>
+    <div><div class="log" id="tkLog">Clique sur « Démarrer », puis demande un envoi.</div>
+      <div class="legend"><span style="--c:var(--pk)">jeton</span><span style="--c:var(--sw)">données</span><span style="--c:#ffe8cc">machine qui attend le jeton</span></div></div>
+  </div>
+</div>
+
+<!-- 9 -->
+<h2><span class="n">9</span>La topologie maillée <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Dans un maillage <b>complet</b>, chaque machine est reliée à <b>toutes les autres</b> par un lien direct.</p>
+  <div class="controls"><span class="lbl">Nombre de machines N :</span><input type="range" id="nS" min="2" max="10" step="1" value="5"><b class="mono" id="nV" style="width:30px"></b></div>
+  <div class="two">
+    <svg id="meshSvg" viewBox="0 0 440 320"></svg>
+    <div>
+      <div class="log" id="meshLog" style="font-family:'JetBrains Mono',monospace"></div>
+      <p>Chaque machine a <b>N − 1</b> câbles. Si on multiplie par N, on compte chaque câble <b>deux fois</b> (une fois depuis chacun de ses deux bouts). On divise donc par 2 :</p>
+      <p class="big" style="text-align:center">câbles = N × (N − 1) / 2</p>
+      <ul style="margin:0">
+        <li><b>Avantage</b> : très fiable, si un lien tombe il existe d'autres chemins.</li>
+        <li><b>Inconvénient</b> : le nombre de câbles explose (45 pour 10 machines). En pratique, on fait souvent un maillage <b>partiel</b>.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- 10 -->
+<h2><span class="n">10</span>Le data center en architecture trois tiers</h2>
+<div class="card">
+  <p style="margin-top:0">En cloud computing, le réseau d'un data center est souvent organisé en <b>trois couches</b> (trois tiers), du plus proche des serveurs au cœur du réseau :</p>
+  <div class="two">
+    <svg id="tierSvg" viewBox="0 0 530 330"></svg>
+    <div>
+      <ol style="margin-top:0">
+        <li><b>Cœur (core)</b> : quelques routeurs/switchs très puissants, reliés à Internet, qui font circuler le trafic entre les zones du data center.</li>
+        <li><b>Agrégation (ou distribution)</b> : regroupe le trafic de plusieurs switchs d'accès et le remonte vers le cœur.</li>
+        <li><b>Accès</b> : les switchs où sont branchés directement les serveurs (souvent un switch en haut de chaque baie, « top of rack »).</li>
+      </ol>
+      <p class="note" style="margin-bottom:0">Chaque switch est relié à <b>deux</b> équipements de la couche du dessus : si l'un tombe, l'autre prend le relais. Les data centers récents utilisent aussi l'architecture <b>spine-leaf</b> (deux couches très maillées), plus adaptée au trafic entre serveurs.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 11 -->
+<h2><span class="n">11</span>La topologie hybride</h2>
+<div class="card">
+  <div class="two">
+    <svg id="hybSvg" viewBox="0 0 520 260"></svg>
+    <div>
+      <p style="margin-top:0">Une topologie <b>hybride</b> mélange plusieurs topologies. Exemple ici : trois <b>étoiles</b> (un switch par étage) reliées entre elles par un <b>bus</b>.</p>
+      <p style="margin-bottom:0">C'est le cas de la plupart des vrais réseaux : un réseau d'entreprise est un ensemble d'étoiles reliées entre elles, et Internet est un immense maillage partiel de réseaux.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 12 -->
+<h2><span class="n">12</span>Comparatif des topologies</h2>
+<div class="card">
+  <table class="t">
+    <tr><th>Topologie</th><th>Principe</th><th>Collisions ?</th><th>Si un câble casse</th><th>Coût en câbles</th></tr>
+    <tr><td><b>Bus</b></td><td>un seul câble partagé</td><td>oui, un seul domaine de collision</td><td>tout le réseau tombe</td><td>faible</td></tr>
+    <tr><td><b>Étoile</b></td><td>tout passe par un élément central</td><td>avec un hub : oui ; avec un switch : non</td><td>une seule machine isolée (mais si le centre tombe, tout tombe)</td><td>moyen : N câbles</td></tr>
+    <tr><td><b>Anneau à jeton</b></td><td>boucle, on parle quand on a le jeton</td><td>non (chacun son tour)</td><td>l'anneau est coupé (sauf anneau doublé)</td><td>faible : N câbles</td></tr>
+    <tr><td><b>Maillée complète</b></td><td>chaque machine reliée à toutes</td><td>non (liens directs)</td><td>d'autres chemins existent</td><td>très élevé : N(N−1)/2</td></tr>
+    <tr><td><b>Hybride</b></td><td>mélange de plusieurs</td><td>dépend des parties</td><td>dépend des parties</td><td>variable</td></tr>
+  </table>
+</div>
+
+<!-- 13 -->
+<h2><span class="n">13</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>Réseau</b> : des entités qui échangent des informations. <b>Unicast</b> (une machine), <b>broadcast</b> (toutes), <b>multicast</b> (un groupe).</li>
+  <li><b>Hub</b> (couche 1) : répète tout à tous les ports. <b>Switch</b> (couche 2) : lit l'adresse MAC, envoie au seul bon port, apprend sa table MAC. <b>Routeur</b> (couche 3) : lit l'adresse IP, relie des réseaux différents.</li>
+  <li><b>Topologie physique</b> = le câblage ; <b>logique</b> = le chemin des données. Elles peuvent différer (hub : étoile physique, bus logique).</li>
+  <li><b>Bus</b> : un câble partagé, tout le monde reçoit tout, un seul domaine de collision. <b>Collision</b> = deux transmissions qui se chevauchent.</li>
+  <li><b>Étoile</b> : un centre (switch) ; avec un switch, plus de collisions.</li>
+  <li><b>Anneau à jeton</b> : boucle, seule la machine qui a le jeton émet, donc pas de collision.</li>
+  <li><b>Maillée complète</b> : N(N−1)/2 câbles (chaque câble a deux bouts, d'où le /2).</li>
+  <li><b>Data center</b> : trois tiers, cœur / agrégation / accès. <b>Hybride</b> : mélange de topologies.</li>
+</ol>
+</div>
+<div style="margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
+  <span class="note">Fiche de révision : réseaux, bases et topologies</span>
+  <span style="font-family:'Source Sans 3',sans-serif;font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span>
+</div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const C={hub:'#e0661b',sw:'#1c7ed6',rt:'#7048e8',ok:'#2b8a3e',bad:'#c92a2a',pk:'#f2c94c',ink:'#1d2433',muted:'#adb5bd'};
+function pc(svg,x,y,label,o={}){const g=el('g',{},svg);
+  el('rect',{x:x-24,y:y-18,width:48,height:32,rx:6,fill:o.fill||'#fff',stroke:o.stroke||C.ink,'stroke-width':o.sw||2},g);
+  el('rect',{x:x-8,y:y+14,width:16,height:5,fill:o.stroke||C.ink},g);
+  el('text',{x,y:y+4,'text-anchor':'middle','font-size':14,'font-weight':700,fill:o.tc||C.ink},g,label);
+  if(o.sub)el('text',{x,y:y+36,'text-anchor':'middle','font-size':10,'font-family':'JetBrains Mono',fill:'#5b6475'},g,o.sub);
+  return g;}
+function dev(svg,x,y,label,col,w=90){el('rect',{x:x-w/2,y:y-18,width:w,height:36,rx:8,fill:col,stroke:col},svg);el('text',{x,y:y+5,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#fff'},svg,label);}
+function link(svg,a,b,o={}){return el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:o.c||'#ced4da','stroke-width':o.w||2.5,'stroke-dasharray':o.d||''},svg);}
+// animation : liste de segments [{from,to,color,delay,dur}] ; callback à la fin
+function animate(svg,segs,done){const layer=el('g',{},svg);const dots=segs.map(s=>el('circle',{r:s.r||8,fill:s.color||C.pk,stroke:'#1d2433','stroke-width':1.5,opacity:0},layer));
+  const t0=performance.now();const end=Math.max(...segs.map(s=>(s.delay||0)+(s.dur||700)));
+  function tick(now){const t=now-t0;segs.forEach((s,i)=>{const u=(t-(s.delay||0))/(s.dur||700);
+      if(u<0||u>1){dots[i].setAttribute('opacity',u>1&&s.stay?1:0);if(u>1&&s.stay){dots[i].setAttribute('cx',s.to[0]);dots[i].setAttribute('cy',s.to[1]);}return;}
+      dots[i].setAttribute('opacity',1);dots[i].setAttribute('cx',s.from[0]+(s.to[0]-s.from[0])*u);dots[i].setAttribute('cy',s.from[1]+(s.to[1]-s.from[1])*u);});
+    if(t<end+50)requestAnimationFrame(tick);else{layer.remove();done&&done();}}
+  requestAnimationFrame(tick);}
+
+// ===== 1 : unicast / broadcast / multicast =====
+const L1=['A','B','C','D','E','F'],CEN1=[380,150];
+const P1=L1.map((_,i)=>{const a=Math.PI+i*2*Math.PI/6;return[380+250*Math.cos(a)*0.95,150+110*Math.sin(a)];});
+let castHL={};
+function draw1(){const s=document.getElementById('castSvg');s.innerHTML='';
+  P1.forEach(p=>link(s,p,CEN1));dev(s,CEN1[0],CEN1[1],'switch',C.sw);
+  P1.forEach((p,i)=>pc(s,p[0],p[1],L1[i],castHL[i]||{}));}
+function cast(mode){const s=document.getElementById('castSvg');castHL={};castHL[0]={fill:'#fff3bf'};
+  const tg=mode==='uni'?[3]:mode==='broad'?[1,2,3,4,5]:[1,3,4];
+  if(mode==='multi')[1,3,4].forEach(i=>castHL[i]={stroke:'#7048e8',sw:3});draw1();
+  const segs=[{from:P1[0],to:CEN1,dur:600}];tg.forEach(i=>segs.push({from:CEN1,to:P1[i],delay:600,dur:600}));
+  animate(s,segs,()=>{tg.forEach(i=>castHL[i]={fill:'#e6f4ea',stroke:C.ok,sw:3});draw1();});
+  document.getElementById('castLog').innerHTML={uni:'<b>Unicast</b> : A envoie à <b>une seule</b> destination, D. Les autres machines ne reçoivent rien.',
+    broad:'<b>Broadcast</b> : A envoie à <b>toutes</b> les machines du réseau (adresse MAC de broadcast FF:FF:FF:FF:FF:FF). Le switch recopie le message sur tous ses ports.',
+    multi:'<b>Multicast</b> : A envoie à un <b>groupe défini</b> (B, D et E, entourés en violet). Les machines hors du groupe (C, F) ne le reçoivent pas.'}[mode];
+  document.querySelectorAll('[data-cast]').forEach(b=>b.classList.toggle('sel',b.dataset.cast===mode));}
+document.querySelectorAll('[data-cast]').forEach(b=>b.onclick=()=>cast(b.dataset.cast));
+
+// ===== 3 : hub vs switch =====
+const L3=['A','B','C','D','E'],MAC=['AA:01','BB:02','CC:03','DD:04','EE:05'],CEN3=[220,160];
+const P3=L3.map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;return[220+135*Math.cos(a),160+125*Math.sin(a)];});
+let devType='switch',macTable={},hl3={},busy3=false;
+function draw3(){const s=document.getElementById('devSvg');s.innerHTML='';
+  P3.forEach((p,i)=>{link(s,p,CEN3);const mx=(p[0]+CEN3[0])/2,my=(p[1]+CEN3[1])/2;el('text',{x:mx+8,y:my-4,'font-size':10,fill:'#5b6475','font-family':'JetBrains Mono'},s,'port '+(i+1));});
+  dev(s,CEN3[0],CEN3[1],devType,devType==='hub'?C.hub:C.sw);
+  P3.forEach((p,i)=>pc(s,p[0],p[1],L3[i],Object.assign({sub:MAC[i]},hl3[i]||{})));
+  const mb=document.getElementById('macBox');
+  if(devType==='switch'){const rows=Object.entries(macTable);mb.innerHTML='<b>Table MAC du switch</b><table class="t mac"><tr><th>Adresse MAC</th><th>Port</th></tr>'+(rows.length?rows.map(([m,p])=>`<tr><td>${m}</td><td>port ${p}</td></tr>`).join(''):'<tr><td colspan="2" style="color:#5b6475">(vide)</td></tr>')+'</table>';}
+  else mb.innerHTML='<b>Le hub n\'a pas de table</b> : il ne lit pas les adresses, il répète le signal sur tous les ports.';
+  document.querySelectorAll('[data-dev]').forEach(b=>b.classList.toggle('sel',b.dataset.dev===devType));}
+function send3(src,dst){if(busy3)return;busy3=true;hl3={};hl3[src]={fill:'#fff3bf'};draw3();
+  const s=document.getElementById('devSvg');let targets,msg;
+  if(devType==='hub'){targets=[0,1,2,3,4].filter(i=>i!==src);msg=`Le <b>hub</b> reçoit la trame de ${L3[src]} et la <b>répète sur tous les ports</b> : ${targets.map(i=>L3[i]).join(', ')}. Seul ${L3[dst]} la garde, les autres l'ignorent (en gris). Bande passante gaspillée.`;}
+  else{const learned=!macTable[MAC[src]];macTable[MAC[src]]=src+1;const known=macTable[MAC[dst]];
+    targets=known?[dst]:[0,1,2,3,4].filter(i=>i!==src);
+    msg=`Le <b>switch</b> lit la MAC source ${MAC[src]} : ${learned?`il <b>apprend</b> que ${L3[src]} est sur le port ${src+1}`:'il la connaissait déjà'}.<br>`+
+      (known?`MAC destination ${MAC[dst]} <b>connue</b> (port ${dst+1}) → il envoie <b>uniquement</b> vers ${L3[dst]}.`:`MAC destination ${MAC[dst]} <b>inconnue</b> → il envoie sur tous les ports sauf celui d'arrivée (inondation). La prochaine fois, il saura.`);}
+  document.getElementById('devLog').innerHTML=msg;
+  const segs=[{from:P3[src],to:CEN3,dur:550}];targets.forEach(i=>segs.push({from:CEN3,to:P3[i],delay:550,dur:550}));
+  animate(s,segs,()=>{targets.forEach(i=>hl3[i]=i===dst?{fill:'#e6f4ea',stroke:C.ok,sw:3}:{fill:'#f1f3f5',stroke:C.muted,tc:C.muted});draw3();busy3=false;});}
+document.querySelectorAll('[data-dev]').forEach(b=>b.onclick=()=>{devType=b.dataset.dev;hl3={};document.getElementById('devLog').innerHTML=devType==='hub'?'Hub sélectionné. Envoie une trame.':'Switch sélectionné. Sa table MAC se remplit au fil des envois.';draw3();});
+document.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.send.split(',').map(Number);send3(a,c);});
+document.getElementById('macReset').onclick=()=>{macTable={};hl3={};document.getElementById('devLog').innerHTML='Table MAC vidée.';draw3();};
+
+// ===== 4 : routeur =====
+const R4={rt:[380,190],s1:[170,190],s2:[590,190],net:[380,55]};
+const PCs=[[60,110],[60,270],[170,290],[700,110],[700,270],[590,290]];
+const IPs=['192.168.1.10','192.168.1.11','192.168.1.12','192.168.2.20','192.168.2.21','192.168.2.22'];
+function draw4(hl={}){const s=document.getElementById('rtSvg');s.innerHTML='';
+  el('rect',{x:20,y:70,width:280,height:270,rx:14,fill:'#e7f1fc',opacity:.6},s);el('text',{x:30,y:90,'font-size':12,'font-weight':700,fill:C.sw},s,'Réseau 1 : 192.168.1.0/24');
+  el('rect',{x:460,y:70,width:280,height:270,rx:14,fill:'#e7f1fc',opacity:.6},s);el('text',{x:470,y:90,'font-size':12,'font-weight':700,fill:C.sw},s,'Réseau 2 : 192.168.2.0/24');
+  [0,1,2].forEach(i=>link(s,PCs[i],R4.s1));[3,4,5].forEach(i=>link(s,PCs[i],R4.s2));link(s,R4.s1,R4.rt);link(s,R4.s2,R4.rt);link(s,R4.rt,R4.net);
+  el('ellipse',{cx:R4.net[0],cy:R4.net[1]-8,rx:80,ry:34,fill:'#f1f3f5',stroke:'#adb5bd','stroke-width':2},s);el('text',{x:R4.net[0],y:R4.net[1]-3,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#5b6475'},s,'Internet');
+  dev(s,R4.s1[0],R4.s1[1],'switch 1',C.sw);dev(s,R4.s2[0],R4.s2[1],'switch 2',C.sw);dev(s,R4.rt[0],R4.rt[1],'routeur',C.rt);
+  PCs.forEach((p,i)=>pc(s,p[0],p[1],'PC'+(i+1),Object.assign({sub:IPs[i]},hl[i]||{})));}
+function route(k){const s=document.getElementById('rtSvg');let path,dst,msg;
+  if(k==='lan'){path=[PCs[0],R4.s1,R4.rt,R4.s2,PCs[4]];dst=4;msg='PC1 (192.168.1.10) veut joindre 192.168.2.21 : <b>autre réseau</b>, donc il envoie au routeur (sa passerelle par défaut). Le <b>switch 1</b> transmet au routeur grâce à l\'adresse MAC. Le <b>routeur</b> lit l\'<b>adresse IP</b> de destination, voit qu\'elle est dans le réseau 2 et transmet vers le switch 2, qui livre à PC5.';}
+  else if(k==='net'){path=[PCs[1],R4.s1,R4.rt,R4.net];dst=null;msg='PC2 veut joindre un site sur Internet : l\'adresse IP n\'est dans aucun réseau local. Le <b>routeur</b> envoie le paquet vers Internet. C\'est l\'exemple « le routeur relie le réseau de l\'entreprise à Internet ».';}
+  else{path=[PCs[0],R4.s1,PCs[2]];dst=2;msg='PC1 → PC3 : <b>même réseau</b> (192.168.1.x). Le <b>switch 1 suffit</b> : le paquet ne passe pas par le routeur.';}
+  const hl={};hl[k==='net'?1:0]={fill:'#fff3bf'};draw4(hl);
+  const segs=[];for(let i=0;i<path.length-1;i++)segs.push({from:path[i],to:path[i+1],delay:i*600,dur:600});
+  animate(s,segs,()=>{if(dst!==null)hl[dst]={fill:'#e6f4ea',stroke:C.ok,sw:3};draw4(hl);});
+  document.getElementById('rtLog').innerHTML=msg;
+  document.querySelectorAll('[data-rt]').forEach(b=>b.classList.toggle('sel',b.dataset.rt===k));}
+document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>route(b.dataset.rt));
+
+// ===== 6 : bus =====
+const BX=[110,260,410,560],BL=['A','B','C','D'],BY=150;
+function draw6(hl={},boom=null){const s=document.getElementById('busSvg');s.innerHTML='';
+  el('line',{x1:40,x2:720,y1:BY,y2:BY,stroke:C.ink,'stroke-width':5},s);
+  [40,720].forEach(x=>{el('rect',{x:x-8,y:BY-14,width:16,height:28,rx:3,fill:'#5b6475'},s);});
+  el('text',{x:40,y:BY+34,'text-anchor':'middle','font-size':11,fill:'#5b6475'},s,'bouchon');el('text',{x:720,y:BY+34,'text-anchor':'middle','font-size':11,fill:'#5b6475'},s,'bouchon');
+  BX.forEach((x,i)=>{el('line',{x1:x,x2:x,y1:BY,y2:72,stroke:C.ink,'stroke-width':2.5},s);el('text',{x:x+10,y:BY-6,'font-size':10,fill:'#5b6475'},s,'T');
+    pc(s,x,52,BL[i],hl[i]||{});});
+  if(boom){el('circle',{cx:boom,cy:BY,r:26,fill:'#fdecec',stroke:C.bad,'stroke-width':3},s);el('text',{x:boom,y:BY+5,'text-anchor':'middle','font-size':14,'font-weight':800,fill:C.bad},s,'✕');el('text',{x:boom,y:BY+48,'text-anchor':'middle','font-size':13,'font-weight':800,fill:C.bad},s,'COLLISION');}}
+function bus(k){const s=document.getElementById('busSvg');
+  if(k==='send'){draw6({0:{fill:'#fff3bf'}});
+    const segs=[{from:[BX[0],72],to:[BX[0],BY],dur:300},{from:[BX[0],BY],to:[40,BY],delay:300,dur:400},{from:[BX[0],BY],to:[720,BY],delay:300,dur:1200}];
+    [1,2,3].forEach(i=>segs.push({from:[BX[i],BY],to:[BX[i],72],delay:300+1200*(BX[i]-BX[0])/(720-BX[0]),dur:300}));
+    animate(s,segs,()=>draw6({0:{fill:'#fff3bf'},1:{fill:'#f1f3f5',stroke:C.muted,tc:C.muted},2:{fill:'#e6f4ea',stroke:C.ok,sw:3},3:{fill:'#f1f3f5',stroke:C.muted,tc:C.muted}}));
+    document.getElementById('busLog').innerHTML='Le signal de A part <b>dans les deux sens</b> sur le câble et <b>passe devant toutes les machines</b>. B, C et D le reçoivent ; seul C (le destinataire) le garde. Les bouchons absorbent le signal en bout de câble.';}
+  else{draw6({0:{fill:'#fff3bf'},3:{fill:'#fff3bf'}});const mid=(BX[0]+BX[3])/2;
+    animate(s,[{from:[BX[0],72],to:[BX[0],BY],dur:300},{from:[BX[3],72],to:[BX[3],BY],dur:300},{from:[BX[0],BY],to:[mid,BY],delay:300,dur:800},{from:[BX[3],BY],to:[mid,BY],delay:300,dur:800,color:'#74c0fc'}],()=>draw6({0:{fill:'#fdecec',stroke:C.bad},3:{fill:'#fdecec',stroke:C.bad}},mid));
+    document.getElementById('busLog').innerHTML='A et D émettent en même temps sur le <b>même câble</b> : les deux signaux se chevauchent → <b>collision</b>, les deux messages sont perdus. Toutes les machines du bus sont dans le <b>même domaine de collision</b>. Avec CSMA/CD, A et D détectent la collision, attendent un temps aléatoire chacun, puis réessaient.';}
+  document.querySelectorAll('[data-bus]').forEach(b=>b.classList.toggle('sel',b.dataset.bus===k));}
+document.querySelectorAll('[data-bus]').forEach(b=>b.onclick=()=>bus(b.dataset.bus));
+
+// ===== 7 : étoile hub vs switch =====
+function draw7(t){const s=document.getElementById('starSvg');s.innerHTML='';const cen=[220,150];
+  const P=[0,1,2,3,4,5].map(i=>{const a=-Math.PI/2+i*Math.PI/3;return[220+150*Math.cos(a),150+110*Math.sin(a)];});
+  if(t==='hub'){el('ellipse',{cx:220,cy:150,rx:205,ry:145,fill:'#fdecec',stroke:C.bad,'stroke-dasharray':'6 4','stroke-width':2},s);}
+  else P.forEach(p=>{const mx=(p[0]+cen[0])/2,my=(p[1]+cen[1])/2,ang=Math.atan2(p[1]-cen[1],p[0]-cen[0])*180/Math.PI;
+    el('ellipse',{cx:mx+(p[0]-cen[0])*0.22,cy:my+(p[1]-cen[1])*0.22,rx:78,ry:30,transform:`rotate(${ang} ${mx+(p[0]-cen[0])*0.22} ${my+(p[1]-cen[1])*0.22})`,fill:'#e6f4ea',stroke:C.ok,'stroke-dasharray':'5 4','stroke-width':1.5},s);});
+  P.forEach(p=>link(s,p,cen));dev(s,cen[0],cen[1],t,t==='hub'?C.hub:C.sw);P.forEach((p,i)=>pc(s,p[0],p[1],'ABCDEF'[i]));
+  document.getElementById('starLog').innerHTML=t==='hub'?'<b>Avec un hub</b> : tout est répété partout. Toute l\'étoile forme <b>un seul domaine de collision</b> (zone rouge) : physiquement une étoile, logiquement un bus.'
+    :'<b>Avec un switch</b> : chaque port est son <b>propre domaine de collision</b> (zones vertes), et les liens sont en full duplex (envoyer et recevoir en même temps). <b>Plus de collisions</b>.';
+  document.querySelectorAll('[data-star]').forEach(b=>b.classList.toggle('sel',b.dataset.star===t));}
+document.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>draw7(b.dataset.star));
+
+// ===== 8 : token ring =====
+const TL=['A','B','C','D','E','F'],TP=TL.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/3;return[220+135*Math.cos(a),160+125*Math.sin(a)];});
+let tkPos=0,tkRun=null,pending={},sending=null,tkHL={};
+function draw8(){const s=document.getElementById('tkSvg');s.innerHTML='';
+  el('ellipse',{cx:220,cy:160,rx:135,ry:125,fill:'none',stroke:'#ced4da','stroke-width':4},s);
+  for(let i=0;i<6;i++){const a=TP[i],b=TP[(i+1)%6],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+    el('path',{d:'M-6,-5 L6,0 L-6,5 z',fill:'#adb5bd',transform:`translate(${mx},${my}) rotate(${ang})`},s);}
+  TP.forEach((p,i)=>{const o=Object.assign({},tkHL[i]||{});if(pending[i]!==undefined&&!o.fill)o.fill='#ffe8cc';pc(s,p[0],p[1],TL[i],o);});
+  if(sending){const p=TP[sending.at];el('circle',{cx:p[0],cy:p[1]-34,r:10,fill:C.sw,stroke:C.ink,'stroke-width':1.5},s);el('text',{x:p[0],y:p[1]-30,'text-anchor':'middle','font-size':10,'font-weight':700,fill:'#fff'},s,'D');}
+  else{const p=TP[tkPos];el('circle',{cx:p[0],cy:p[1]-34,r:10,fill:C.pk,stroke:C.ink,'stroke-width':1.5},s);el('text',{x:p[0],y:p[1]-30,'text-anchor':'middle','font-size':10,'font-weight':700},s,'J');}}
+const tlog=h=>document.getElementById('tkLog').innerHTML=h;
+function tick8(){
+  if(sending){const nx=(sending.at+1)%6;sending.at=nx;
+    if(nx===sending.dst){tkHL[nx]={fill:'#e6f4ea',stroke:C.ok,sw:3};tlog(`Les données arrivent à <b>${TL[nx]}</b>, qui les copie. Elles continuent jusqu'à revenir à ${TL[sending.src]}, qui libère alors le jeton.`);}
+    else if(nx===sending.src){tlog(`Les données sont revenues à ${TL[nx]}, qui les retire de l'anneau et <b>remet le jeton en circulation</b>.`);tkPos=nx;sending=null;tkHL={};}
+    else tlog(`Les données passent par <b>${TL[nx]}</b>, qui les retransmet à la machine suivante (elles ne lui sont pas destinées).`);}
+  else{tkPos=(tkPos+1)%6;
+    if(pending[tkPos]!==undefined){const d=pending[tkPos];delete pending[tkPos];sending={src:tkPos,dst:d,at:tkPos};tkHL={};tkHL[tkPos]={fill:'#fff3bf'};
+      tlog(`Le jeton arrive à <b>${TL[tkPos]}</b>, qui a un message en attente : elle <b>garde le jeton</b> et envoie ses données vers ${TL[d]}. Personne d'autre ne peut émettre : <b>pas de collision</b>.`);}
+    else tlog(`Le jeton passe par <b>${TL[tkPos]}</b>${Object.keys(pending).length?` (en attente : ${Object.keys(pending).map(i=>TL[i]).join(', ')})`:''}. Rien à envoyer, ${TL[tkPos]} le passe à la suivante.`);}
+  draw8();}
+document.getElementById('tkStart').onclick=()=>{if(tkRun){clearInterval(tkRun);tkRun=null;document.getElementById('tkStart').textContent='Démarrer ▶';}else{tkRun=setInterval(tick8,900);document.getElementById('tkStart').textContent='Pause ⏸';}};
+document.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.tk.split(',').map(Number);pending[a]=c;
+  if(!tkRun){tkRun=setInterval(tick8,900);document.getElementById('tkStart').textContent='Pause ⏸';}
+  tlog(`<b>${TL[a]}</b> veut envoyer à ${TL[c]}, mais elle doit <b>attendre le jeton</b> (en orange).`);draw8();});
+
+// ===== 9 : maillée =====
+function draw9(){const N=+document.getElementById('nS').value;document.getElementById('nV').textContent=N;
+  const s=document.getElementById('meshSvg');s.innerHTML='';const P=[...Array(N)].map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/N;return[220+150*Math.cos(a),160+125*Math.sin(a)];});
+  let c=0;for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){link(s,P[i],P[j],{c:i===0?'#1c7ed6':'#ced4da',w:i===0?3:1.8});c++;}
+  P.forEach((p,i)=>pc(s,p[0],p[1],String.fromCharCode(65+i),i===0?{stroke:C.sw,sw:3}:{}));
+  document.getElementById('meshLog').innerHTML=`N = ${N} machines<br>chaque machine : N − 1 = <b>${N-1}</b> câbles (en bleu pour A)<br>N × (N − 1) = ${N*(N-1)} → chaque câble compté 2 fois<br>câbles = ${N} × ${N-1} / 2 = <b>${N*(N-1)/2}</b> (comptés sur le dessin : ${c})`;}
+document.getElementById('nS').oninput=draw9;
+
+// ===== 10 : trois tiers =====
+(function(){const s=document.getElementById('tierSvg');
+  const core=[[150,40],[290,40]],agg=[[80,130],[180,130],[260,130],[360,130]],acc=[[50,220],[120,220],[190,220],[250,220],[320,220],[390,220]];
+  el('rect',{x:0,y:10,width:530,height:60,rx:8,fill:'#efe9ff',opacity:.6},s);el('rect',{x:0,y:100,width:530,height:60,rx:8,fill:'#e7f1fc',opacity:.6},s);el('rect',{x:0,y:190,width:530,height:60,rx:8,fill:'#e6f4ea',opacity:.6},s);
+  core.forEach(c=>agg.forEach(a=>link(s,c,a,{w:1.6})));
+  agg.forEach((a,i)=>{const pair=i<2?[0,1,2]:[3,4,5];pair.forEach(k=>link(s,a,acc[k],{w:1.6}));});
+  acc.forEach(a=>{link(s,a,[a[0],285],{w:1.6});el('rect',{x:a[0]-18,y:280,width:36,height:42,rx:4,fill:'#f1f3f5',stroke:'#5b6475'},s);for(let k=0;k<4;k++)el('line',{x1:a[0]-12,x2:a[0]+12,y1:288+k*9,y2:288+k*9,stroke:'#5b6475','stroke-width':2},s);});
+  core.forEach(c=>dev(s,c[0],c[1],'cœur',C.rt,70));agg.forEach(a=>dev(s,a[0],a[1],'agrég.',C.sw,60));acc.forEach(a=>dev(s,a[0],a[1],'accès',C.ok,52));
+  el('text',{x:526,y:44,'text-anchor':'end','font-size':11,'font-weight':700,fill:C.rt},s,'1. cœur');el('text',{x:526,y:134,'text-anchor':'end','font-size':11,'font-weight':700,fill:C.sw},s,'2. agrégation');el('text',{x:526,y:224,'text-anchor':'end','font-size':11,'font-weight':700,fill:C.ok},s,'3. accès');
+  el('text',{x:220,y:8,'text-anchor':'middle','font-size':10,fill:'#5b6475'},s,'↑ Internet');})();
+
+// ===== 11 : hybride =====
+(function(){const s=document.getElementById('hybSvg');const by=130;
+  el('line',{x1:20,x2:500,y1:by,y2:by,stroke:C.ink,'stroke-width':5},s);el('text',{x:24,y:by-10,'font-size':11,'font-weight':700,fill:C.ink},s,'bus (liaison principale)');
+  [90,260,430].forEach((x,k)=>{const sw=[x,by+45];link(s,[x,by],sw,{c:C.ink});
+    const P=[[x-54,by+105],[x,by+105],[x+54,by+105]];P.forEach(p=>link(s,sw,p));dev(s,sw[0],sw[1],'switch',C.sw,64);P.forEach((p,i)=>pc(s,p[0],p[1],''+(k*3+i+1)));
+    el('text',{x,y:by-30,'text-anchor':'middle','font-size':11,fill:'#5b6475'},s,'étoile '+(k+1));});})();
+
+draw1();draw3();document.getElementById('devLog').innerHTML='Switch sélectionné. Sa table MAC est vide au départ : envoie une trame.';
+draw4();draw6();draw7('switch');draw8();draw9();
+</script>
+</body>
+</html>

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'écriture matricielle, avec mes mots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff;
+  --x:#1c7ed6; --x-soft:#e7f1fc; --one:#868e96; --a:#e0661b; --a-soft:#fdeee3; --b:#178a7e; --b-soft:#e1f4f1;
+  --c:#ae3ec9; --y:#7048e8; --y-soft:#f0ebff; --err:#c92a2a; --err-soft:#fdecec; --ok:#2b8a3e; --hl:#fff3bf;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:38px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.cx{color:var(--x);font-weight:700}.ca{color:var(--a);font-weight:700}.cb{color:var(--b);font-weight:700}.cc{color:var(--c);font-weight:700}.cy{color:var(--y);font-weight:700}.ce{color:var(--err);font-weight:700}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1.15rem;background:#f4f5f8;border-radius:10px;padding:12px 16px;margin:10px 0;text-align:center;overflow-x:auto;white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.85em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+sup,sub{font-size:.7em}
+/* matrices */
+.eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin:12px 0;font-family:"JetBrains Mono",monospace}
+.op{font-size:1.4rem;font-weight:700;color:var(--muted)}
+.mw{display:flex;flex-direction:column;align-items:center}
+.mlab{font-weight:700;margin-bottom:4px}
+.dimm{font-size:.75rem;color:var(--muted);margin-top:4px}
+.mat{position:relative;display:grid;gap:3px;padding:4px 12px}
+.mat::before,.mat::after{content:"";position:absolute;top:0;bottom:0;width:8px;border:2px solid var(--ink)}
+.mat::before{left:0;border-right:none}.mat::after{right:0;border-left:none}
+.mat>div{padding:3px 8px;border-radius:6px;text-align:center;min-width:34px;transition:background .15s}
+.mat>div.hl{background:var(--hl);box-shadow:0 0 0 2px #f2c94c inset}
+.clickrow{cursor:pointer}
+.explain{background:var(--hl);border-radius:10px;padding:10px 14px;margin-top:8px;font-family:"JetBrains Mono",monospace;font-size:.98rem;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.two{grid-template-columns:1fr}}
+.pill{display:inline-block;border-radius:8px;padding:2px 8px;font-family:"JetBrains Mono",monospace;font-size:.92rem}
+.chain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:12px 0}
+.chain .st{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;text-align:center;font-size:.92rem}
+.chain .st b{display:block;font-family:"JetBrains Mono",monospace;font-size:1rem}
+.chain .ar{font-weight:800;color:var(--muted)}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:.82rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+td.m{font-family:"JetBrains Mono",monospace}
+.recap .formula{font-size:1.02rem;text-align:left;margin:6px 0}
+.fix li{margin:7px 0}
+a{color:#3b5bdb}
+.note{color:var(--muted);font-size:.92rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>L'écriture matricielle, avec mes mots</h1>
+<p class="sub">Fiche 3 de la série (après « Du dataset à la fonction coût » et « La descente de gradient »). Même régression linéaire, mais écrite avec des matrices pour tout calculer d'un coup.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>Pourquoi écrire sous forme de matrices</h2>
+<div class="card">
+  <p style="margin-top:0">Sans matrices, on calcule f(x<sup>(1)</sup>), puis f(x<sup>(2)</sup>), … jusqu'à f(x<sup>(m)</sup>), avec une boucle. Avec les matrices, <b>une seule multiplication fait tous les exemples d'un coup</b>. C'est plus court à écrire, et beaucoup plus rapide à calculer (numpy et les GPU sont faits pour ça).</p>
+  <p style="margin-bottom:0">Toute la fiche tient en <b>4 formules</b> :</p>
+  <div class="chain">
+    <div class="st">Modèle<b>F = Xθ</b></div><span class="ar">→</span>
+    <div class="st">Coût<b>J(θ) = <span class="frac"><span>1</span><span>2m</span></span>Σ(Xθ − Y)²</b></div><span class="ar">→</span>
+    <div class="st">Gradient<b>∂J/∂θ = <span class="frac"><span>1</span><span>m</span></span>Xᵀ(Xθ − Y)</b></div><span class="ar">→</span>
+    <div class="st">Descente<b>θ ← θ − α·∂J/∂θ</b></div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Les briques : X, θ et Y</h2>
+<div class="card">
+  <p style="margin-top:0">Exemple qui sert pour toute la fiche : <b>m = 3</b> exemples, x = 1, 2, 3 et y = 3, 5, 8. On part de <span class="ca">a = 2</span> et <span class="cb">b = 1</span>.</p>
+  <div class="eq">
+    <div class="mw"><div class="mlab">X</div>
+      <div class="mat" style="grid-template-columns:repeat(2,auto)">
+        <div class="cx">1</div><div style="color:var(--one)">1</div>
+        <div class="cx">2</div><div style="color:var(--one)">1</div>
+        <div class="cx">3</div><div style="color:var(--one)">1</div>
+      </div><div class="dimm">m × 2 = 3 × 2</div></div>
+    <div class="mw"><div class="mlab">θ</div>
+      <div class="mat" style="grid-template-columns:auto"><div class="ca">a = 2</div><div class="cb">b = 1</div></div>
+      <div class="dimm">2 × 1</div></div>
+    <div class="mw"><div class="mlab">Y</div>
+      <div class="mat" style="grid-template-columns:auto"><div class="cy">3</div><div class="cy">5</div><div class="cy">8</div></div>
+      <div class="dimm">m × 1 = 3 × 1</div></div>
+  </div>
+  <ul style="margin-bottom:0">
+    <li><b>X</b> : une colonne avec <span class="cx">tous les x</span> (de x<sup>(1)</sup> à x<sup>(m)</sup>), et une <b>colonne de 1</b>.</li>
+    <li><b>θ</b> (thêta) : le vecteur des paramètres, <span class="ca">a</span> puis <span class="cb">b</span>, <b>dans le même ordre que les colonnes de X</b>.</li>
+    <li><b>Y</b> : le vecteur des targets du dataset.</li>
+  </ul>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Le modèle : F = Xθ <span class="tag">clique sur une ligne de X</span></h2>
+<div class="card">
+  <div class="eq">
+    <div class="mw"><div class="mlab">F</div>
+      <div class="mat" id="Fm" style="grid-template-columns:auto"><div>3</div><div>5</div><div>7</div></div>
+      <div class="dimm">3 × 1</div></div>
+    <span class="op">=</span>
+    <div class="mw"><div class="mlab">X</div>
+      <div class="mat" id="Xm" style="grid-template-columns:repeat(2,auto)">
+        <div class="cx clickrow" data-r="0">1</div><div class="clickrow" data-r="0" style="color:var(--one)">1</div>
+        <div class="cx clickrow" data-r="1">2</div><div class="clickrow" data-r="1" style="color:var(--one)">1</div>
+        <div class="cx clickrow" data-r="2">3</div><div class="clickrow" data-r="2" style="color:var(--one)">1</div>
+      </div><div class="dimm">3 × 2</div></div>
+    <span class="op">×</span>
+    <div class="mw"><div class="mlab">θ</div>
+      <div class="mat" id="Tm" style="grid-template-columns:auto"><div class="ca">2</div><div class="cb">1</div></div>
+      <div class="dimm">2 × 1</div></div>
+  </div>
+  <div class="explain" id="rowExplain">Clique sur une ligne de X pour voir le calcul.</div>
+  <p>Chaque <b>ligne de X</b> multipliée par θ donne <span class="mono">f(x<sup>(i)</sup>) = <span class="ca">a</span>·x<sup>(i)</sup> + <span class="cb">b</span>·1</span>. F contient donc toutes les prédictions, de f(x<sup>(1)</sup>) à f(x<sup>(m)</sup>).</p>
+  <p style="margin-bottom:0"><b>Pourquoi la colonne de 1 ?</b> Elle sert à faire apparaître <span class="cb">b</span> dans chaque ligne : <span class="cb">b</span> × 1 = <span class="cb">b</span>. <span class="cb">b</span> est le <b>biais</b>, la valeur prédite quand x = 0 (l'ordonnée à l'origine).</p>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>La fonction coût : J(θ)</h2>
+<div class="card">
+  <div class="formula">J(θ) = <span class="frac"><span>1</span><span>2m</span></span> Σ (Xθ − Y)²</div>
+  <p>On la calcule en 4 étapes. Le point important : <b>Xθ − Y est le vecteur des erreurs</b>, et J est <b>un seul nombre</b> à la fin.</p>
+  <div class="eq">
+    <div class="mw"><div class="mlab">① Xθ</div><div class="mat" style="grid-template-columns:auto"><div>3</div><div>5</div><div>7</div></div><div class="dimm">prédictions</div></div>
+    <span class="op">−</span>
+    <div class="mw"><div class="mlab">Y</div><div class="mat" style="grid-template-columns:auto"><div class="cy">3</div><div class="cy">5</div><div class="cy">8</div></div><div class="dimm">réels</div></div>
+    <span class="op">=</span>
+    <div class="mw"><div class="mlab ce">② erreurs</div><div class="mat" style="grid-template-columns:auto"><div class="ce">0</div><div class="ce">0</div><div class="ce">−1</div></div><div class="dimm">a·x<sup>(i)</sup>+b−y<sup>(i)</sup></div></div>
+    <span class="op">→</span>
+    <div class="mw"><div class="mlab">③ au carré</div><div class="mat" style="grid-template-columns:auto"><div>0</div><div>0</div><div>1</div></div><div class="dimm">case par case</div></div>
+    <span class="op">→</span>
+    <div class="mw"><div class="mlab">④ somme × <span class="frac"><span>1</span><span>2m</span></span></div><div class="pill" style="background:var(--err-soft);font-size:1.1rem;padding:8px 14px">J = <span class="frac"><span>1</span><span>6</span></span>× 1 ≈ 0,167</div><div class="dimm">un seul nombre</div></div>
+  </div>
+  <p class="note" style="margin-bottom:0">m = nombre d'exemples (ici 3, donc 2m = 6).</p>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>Le gradient : <span class="mono">∂J/∂θ = <span class="frac"><span>1</span><span>m</span></span>Xᵀ(Xθ − Y)</span></h2>
+<div class="card">
+  <p style="margin-top:0">Le gradient est un <b>vecteur</b> qui contient les deux dérivées, une par paramètre, dans l'ordre de θ :</p>
+  <div class="two">
+    <div class="pill" style="background:var(--a-soft);padding:12px;display:block;text-align:center"><span class="ca">∂J/∂a</span> = <span class="frac"><span>1</span><span>m</span></span>Σ <b class="cx">x<sup>(i)</sup></b> × (erreur<sup>(i)</sup>)</div>
+    <div class="pill" style="background:var(--b-soft);padding:12px;display:block;text-align:center"><span class="cb">∂J/∂b</span> = <span class="frac"><span>1</span><span>m</span></span>Σ <b style="color:var(--one)">1</b> × (erreur<sup>(i)</sup>)</div>
+  </div>
+  <p>La seule différence entre les deux : devant l'erreur, il y a <span class="cx">x</span> pour a, et <b>1</b> pour b. Or ce sont exactement les deux colonnes de X. En transposant X, ces colonnes deviennent des <b>lignes</b> : <b>Xᵀ × erreurs</b> calcule les deux sommes d'un coup. <span class="tag">clique sur une ligne de Xᵀ</span></p>
+  <div class="eq">
+    <div class="mw"><div class="mlab">gradient</div>
+      <div class="mat" id="Gm" style="grid-template-columns:auto"><div class="ca">−1</div><div class="cb">−0,33</div></div><div class="dimm">2 × 1</div></div>
+    <span class="op">=</span><span class="op" style="font-size:1.1rem"><span class="frac"><span>1</span><span>3</span></span></span>
+    <div class="mw"><div class="mlab">Xᵀ</div>
+      <div class="mat" id="XTm" style="grid-template-columns:repeat(3,auto)">
+        <div class="cx clickrow" data-r="0">1</div><div class="cx clickrow" data-r="0">2</div><div class="cx clickrow" data-r="0">3</div>
+        <div class="clickrow" data-r="1" style="color:var(--one)">1</div><div class="clickrow" data-r="1" style="color:var(--one)">1</div><div class="clickrow" data-r="1" style="color:var(--one)">1</div>
+      </div><div class="dimm">2 × 3</div></div>
+    <span class="op">×</span>
+    <div class="mw"><div class="mlab ce">erreurs</div>
+      <div class="mat" id="Em" style="grid-template-columns:auto"><div class="ce">0</div><div class="ce">0</div><div class="ce">−1</div></div><div class="dimm">3 × 1</div></div>
+  </div>
+  <div class="explain" id="gradExplain">Clique sur une ligne de Xᵀ pour voir le calcul.</div>
+  <p style="margin-bottom:0"><b>Ligne 1 de Xᵀ</b> = tous les x → donne <span class="ca">∂J/∂a</span> (1<sup>re</sup> case du gradient). <b>Ligne 2</b> = que des 1 → donne <span class="cb">∂J/∂b</span> (2<sup>e</sup> case). On calcule ainsi <b>tous les gradients du modèle d'un coup</b>.</p>
+</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>La descente de gradient : θ ← θ − α · ∂J/∂θ <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">θ contient <span class="ca">a</span> et <span class="cb">b</span> : une seule ligne de calcul met à jour <b>les deux en même temps</b>. Ici α = 0,1.</p>
+  <div class="controls"><button class="primary" id="gdStep">Étape suivante ▶</button><button id="gdReset">Recommencer ↺</button><span id="gdIt" class="mono"></span></div>
+  <div class="eq" id="gdEq"></div>
+  <div class="explain" id="gdExplain" style="text-align:left"></div>
+</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>Régression polynomiale : on ajoute juste une colonne</h2>
+<div class="card">
+  <p style="margin-top:0">Modèle <span class="mono"><span class="ca">a</span>x² + <span class="cb">b</span>x + <span class="cc">c</span></span> : on met une colonne <b>x²</b>, une colonne <b>x</b> et une colonne de <b>1</b> dans X, et θ contient <span class="ca">a</span>, <span class="cb">b</span>, <span class="cc">c</span>.</p>
+  <div class="eq">
+    <div class="mw"><div class="mlab">F</div><div class="mat" style="grid-template-columns:auto"><div>a·1+b·1+c</div><div>a·4+b·2+c</div><div>a·9+b·3+c</div></div><div class="dimm">3 × 1</div></div>
+    <span class="op">=</span>
+    <div class="mw"><div class="mlab">X</div><div class="mat" style="grid-template-columns:repeat(3,auto)">
+      <div style="color:var(--c)">1</div><div class="cx">1</div><div style="color:var(--one)">1</div>
+      <div style="color:var(--c)">4</div><div class="cx">2</div><div style="color:var(--one)">1</div>
+      <div style="color:var(--c)">9</div><div class="cx">3</div><div style="color:var(--one)">1</div></div>
+      <div class="dimm">colonnes : x², x, 1 → 3 × 3</div></div>
+    <span class="op">×</span>
+    <div class="mw"><div class="mlab">θ</div><div class="mat" style="grid-template-columns:auto"><div class="ca">a</div><div class="cb">b</div><div class="cc">c</div></div><div class="dimm">3 × 1</div></div>
+  </div>
+  <p style="margin-bottom:0"><b>Le grand avantage :</b> les 4 formules (modèle, coût, gradient, descente) restent <b>exactement les mêmes</b>. Seules les tailles de X et θ changent. Le modèle est courbé en x, mais il reste « linéaire en a, b, c », c'est pour ça que tout marche pareil.</p>
+</div>
+
+<!-- 8 -->
+<h2><span class="n">8</span>Vérifier les tailles</h2>
+<div class="card">
+  <p style="margin-top:0">Avant tout calcul, on vérifie que les tailles collent (le nombre de colonnes de gauche = le nombre de lignes de droite). n = nombre de features (ici n = 1 pour la droite, et X a n + 1 colonnes à cause de la colonne de 1).</p>
+  <table>
+    <tr><th>Objet</th><th>Taille</th><th>Exemple droite (m = 3)</th></tr>
+    <tr><td>X</td><td class="m">m × (n+1)</td><td class="m">3 × 2</td></tr>
+    <tr><td>θ</td><td class="m">(n+1) × 1</td><td class="m">2 × 1</td></tr>
+    <tr><td>Y, F = Xθ, erreurs Xθ − Y</td><td class="m">m × 1</td><td class="m">3 × 1</td></tr>
+    <tr><td>J(θ)</td><td class="m">un nombre</td><td class="m">1 × 1</td></tr>
+    <tr><td>Xᵀ</td><td class="m">(n+1) × m</td><td class="m">2 × 3</td></tr>
+    <tr><td>Gradient Xᵀ(Xθ − Y)</td><td class="m">(n+1) × 1, même taille que θ</td><td class="m">2 × 1</td></tr>
+  </table>
+  <p class="note" style="margin-bottom:0">Le gradient a toujours la même taille que θ : c'est logique, il faut une pente par paramètre pour pouvoir écrire θ − α·gradient.</p>
+</div>
+
+<!-- 9 -->
+<h2><span class="n">9</span>À relire la veille</h2>
+<div class="card recap">
+  <div class="formula">1. Modèle : F = Xθ</div>
+  <div class="formula">2. Coût : J(θ) = 1/(2m) · Σ (Xθ − Y)²</div>
+  <div class="formula">3. Gradient : ∂J/∂θ = 1/m · Xᵀ(Xθ − Y)</div>
+  <div class="formula">4. Descente : θ ← θ − α · ∂J/∂θ</div>
+  <ul style="margin-bottom:0">
+    <li>X = colonnes des features + une colonne de 1 (pour le biais b) ; θ = les paramètres, dans le même ordre.</li>
+    <li>Xθ − Y = le vecteur des erreurs ; J = un seul nombre.</li>
+    <li>Xᵀ : ses lignes sont les colonnes de X, donc chaque ligne fabrique la dérivée d'un paramètre.</li>
+    <li>Polynomial : on ajoute des colonnes (x², …) à X ; les 4 formules ne changent pas.</li>
+  </ul>
+</div>
+<p class="note" style="margin-top:24px">Fiches précédentes : <a href="du-dataset-a-la-fonction-cout.html">Du dataset à la fonction coût</a> · <a href="descente-gradient.html">La descente de gradient</a></p>
+
+<div style="margin-top:36px;padding-top:14px;border-top:1px solid #e3e6ec;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span style="color:#5b6475;font-size:.9rem">Fiche de révision : L'écriture matricielle</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+<script>
+const xs=[1,2,3], ys=[3,5,8], m=3;
+const fmt=(v,d=2)=>{const r=Math.round(v*10**d)/10**d;return (Object.is(r,-0)?0:r).toString().replace('.',',');};
+
+// section 3 : lignes de X
+function hlRows(id,r){document.querySelectorAll('#'+id+'>div').forEach(d=>d.classList.toggle('hl',d.dataset.r==String(r)));}
+document.querySelectorAll('#Xm .clickrow').forEach(d=>d.onclick=()=>{
+  const r=+d.dataset.r;hlRows('Xm',r);
+  document.querySelectorAll('#Fm>div').forEach((e,i)=>e.classList.toggle('hl',i===r));
+  document.querySelectorAll('#Tm>div').forEach(e=>e.classList.add('hl'));
+  document.getElementById('rowExplain').innerHTML=`ligne ${r+1} : f(x<sup>(${r+1})</sup>) = <span class="cx">${xs[r]}</span> × <span class="ca">2</span> + 1 × <span class="cb">1</span> = <b>${2*xs[r]+1}</b> &nbsp;→&nbsp; c'est bien a·x + b`;
+});
+// section 5 : lignes de Xᵀ
+document.querySelectorAll('#XTm .clickrow').forEach(d=>d.onclick=()=>{
+  const r=+d.dataset.r;hlRows('XTm',r);
+  document.querySelectorAll('#Gm>div').forEach((e,i)=>e.classList.toggle('hl',i===r));
+  document.querySelectorAll('#Em>div').forEach(e=>e.classList.add('hl'));
+  document.getElementById('gradExplain').innerHTML = r===0
+    ? `<span class="ca">∂J/∂a</span> = 1/3 × (<span class="cx">1</span>×0 + <span class="cx">2</span>×0 + <span class="cx">3</span>×(−1)) = 1/3 × (−3) = <b>−1</b> &nbsp;→ chaque erreur multipliée par son x`
+    : `<span class="cb">∂J/∂b</span> = 1/3 × (1×0 + 1×0 + 1×(−1)) = 1/3 × (−1) ≈ <b>−0,33</b> &nbsp;→ chaque erreur multipliée par 1, donc juste la somme`;
+});
+
+// section 6 : descente de gradient
+const alpha=0.1; let th=[2,1], it=0;
+function mat(vals,cls,label,dim){return `<div class="mw"><div class="mlab">${label}</div><div class="mat" style="grid-template-columns:auto">${vals.map((v,i)=>`<div class="${cls[i]||''}">${fmt(v,3)}</div>`).join('')}</div><div class="dimm">${dim}</div></div>`;}
+function renderGD(){
+  const F=xs.map(x=>th[0]*x+th[1]), E=F.map((f,i)=>f-ys[i]);
+  const J=E.reduce((s,e)=>s+e*e,0)/(2*m);
+  const g=[E.reduce((s,e,i)=>s+e*xs[i],0)/m, E.reduce((s,e)=>s+e,0)/m];
+  const nt=[th[0]-alpha*g[0], th[1]-alpha*g[1]];
+  document.getElementById('gdIt').innerHTML=`itération ${it} · J = ${fmt(J,4)}`;
+  document.getElementById('gdEq').innerHTML=
+    mat(nt,['ca','cb'],'nouveau θ','2 × 1')+'<span class="op">=</span>'+
+    mat(th,['ca','cb'],'θ actuel','2 × 1')+'<span class="op">−</span><span class="op" style="font-size:1rem">0,1 ×</span>'+
+    mat(g,['ca','cb'],'gradient','2 × 1');
+  const sens=v=>v<0?'négative → − α × (négatif) = + → <b>augmente</b>':(v>0?'positive → <b>diminue</b>':'nulle → ne bouge plus');
+  document.getElementById('gdExplain').innerHTML=
+    `① F = Xθ = (${F.map(v=>fmt(v,3)).join(' ; ')})<br>`+
+    `② erreurs = F − Y = (<span class="ce">${E.map(v=>fmt(v,3)).join(' ; ')}</span>)<br>`+
+    `③ gradient = 1/3 · Xᵀ · erreurs = (<span class="ca">${fmt(g[0],3)}</span> ; <span class="cb">${fmt(g[1],3)}</span>)<br>`+
+    `④ pente pour <span class="ca">a</span> ${sens(g[0])} ; pente pour <span class="cb">b</span> ${sens(g[1])}`;
+}
+document.getElementById('gdStep').onclick=()=>{
+  const E=xs.map((x,i)=>th[0]*x+th[1]-ys[i]);
+  const g=[E.reduce((s,e,i)=>s+e*xs[i],0)/m, E.reduce((s,e)=>s+e,0)/m];
+  th=[th[0]-alpha*g[0], th[1]-alpha*g[1]]; it++; renderGD();
+};
+document.getElementById('gdReset').onclick=()=>{th=[2,1];it=0;renderGD();};
+renderGD();
+</script>
+</body>
+</html>

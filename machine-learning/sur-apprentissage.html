@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sur-apprentissage, sélection de modèle et régularisation, avec mes mots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff;
+  --train:#1c7ed6; --train-soft:#e7f1fc; --val:#e0661b; --val-soft:#fdeee3; --test:#7048e8; --test-soft:#f0ebff;
+  --model:#c92a2a; --truth:#2b8a3e; --ok:#2b8a3e; --warn:#b7791f; --bad:#c92a2a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:2.05rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:18px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1.08rem;background:#f4f5f8;border-radius:10px;padding:12px 16px;margin:10px 0;text-align:center;overflow-x:auto;white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.85em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+sup,sub{font-size:.7em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700;margin-right:2px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+input[type=range]{flex:1;min-width:180px}
+.verdict{padding:10px 14px;border-radius:10px;font-weight:700;margin-top:8px}
+.v-ok{background:#e6f4ea;color:var(--ok)}.v-under{background:#fff6e0;color:var(--warn)}.v-over{background:#fdecec;color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted);margin:4px 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:.8rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+td.m,th.m{font-family:"JetBrains Mono",monospace;text-align:right}
+.best{background:#e6f4ea;font-weight:700}
+.splitbar{display:flex;height:42px;border-radius:10px;overflow:hidden;font-weight:700;font-size:.9rem;color:#fff;margin:8px 0}
+.splitbar div{display:grid;place-items:center;text-align:center;line-height:1.1}
+.folds{display:grid;gap:5px;margin:10px 0}
+.foldrow{display:grid;grid-template-columns:110px repeat(5,1fr) 120px;gap:4px;align-items:center;font-size:.85rem;opacity:.35;transition:opacity .2s}
+.foldrow.on{opacity:1}.foldrow.done{opacity:.8}
+.foldrow .blk{height:28px;border-radius:6px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:.78rem}
+.foldrow .res{font-family:"JetBrains Mono",monospace;text-align:right}
+.bars{display:grid;grid-template-columns:40px 1fr 110px;gap:4px 8px;align-items:center;font-size:.88rem}
+.bars .bar{height:14px;border-radius:4px;background:#e9ecef;position:relative}
+.bars .bar div{position:absolute;top:0;bottom:0;border-radius:4px}
+.box{border-radius:12px;padding:12px 14px}
+.box.b1{background:var(--train-soft)}.box.b2{background:var(--val-soft)}.box.b3{background:var(--test-soft)}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.fix li{margin:8px 0}
+.note{color:var(--muted);font-size:.9rem}
+a{color:#3b5bdb}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>Sur-apprentissage, sélection de modèle et régularisation, avec mes mots</h1>
+<p class="sub">Fiche 4 de la série. Exemple utilisé partout : des points tirés de la courbe sin(2πx) avec du bruit, et on essaie de les approcher avec des polynômes de différents degrés.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>La régression polynomiale</h2>
+<div class="card">
+  <div class="formula">y(x, w) = w<sub>0</sub> + w<sub>1</sub>x + w<sub>2</sub>x² + … + w<sub>M</sub>x<sup>M</sup></div>
+  <p style="margin-top:0">M est le <b>degré</b> du polynôme, et w = (w<sub>0</sub>, …, w<sub>M</sub>) sont les <b>coefficients</b> (les paramètres). Pour trouver le w qui minimise l'erreur, on minimise :</p>
+  <div class="formula">E(w) = <span class="frac"><span>1</span><span>2</span></span> Σ<sub>n=1..N</sub> ( y(x<sub>n</sub>, w) − t<sub>n</sub> )²</div>
+  <p style="margin-bottom:0">t<sub>n</sub> est la target d'entraînement du n-ième exemple, et N le nombre d'exemples. Il suffit d'appliquer un algorithme d'apprentissage (descente de gradient, ou ici la formule directe) qui résout ce problème et renvoie w à partir des données. C'est exactement le modèle F = Xθ de la <a href="ecriture-matricielle.html">fiche 3</a>, avec les colonnes 1, x, x², …, x<sup>M</sup>.</p>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Choisir le degré M : sous et sur-apprentissage <span class="tag">interactif</span></h2>
+<div class="card">
+  <div class="controls">
+    <span class="lbl">Degré M :</span><input type="range" id="mSlider" min="0" max="9" step="1" value="3"><b class="mono" id="mVal" style="width:30px">3</b>
+    <span class="lbl" style="margin-left:12px">Données d'entraînement :</span>
+    <button data-n="10">N = 10</button><button data-n="100">N = 100</button>
+  </div>
+  <div class="two">
+    <div>
+      <svg id="fitSvg" viewBox="0 0 440 300"></svg>
+      <div class="legend"><span style="--c:var(--train)">train</span><span style="--c:#c5b8f5">test</span><span style="--c:var(--truth)">vraie courbe sin(2πx)</span><span style="--c:var(--model)">modèle</span></div>
+    </div>
+    <div>
+      <svg id="errSvg" viewBox="0 0 440 300"></svg>
+      <div class="legend"><span style="--c:var(--train)">erreur train</span><span style="--c:var(--test)">erreur test</span></div>
+    </div>
+  </div>
+  <div class="verdict" id="verdict2"></div>
+  <ul style="margin-bottom:0">
+    <li><b>M trop petit</b> : le modèle modélise mal les données → <b>sous-apprentissage</b>. Les erreurs train et test sont toutes les deux grandes.</li>
+    <li><b>M trop grand</b> : le modèle a plus de <b>capacité</b> (plus de coefficients, donc plus de façons de plier sa courbe). Il passe par les points d'entraînement, en apprenant aussi le bruit → <b>sur-apprentissage</b>. L'erreur train baisse encore, mais l'erreur test remonte : <b>l'écart entre les deux grandit</b>, le modèle généralise mal.</li>
+    <li>Trouver le meilleur M s'appelle la <b>sélection de modèle</b>.</li>
+    <li><b>Plus de données</b> : passe à N = 100 avec M = 9. La courbe redevient sage : avec plus de données, le modèle a plus de mal à apprendre le bruit et généralise mieux.</li>
+  </ul>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Le compromis biais-variance <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Pour voir le biais et la variance, on entraîne le même modèle sur <b>20 jeux d'entraînement différents</b> (20 tirages de 10 points bruités) et on superpose les 20 courbes obtenues.</p>
+  <div class="controls"><span class="lbl">Degré :</span><button data-bv="1">M = 1</button><button data-bv="3">M = 3</button><button data-bv="9">M = 9</button></div>
+  <div class="two">
+    <div><svg id="bvSvg" viewBox="0 0 440 300"></svg>
+      <div class="legend"><span style="--c:#f3a5a5">les 20 modèles</span><span style="--c:var(--model)">leur moyenne</span><span style="--c:var(--truth)">vraie courbe</span></div></div>
+    <div id="bvText"></div>
+  </div>
+  <div class="two" style="margin-top:12px">
+    <div class="box b2"><b>Biais</b> : l'erreur due à un modèle <b>trop simple</b>. Même en moyenne sur tous les jeux d'entraînement, il reste loin de la vraie courbe. Biais élevé = sous-apprentissage.</div>
+    <div class="box b3"><b>Variance</b> : à quel point le modèle <b>change quand on change le jeu d'entraînement</b>. Un modèle de degré élevé suit chaque variation des données d'entraînement, y compris leurs imperfections et leur bruit, donc il prédit mal sur des données de test. Variance élevée = sur-apprentissage.</div>
+  </div>
+  <p class="note" style="margin-bottom:0">Un <b>jeu de données bruité</b> (noisy dataset) contient des valeurs incorrectes, imprécises ou perturbées, qui peuvent tromper le modèle pendant l'apprentissage. Ici, le bruit est l'écart entre chaque point et la vraie courbe verte.</p>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>Arrêter l'entraînement à temps (early stopping)</h2>
+<div class="card">
+  <div class="two">
+    <svg viewBox="0 0 440 260" id="esSvg"></svg>
+    <div>
+      <p style="margin-top:0">Pendant un entraînement itératif (descente de gradient), on garde une partie des données d'entraînement pour la <b>validation</b> (par exemple 80 % / 20 %) et on suit les deux erreurs à chaque itération.</p>
+      <p>Au moment où l'erreur de <b style="color:var(--val)">validation</b> commence à <b>remonter</b> alors que l'erreur d'<b style="color:var(--train)">entraînement</b> <b>continue de baisser</b>, le modèle se met à apprendre par cœur les données d'entraînement. On <b>arrête</b> là.</p>
+      <p class="note" style="margin-bottom:0">Schéma illustratif (allure typique des courbes, pas un calcul).</p>
+    </div>
+  </div>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>Sélection de modèle : train, validation, test</h2>
+<div class="card">
+  <p style="margin-top:0"><b>Sélection de modèle</b> = choisir le modèle qui <b>généralise le mieux</b> sur de nouvelles données.</p>
+  <h3>Étape 1 : train / test (80 % / 20 %)</h3>
+  <div class="splitbar"><div style="flex:80;background:var(--train)">train 80 %</div><div style="flex:20;background:var(--test)">test 20 %</div></div>
+  <table id="ttTable"></table>
+  <p>Si on regarde seulement le <b>train</b>, on choisit M = 9 (erreur la plus basse). Mais sur le <b>test</b>, M = 9 est le pire : il a appris les données d'entraînement et généralise mal. C'est M = 3 qui a la plus petite erreur de test.</p>
+  <p><b>Le problème :</b> on a utilisé le test set pour <b>choisir</b> le modèle. Même s'il n'a pas servi à entraîner, ses résultats ont influencé notre choix : c'est une <b>fuite d'information</b>. L'erreur de test n'est plus une estimation honnête. C'est le <b>test set overfitting</b>.</p>
+  <h3>Étape 2 : la solution, un validation set</h3>
+  <div class="splitbar"><div style="flex:60;background:var(--train)">train 60 %</div><div style="flex:20;background:var(--val)">validation 20 %</div><div style="flex:20;background:var(--test)">test 20 %</div></div>
+  <div class="two" style="grid-template-columns:1fr 1fr 1fr">
+    <div class="box b1"><b>Train</b> : entraîner chaque modèle (trouver ses paramètres w).</div>
+    <div class="box b2"><b>Validation</b> : comparer les modèles sur des données différentes du train, et <b>choisir</b> le meilleur (le meilleur M, le meilleur λ…).</div>
+    <div class="box b3"><b>Test</b> : utilisé <b>une seule fois</b>, à la fin, pour mesurer l'erreur du modèle choisi.</div>
+  </div>
+  <p style="margin-bottom:0"><b>Remarque importante :</b> le test set ne doit jamais servir à modifier le modèle après avoir vu ses résultats, sinon il perd son rôle d'évaluation indépendante.</p>
+</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>La validation croisée k-fold (k = 5) <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Utile quand le dataset est <b>petit</b> : un seul validation set de 20 % serait trop petit, et le résultat dépendrait de la chance (des points faciles ou difficiles à prédire). Ici : 25 points d'entraînement (le test set est mis de côté).</p>
+  <ol>
+    <li>On divise les données d'entraînement en <b>5 parties</b>.</li>
+    <li>On entraîne le modèle sur <b>4 parties</b>.</li>
+    <li>On valide sur la <b>partie restante</b>.</li>
+    <li>On répète <b>5 fois</b>, en changeant à chaque fois la partie de validation.</li>
+    <li>On calcule la <b>moyenne des 5 erreurs</b> : c'est le score du modèle.</li>
+  </ol>
+  <div class="controls"><span class="lbl">Modèle :</span><button data-kf="1">M = 1</button><button data-kf="3">M = 3</button><button data-kf="9">M = 9</button>
+    <span style="width:10px"></span><button class="primary" id="kfStep">Pli suivant ▶</button><button id="kfAll">Tout faire</button></div>
+  <div class="legend"><span style="--c:var(--train)">entraînement</span><span style="--c:var(--val)">validation</span></div>
+  <div class="folds" id="folds"></div>
+  <div class="verdict v-ok" id="kfResult" style="display:none"></div>
+  <p class="note" style="margin-bottom:0">Compare les 5 erreurs d'un même modèle : elles varient d'un pli à l'autre. Avec une seule séparation, on aurait pu tomber sur un pli « facile » et croire le modèle meilleur qu'il n'est. La moyenne est plus fiable. Une fois le meilleur modèle choisi, on le ré-entraîne sur toutes les données d'entraînement, puis on le mesure une fois sur le test set.</p>
+</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>La régularisation <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">La régularisation <b>limite la complexité</b> du modèle pour éviter le sur-apprentissage et mieux généraliser. On garde un degré élevé (ici M = 9 avec 10 points), mais on <b>pénalise les grands coefficients</b>.</p>
+  <div class="two">
+    <div class="formula" style="font-size:.95rem">sans : J(w) = <span class="frac"><span>1</span><span>2</span></span>Σ (y(x<sub>n</sub>,w) − t<sub>n</sub>)²</div>
+    <div class="formula" style="font-size:.95rem">avec : J(w) = <b>erreur</b> + λ · <b>pénalité</b></div>
+  </div>
+  <p>On demande alors au modèle deux choses à la fois : <b>① être proche des valeurs réelles</b> (petite erreur) et <b>② ne pas utiliser de coefficients trop grands</b>, parce que ça augmente la fonction coût qu'on cherche à diminuer.</p>
+  <div class="two">
+    <div class="box b1"><b>Ridge (L2)</b> : pénalité = <span class="mono">Σ w<sub>j</sub>²</span> (somme des <b>carrés</b> des coefficients). Réduit tous les coefficients, sans généralement les rendre égaux à zéro.</div>
+    <div class="box b2"><b>Lasso (L1)</b> : pénalité = <span class="mono">Σ |w<sub>j</sub>|</span> (somme des <b>valeurs absolues</b>). Peut mettre certains coefficients exactement à zéro, donc fait une <b>sélection de variables</b> (feature selection).</div>
+  </div>
+  <div class="controls" style="margin-top:12px">
+    <span class="lbl">Type :</span><button data-reg="ridge">Ridge</button><button data-reg="lasso">Lasso</button>
+    <span class="lbl" style="margin-left:12px">λ :</span><input type="range" id="lamSlider" min="0" max="14" step="1" value="0"><b class="mono" id="lamVal" style="width:90px"></b>
+  </div>
+  <div class="two">
+    <div><svg id="regSvg" viewBox="0 0 440 300"></svg>
+      <div class="verdict" id="regVerdict"></div></div>
+    <div><b>Les 10 coefficients w<sub>0</sub> … w<sub>9</sub></b> <span class="note">(longueur de barre en échelle logarithmique)</span>
+      <div class="bars" id="coefBars" style="margin-top:8px"></div></div>
+  </div>
+  <ul style="margin-bottom:0">
+    <li><b>λ = 0</b> : aucune régularisation (sur-apprentissage ici, coefficients énormes).</li>
+    <li><b>λ petit</b> : régularisation faible. <b>λ bien choisi</b> : bon compromis biais-variance.</li>
+    <li><b>λ trop grand</b> : régularisation trop forte, la courbe devient presque plate → sous-apprentissage.</li>
+    <li>La meilleure valeur de λ se trouve par <b>validation croisée k-fold</b>, comme pour M.</li>
+  </ul>
+</div>
+
+<!-- 8 -->
+<h2><span class="n">8</span>Ridge ou Lasso ?</h2>
+<div class="card">
+  <table>
+    <tr><th>Situation</th><th>Choix</th><th>Pourquoi</th></tr>
+    <tr><td>Beaucoup de features par rapport au nombre d'exemples</td><td><b>Lasso</b></td><td>Il élimine des features inutiles, ce qui limite le sur-apprentissage.</td></tr>
+    <tr><td>Features fortement corrélées entre elles</td><td><b>Ridge</b></td><td>Il répartit le poids entre elles ; Lasso en garde une un peu au hasard, ce qui le rend instable.</td></tr>
+    <tr><td>La sélection de variables est une priorité</td><td><b>Lasso</b></td><td>Les coefficients à zéro disent quelles features ne servent pas.</td></tr>
+  </table>
+</div>
+
+<!-- 9 -->
+<h2><span class="n">9</span>Paramètres et hyperparamètres</h2>
+<div class="card">
+  <table>
+    <tr><th></th><th>Paramètres</th><th>Hyperparamètres</th></tr>
+    <tr><td><b>Qui les fixe ?</b></td><td>La <b>machine</b>, pendant l'entraînement</td><td><b>Nous</b>, avant l'entraînement</td></tr>
+    <tr><td><b>Comment ?</b></td><td>En minimisant la fonction coût sur le train set</td><td>En comparant les modèles sur le validation set (ou par k-fold)</td></tr>
+    <tr><td><b>Exemples</b></td><td>w<sub>0</sub> … w<sub>M</sub> ; a et b de la droite</td><td>degré M ; λ ; type de régularisation ; α (learning rate) ; nombre d'itérations ; k</td></tr>
+  </table>
+  <p style="margin-bottom:0">La <b>sélection de modèle</b>, c'est en fait <b>choisir les hyperparamètres</b>. Les paramètres, eux, sont appris automatiquement une fois les hyperparamètres fixés.</p>
+</div>
+
+<!-- 10 -->
+<h2><span class="n">10</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>M trop petit</b> → biais élevé → sous-apprentissage. <b>M trop grand</b> → variance élevée → sur-apprentissage (erreur train basse, erreur test haute).</li>
+  <li><b>Biais</b> = erreur due à un modèle trop simple. <b>Variance</b> = le modèle change beaucoup quand le jeu d'entraînement change.</li>
+  <li>Plus de données → moins de sur-apprentissage.</li>
+  <li><b>Early stopping</b> : on arrête quand l'erreur de validation remonte alors que l'erreur train baisse encore.</li>
+  <li><b>Train</b> pour apprendre, <b>validation</b> pour choisir, <b>test</b> une seule fois pour mesurer. Choisir avec le test = test set overfitting.</li>
+  <li><b>k-fold</b> (petit dataset) : k entraînements, chaque partie sert une fois de validation, on prend la moyenne des k erreurs.</li>
+  <li><b>Régularisation</b> : J = erreur + λ·pénalité. Ridge = Σw², Lasso = Σ|w| (met des coefficients à zéro). λ choisi par k-fold.</li>
+  <li><b>Paramètres</b> appris par la machine ; <b>hyperparamètres</b> (M, λ, α, k) choisis par nous via la validation.</li>
+</ol>
+</div>
+<p class="note" style="margin-top:24px">Fiches précédentes : <a href="du-dataset-a-la-fonction-cout.html">Du dataset à la fonction coût</a> · <a href="descente-gradient.html">La descente de gradient</a> · <a href="ecriture-matricielle.html">L'écriture matricielle</a></p>
+<div style="margin-top:36px;padding-top:14px;border-top:1px solid #e3e6ec;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span style="color:#5b6475;font-size:.9rem">Fiche de révision : Sur-apprentissage, sélection de modèle et régularisation</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+// ===================== MATH =====================
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(u===0)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const truth=x=>Math.sin(2*Math.PI*x), SD=0.3;
+function dataEven(N,seed){const r=rng(seed),X=[],T=[];for(let i=0;i<N;i++){const x=N===1?0.5:i/(N-1);X.push(x);T.push(truth(x)+SD*gauss(r));}return{X,T};}
+function dataRand(N,seed){const r=rng(seed),X=[],T=[];for(let i=0;i<N;i++){const x=r();X.push(x);T.push(truth(x)+SD*gauss(r));}return{X,T};}
+const phi=(x,M)=>{const z=2*x-1,row=[1];for(let k=1;k<=M;k++)row.push(row[k-1]*z);return row;};
+const predict=(w,x)=>{const p=phi(x,w.length-1);let s=0;for(let k=0;k<w.length;k++)s+=w[k]*p[k];return s;};
+function lsq(A,b){A=A.map(r=>r.slice());b=b.slice();const m=A.length,n=A[0].length;
+  for(let k=0;k<n;k++){let nr=0;for(let i=k;i<m;i++)nr+=A[i][k]**2;nr=Math.sqrt(nr);if(nr<1e-300)continue;
+    const al=A[k][k]>0?-nr:nr;const v=[];for(let i=k;i<m;i++)v.push(A[i][k]);v[0]-=al;let vn=0;for(const q of v)vn+=q*q;if(vn<1e-300)continue;
+    for(let j=k;j<n;j++){let s=0;for(let i=k;i<m;i++)s+=v[i-k]*A[i][j];const f=2*s/vn;for(let i=k;i<m;i++)A[i][j]-=f*v[i-k];}
+    let s=0;for(let i=k;i<m;i++)s+=v[i-k]*b[i];const f=2*s/vn;for(let i=k;i<m;i++)b[i]-=f*v[i-k];}
+  const w=Array(n).fill(0);for(let k=n-1;k>=0;k--){let s=b[k];for(let j=k+1;j<n;j++)s-=A[k][j]*w[j];w[k]=Math.abs(A[k][k])<1e-12?0:s/A[k][k];}return w;}
+function fitRidge(X,T,M,lam){const A=X.map(x=>phi(x,M)),b=T.slice();if(lam>0){const s=Math.sqrt(lam);for(let j=1;j<=M;j++){const r=Array(M+1).fill(0);r[j]=s;A.push(r);b.push(0);}}return lsq(A,b);}
+function fitLasso(X,T,M,lam){const A=X.map(x=>phi(x,M)),N=X.length,P=M+1;let w=fitRidge(X,T,M,Math.max(lam,1e-8));
+  const col=j=>A.map(r=>r[j]),nrm=[];for(let j=0;j<P;j++)nrm.push(col(j).reduce((s,v)=>s+v*v,0));
+  let r=T.map((t,i)=>t-A[i].reduce((s,v,k)=>s+v*w[k],0));
+  for(let it=0;it<4000;it++){let maxd=0;for(let j=0;j<P;j++){let rho=0;for(let i=0;i<N;i++)rho+=A[i][j]*(r[i]+A[i][j]*w[j]);
+      let nw=j===0?rho/nrm[j]:Math.sign(rho)*Math.max(Math.abs(rho)-lam,0)/nrm[j];const d=nw-w[j];if(d!==0){for(let i=0;i<N;i++)r[i]-=A[i][j]*d;w[j]=nw;maxd=Math.max(maxd,Math.abs(d));}}
+    if(maxd<1e-9)break;}return w;}
+const mse=(w,X,T)=>X.reduce((s,x,i)=>s+(predict(w,x)-T[i])**2,0)/X.length;
+
+const TRAIN={10:dataEven(10,7),100:dataEven(100,11)}, TEST=dataRand(100,99);
+function curveErrors(N){const out=[];for(let M=0;M<=9;M++){const w=fitRidge(TRAIN[N].X,TRAIN[N].T,M,0);out.push({tr:mse(w,TRAIN[N].X,TRAIN[N].T),te:mse(w,TEST.X,TEST.T),w});}return out;}
+const ERR={10:curveErrors(10),100:curveErrors(100)};
+function verdict(tr,te){if(tr>0.2)return'under';if(te-tr>0.12)return'over';return'ok';}
+const KF=(()=>{const d=dataRand(25,123),idx=[...Array(25).keys()],r=rng(5);for(let i=24;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]];}return{d,folds:[0,1,2,3,4].map(f=>idx.slice(f*5,f*5+5))};})();
+function kfoldErrors(M){return KF.folds.map(val=>{const tr=[...Array(25).keys()].filter(i=>!val.includes(i));const w=fitRidge(tr.map(i=>KF.d.X[i]),tr.map(i=>KF.d.T[i]),M,0);return mse(w,val.map(i=>KF.d.X[i]),val.map(i=>KF.d.T[i]));});}
+const LAMS=[0,1e-12,1e-10,1e-8,1e-6,1e-5,1e-4,1e-3,1e-2,0.03,0.1,0.3,1,3,10];
+
+if(typeof module!=='undefined'){module.exports={ERR,kfoldErrors,fitRidge,fitLasso,TRAIN,TEST,mse,LAMS,verdict};}
+
+// ===================== UI =====================
+if(typeof document!=='undefined'){
+const fmt=(v,d=3)=>(Math.abs(v)<5e-13?0:v).toFixed(d).replace('.',',');
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+function axes(svg,o){svg.innerHTML='';const{W,H,pl,pr,pt,pb,xr,yr}=o;
+  const sx=v=>pl+(v-xr[0])/(xr[1]-xr[0])*(W-pl-pr),sy=v=>H-pb-(v-yr[0])/(yr[1]-yr[0])*(H-pt-pb);
+  (o.xt||[]).forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:pt,y2:H-pb,stroke:'#eef0f4'},svg);el('text',{x:sx(t),y:H-pb+15,'text-anchor':'middle','font-size':11,fill:'#5b6475'},svg,String(t).replace('.',','));});
+  (o.yt||[]).forEach(t=>{el('line',{x1:pl,x2:W-pr,y1:sy(t),y2:sy(t),stroke:'#eef0f4'},svg);el('text',{x:pl-6,y:sy(t)+4,'text-anchor':'end','font-size':11,fill:'#5b6475'},svg,String(t).replace('.',','));});
+  el('line',{x1:pl,x2:W-pr,y1:H-pb,y2:H-pb,stroke:'#1d2433'},svg);el('line',{x1:pl,x2:pl,y1:pt,y2:H-pb,stroke:'#1d2433'},svg);
+  if(o.xl)el('text',{x:W-pr,y:H-3,'text-anchor':'end','font-size':12,'font-weight':700,fill:'#1d2433'},svg,o.xl);
+  if(o.yl)el('text',{x:pl+4,y:pt-4,'font-size':12,'font-weight':700,fill:'#1d2433'},svg,o.yl);
+  const id='c'+Math.random().toString(36).slice(2),cp=el('clipPath',{id},el('defs',{},svg));el('rect',{x:pl,y:pt,width:W-pl-pr,height:H-pt-pb},cp);
+  return{sx,sy,g:el('g',{'clip-path':`url(#${id})`},svg)};}
+const fitAxes=svg=>axes(svg,{W:440,H:300,pl:36,pr:10,pt:16,pb:28,xr:[0,1],yr:[-1.7,1.7],xt:[0,0.5,1],yt:[-1,0,1],xl:'x',yl:'t'});
+function path(fn,sx,sy){let d='';for(let x=0;x<=1.0001;x+=0.004)d+=(d?'L':'M')+sx(x).toFixed(1)+','+sy(Math.max(-50,Math.min(50,fn(x)))).toFixed(1);return d;}
+
+// --- section 2
+let M2=3,N2=10;
+function render2(){
+  const{sx,sy,g}=fitAxes(document.getElementById('fitSvg'));
+  TEST.X.forEach((x,i)=>el('circle',{cx:sx(x),cy:sy(TEST.T[i]),r:2.6,fill:'#c5b8f5'},g));
+  el('path',{d:path(truth,sx,sy),fill:'none',stroke:'#2b8a3e','stroke-width':2,'stroke-dasharray':'5 4'},g);
+  const D=TRAIN[N2],r=N2===10?5:3;D.X.forEach((x,i)=>el('circle',{cx:sx(x),cy:sy(D.T[i]),r,fill:'none',stroke:'#1c7ed6','stroke-width':2},g));
+  const e=ERR[N2][M2];el('path',{d:path(x=>predict(e.w,x),sx,sy),fill:'none',stroke:'#c92a2a','stroke-width':2.5},g);
+  // erreurs vs M
+  const svg=document.getElementById('errSvg'),YM=0.8;
+  const A=axes(svg,{W:440,H:300,pl:40,pr:10,pt:16,pb:28,xr:[0,9],yr:[0,YM],xt:[0,1,2,3,4,5,6,7,8,9],yt:[0,0.2,0.4,0.6,0.8],xl:'degré M',yl:'erreur (MSE)'});
+  const cl=v=>Math.min(v,YM*0.98);
+  [['tr','#1c7ed6'],['te','#7048e8']].forEach(([k,c])=>{let d='';ERR[N2].forEach((o,M)=>d+=(d?'L':'M')+A.sx(M)+','+A.sy(cl(o[k])));el('path',{d,fill:'none',stroke:c,'stroke-width':2.4},A.g);
+    ERR[N2].forEach((o,M)=>{el('circle',{cx:A.sx(M),cy:A.sy(cl(o[k])),r:M===M2?6:3.5,fill:c},A.g);if(o[k]>YM)el('text',{x:A.sx(M),y:A.sy(YM)+16,'text-anchor':'middle','font-size':10,fill:c,'font-weight':700},A.g,'↑ hors');});});
+  el('line',{x1:A.sx(M2),x2:A.sx(M2),y1:16,y2:272,stroke:'#1d2433','stroke-dasharray':'3 4'},A.g);
+  document.getElementById('mVal').textContent=M2;
+  const v=verdict(e.tr,e.te),vd=document.getElementById('verdict2');
+  const txt={under:'Sous-apprentissage : le modèle est trop simple, il rate la forme des données (train et test mauvais).',ok:'Bon équilibre : le modèle suit la forme de la vraie courbe sans coller au bruit.',over:'Sur-apprentissage : le modèle passe par les points d\'entraînement mais se trompe sur les nouvelles données.'};
+  vd.className='verdict v-'+v;vd.innerHTML=`M = ${M2}, N = ${N2} · erreur train = ${fmt(e.tr)} · erreur test = ${fmt(e.te)}<br>${txt[v]}`;
+  document.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('sel',+b.dataset.n===N2));
+}
+document.getElementById('mSlider').oninput=e=>{M2=+e.target.value;render2();};
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{N2=+b.dataset.n;render2();});
+
+// --- section 3
+const BV={};[1,3,9].forEach(M=>{BV[M]=[...Array(20).keys()].map(s=>{const d=dataEven(10,1000+s);return fitRidge(d.X,d.T,M,0);});});
+function render3(M){
+  const{sx,sy,g}=fitAxes(document.getElementById('bvSvg'));
+  BV[M].forEach(w=>el('path',{d:path(x=>predict(w,x),sx,sy),fill:'none',stroke:'#f3a5a5','stroke-width':1.2,opacity:.8},g));
+  el('path',{d:path(truth,sx,sy),fill:'none',stroke:'#2b8a3e','stroke-width':2.2,'stroke-dasharray':'5 4'},g);
+  el('path',{d:path(x=>BV[M].reduce((s,w)=>s+predict(w,x),0)/20,sx,sy),fill:'none',stroke:'#c92a2a','stroke-width':2.8},g);
+  const T={1:['Degré 1 : modèle trop simple','Les 20 droites se ressemblent (<b>variance faible</b>), mais leur moyenne reste loin de la sinusoïde : <b>biais élevé</b>. Changer de données n\'y change rien → sous-apprentissage.'],
+    3:['Degré 3 : modèle plus flexible','Les courbes restent groupées et leur moyenne suit bien la vraie courbe : <b>biais faible, variance raisonnable</b>. C\'est le meilleur équilibre.'],
+    9:['Degré 9 : modèle très flexible','En moyenne, il suit la vraie courbe (biais faible), mais chaque courbe part dans une direction différente selon le bruit de son jeu d\'entraînement : <b>variance élevée</b> → sur-apprentissage.']}[M];
+  document.getElementById('bvText').innerHTML=`<h3 style="margin-top:0">${T[0]}</h3><p>${T[1]}</p><p class="note">Un modèle parfait aurait à la fois un biais faible (sa moyenne est sur la vraie courbe) et une variance faible (les courbes restent serrées). En augmentant M, on baisse le biais mais on monte la variance : c'est le <b>compromis</b>.</p>`;
+  document.querySelectorAll('[data-bv]').forEach(b=>b.classList.toggle('sel',+b.dataset.bv===M));
+}
+document.querySelectorAll('[data-bv]').forEach(b=>b.onclick=()=>render3(+b.dataset.bv));
+
+// --- section 4 (schéma)
+(function(){const svg=document.getElementById('esSvg');const A=axes(svg,{W:440,H:260,pl:36,pr:10,pt:16,pb:28,xr:[0,100],yr:[0,1],xl:'itérations',yl:'erreur'});
+  const tr=t=>0.08+0.8*Math.exp(-t/18),va=t=>0.2+0.68*Math.exp(-t/16)+0.0035*Math.max(0,t-35)**1.25;
+  let d1='',d2='';for(let t=0;t<=100;t+=1){d1+=(d1?'L':'M')+A.sx(t)+','+A.sy(tr(t));d2+=(d2?'L':'M')+A.sx(t)+','+A.sy(va(t));}
+  el('path',{d:d1,fill:'none',stroke:'#1c7ed6','stroke-width':2.5},A.g);el('path',{d:d2,fill:'none',stroke:'#e0661b','stroke-width':2.5},A.g);
+  let best=0;for(let t=0;t<=100;t++)if(va(t)<va(best))best=t;
+  el('line',{x1:A.sx(best),x2:A.sx(best),y1:16,y2:232,stroke:'#1d2433','stroke-dasharray':'4 4'},A.g);
+  el('text',{x:A.sx(best)+6,y:34,'font-size':12,'font-weight':700,fill:'#1d2433'},svg,'on arrête ici');
+  el('text',{x:A.sx(85),y:A.sy(va(85))-8,'font-size':12,'font-weight':700,fill:'#e0661b','text-anchor':'middle'},svg,'validation');
+  el('text',{x:A.sx(85),y:A.sy(tr(85))-8,'font-size':12,'font-weight':700,fill:'#1c7ed6','text-anchor':'middle'},svg,'entraînement');
+  el('text',{x:A.sx(68),y:A.sy(0.72),'font-size':11,fill:'#c92a2a','text-anchor':'middle'},svg,'zone de sur-apprentissage →');})();
+
+// --- section 5 table
+(function(){const rows=[1,3,9].map(M=>({M,tr:ERR[10][M].tr,te:ERR[10][M].te}));const bt=Math.min(...rows.map(r=>r.tr)),be=Math.min(...rows.map(r=>r.te));
+  document.getElementById('ttTable').innerHTML='<tr><th>Modèle</th><th class="m">erreur train</th><th class="m">erreur test</th></tr>'+rows.map(r=>`<tr><td>degré ${r.M}</td><td class="m ${r.tr===bt?'best':''}">${fmt(r.tr)}</td><td class="m ${r.te===be?'best':''}">${fmt(r.te)}</td></tr>`).join('');})();
+
+// --- section 6 k-fold
+let kfM=3,kfI=0,kfE=kfoldErrors(3);
+function render6(){
+  const box=document.getElementById('folds');let h='';
+  for(let f=0;f<5;f++){h+=`<div class="foldrow ${f===kfI-1?'on':(f<kfI-1?'done':'')}"><b>Itération ${f+1}</b>`;
+    for(let p=0;p<5;p++)h+=`<div class="blk" style="background:${p===f?'var(--val)':'var(--train)'}">${p===f?'valid.':'train'}</div>`;
+    h+=`<span class="res">${f<kfI?'MSE = '+fmt(kfE[f]):''}</span></div>`;}
+  box.innerHTML=h;
+  const r=document.getElementById('kfResult');
+  if(kfI===5){const mean=kfE.reduce((a,b)=>a+b,0)/5,mn=Math.min(...kfE),mx=Math.max(...kfE);r.style.display='block';
+    r.innerHTML=`Degré ${kfM} : moyenne des 5 erreurs = <span class="mono">${fmt(mean)}</span> (de ${fmt(mn)} à ${fmt(mx)} selon le pli). Compare avec les autres degrés : le plus petit score moyen gagne.`;}
+  else r.style.display='none';
+  document.getElementById('kfStep').disabled=kfI===5;
+  document.querySelectorAll('[data-kf]').forEach(b=>b.classList.toggle('sel',+b.dataset.kf===kfM));
+}
+document.querySelectorAll('[data-kf]').forEach(b=>b.onclick=()=>{kfM=+b.dataset.kf;kfE=kfoldErrors(kfM);kfI=0;render6();});
+document.getElementById('kfStep').onclick=()=>{if(kfI<5)kfI++;render6();};
+document.getElementById('kfAll').onclick=()=>{kfI=5;render6();};
+
+// --- section 7 régularisation
+let reg='ridge',li=0;const CACHE={};
+function getW(type,i){const k=type+i;if(!CACHE[k]){const D=TRAIN[10];CACHE[k]=type==='ridge'?fitRidge(D.X,D.T,9,LAMS[i]):fitLasso(D.X,D.T,9,LAMS[i]);}return CACHE[k];}
+function render7(){
+  const w=getW(reg,li),D=TRAIN[10],lam=LAMS[li];
+  document.getElementById('lamVal').textContent=lam===0?'0':(lam<1e-3?lam.toExponential(0).replace('e','·10^'):String(lam).replace('.',','));
+  const{sx,sy,g}=fitAxes(document.getElementById('regSvg'));
+  TEST.X.forEach((x,i)=>el('circle',{cx:sx(x),cy:sy(TEST.T[i]),r:2.6,fill:'#c5b8f5'},g));
+  el('path',{d:path(truth,sx,sy),fill:'none',stroke:'#2b8a3e','stroke-width':2,'stroke-dasharray':'5 4'},g);
+  D.X.forEach((x,i)=>el('circle',{cx:sx(x),cy:sy(D.T[i]),r:5,fill:'none',stroke:'#1c7ed6','stroke-width':2},g));
+  el('path',{d:path(x=>predict(w,x),sx,sy),fill:'none',stroke:'#c92a2a','stroke-width':2.5},g);
+  const tr=mse(w,D.X,D.T),te=mse(w,TEST.X,TEST.T);
+  const tes=LAMS.map((_,i)=>mse(getW(reg,i),TEST.X,TEST.T)),bi=tes.indexOf(Math.min(...tes));
+  const v=te<=tes[bi]*1.15?'ok':(li<bi?'over':'under');
+  const txt={under:'λ trop grand : sous-apprentissage (courbe trop plate).',ok:'Bon compromis : la courbe suit la vraie forme.',over:'λ trop petit : sur-apprentissage.'};
+  const vd=document.getElementById('regVerdict');vd.className='verdict v-'+v;vd.innerHTML=`train = ${fmt(tr)} · test = ${fmt(te)}<br>${txt[v]}`;
+  const L=x=>Math.log10(1+Math.abs(x)),mx=Math.max(...getW('ridge',0).map(L),1);
+  let h='',zeros=0;w.forEach((c,j)=>{const z=Math.abs(c)<1e-8;if(z&&j>0)zeros++;
+    h+=`<span class="mono">w${j}</span><div class="bar"><div style="left:0;width:${Math.max(z?0:1.5,L(c)/mx*100)}%;background:${z?'transparent':(c>=0?'#1c7ed6':'#e0661b')}"></div></div><span class="mono" style="text-align:right">${z?'<b style="color:#2b8a3e">0</b>':(Math.abs(c)>=1000?c.toExponential(1).replace('.',','):fmt(c,2))}</span>`;});
+  if(reg==='lasso')h+=`<div style="grid-column:1/-1;margin-top:6px;font-weight:700;color:#2b8a3e">${zeros} coefficient(s) mis exactement à zéro par Lasso.</div>`;
+  document.getElementById('coefBars').innerHTML=h;
+  document.querySelectorAll('[data-reg]').forEach(b=>b.classList.toggle('sel',b.dataset.reg===reg));
+}
+document.getElementById('lamSlider').oninput=e=>{li=+e.target.value;render7();};
+document.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>{reg=b.dataset.reg;render7();});
+
+render2();render3(3);render6();render7();
+}
+</script>
+</body>
+</html>

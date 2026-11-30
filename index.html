@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiches de révision, avec mes mots</title>
+<meta name="description" content="Fiches de révision interactives : machine learning, modélisation et simulation, réseaux avancés.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Source+Sans+3:wght@400;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#d9dde5;--paper:#fbfaf7;--mark:#ffe58a}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.5;
+  background-color:var(--paper);
+  background-image:linear-gradient(#e9ecf2 1px,transparent 1px),linear-gradient(90deg,#e9ecf2 1px,transparent 1px);
+  background-size:26px 26px}
+.wrap{max-width:720px;margin:0 auto;padding:48px 20px 60px}
+header{text-align:center;margin-bottom:36px}
+.hand{font-family:"Caveat",cursive;font-size:1.5rem;color:#e0661b;transform:rotate(-3deg);display:inline-block}
+h1{font-family:"Source Serif 4",Georgia,serif;font-size:2.4rem;line-height:1.15;margin:4px 0 10px}
+h1 mark{background:linear-gradient(transparent 55%,var(--mark) 55%);color:inherit;padding:0 4px}
+.sub{color:var(--muted);margin:0}
+.module{background:#fff;border:1.5px solid var(--ink);border-radius:6px;padding:18px 22px 10px;margin:0 0 26px;box-shadow:5px 5px 0 var(--c)}
+.module h2{font-family:"Source Serif 4",Georgia,serif;font-size:1.35rem;margin:0 0 8px;display:flex;align-items:baseline;gap:10px}
+.module h2 small{font-family:"Source Sans 3",sans-serif;font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--c);padding:2px 8px;border-radius:3px}
+ol{list-style:none;margin:0;padding:0;counter-reset:f}
+li{counter-increment:f;border-top:1px dashed var(--line)}
+li:first-child{border-top:0}
+li a{display:flex;align-items:baseline;gap:12px;padding:10px 4px;color:var(--ink);text-decoration:none;border-radius:4px}
+li a::before{content:counter(f);font-family:"Source Serif 4",serif;font-weight:700;color:var(--c);min-width:1.2em}
+li a b{font-weight:600}
+li a span{color:var(--muted);font-size:.88rem;margin-left:auto;text-align:right}
+li a:hover{background:linear-gradient(transparent 50%,var(--mark) 50%)}
+li a:hover::after{content:"→";color:var(--c);font-weight:700}
+.note{font-family:"Caveat",cursive;font-size:1.25rem;background:#fff6c2;padding:12px 18px;transform:rotate(-1deg);box-shadow:0 3px 8px rgba(0,0,0,.08);margin:8px auto 34px;max-width:520px;text-align:center}
+footer{text-align:center;color:var(--muted);font-size:.9rem;margin-top:36px}
+@media(max-width:560px){li a{flex-wrap:wrap}li a span{margin-left:1.9em;text-align:left;width:100%}h1{font-size:2rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="hand">réviser autrement ✎</div>
+  <h1>Fiches de révision, <mark>avec mes mots</mark></h1>
+  <p class="sub">Des fiches interactives pour comprendre, pas juste apprendre par cœur.</p>
+</header>
+
+<p class="note">Fiches non officielles, faites par un étudiant. En cas de doute, le cours de vos enseignants fait foi.</p>
+
+<section class="module" style="--c:#e0661b">
+  <h2>Machine Learning <small>5 fiches</small></h2>
+  <ol>
+    <li><a href="machine-learning/du-dataset-a-la-fonction-cout.html"><b>Du dataset à la fonction coût</b></a></li>
+    <li><a href="machine-learning/descente-gradient.html"><b>La descente de gradient</b></a></li>
+    <li><a href="machine-learning/ecriture-matricielle.html"><b>L'écriture matricielle</b></a></li>
+    <li><a href="machine-learning/sur-apprentissage.html"><b>Sur-apprentissage et régularisation</b></a></li>
+    <li><a href="machine-learning/regression-logistique.html"><b>La régression logistique</b></a></li>
+  </ol>
+</section>
+
+<section class="module" style="--c:#178a7e">
+  <h2>Modélisation et simulation <small>1 fiche</small></h2>
+  <ol>
+    <li><a href="modelisation-simulation/chaines-markov-discret.html"><b>Les chaînes de Markov</b></a></li>
+  </ol>
+</section>
+
+<section class="module" style="--c:#3b5bdb">
+  <h2>Réseaux avancés <small>4 fiches</small></h2>
+  <ol>
+    <li><a href="reseaux-avances/chapitre-1-bases-et-topologies.html"><b>Bases et topologies</b></a></li>
+    <li><a href="reseaux-avances/chapitre-2-osi.html"><b>Le modèle OSI</b></a></li>
+    <li><a href="reseaux-avances/chapitre-3-udp-tcp.html"><b>UDP et TCP</b></a></li>
+    <li><a href="reseaux-avances/chapitre-4-ipv4-ipv6.html"><b>IPv4 et IPv6</b></a></li>
+  </ol>
+</section>
+
+<footer>Mohamed Gaouar · Master 1 Intelligence artificielle · Université Abou Bekr Belkaid, Tlemcen</footer>
+</div>
+</body>
+</html>
