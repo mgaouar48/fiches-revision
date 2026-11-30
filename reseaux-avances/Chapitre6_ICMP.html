@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapitre6_ICMP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff; --hl:#fff3bf;
+  --ip:#d9a400; --icmp:#c2255c; --req:#1c7ed6; --rep:#2b8a3e; --err:#c92a2a; --rt:#7048e8; --ok:#2b8a3e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.05rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.95rem;margin:8px 0;min-height:46px}
+table.t{border-collapse:collapse;width:100%;font-size:.93rem}
+table.t th,table.t td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+table.t td.m{font-family:"JetBrains Mono",monospace}
+table.t tr.click{cursor:pointer}table.t tr.click:hover{background:#f8f9fa}table.t tr.on{background:var(--hl)}
+.frame{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0}
+.frame .f{border-radius:7px;padding:8px 8px;color:#fff;font-weight:700;font-size:.82rem;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.frame .f small{font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.7rem;opacity:.92}
+.hdr{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;font-size:.78rem;margin:8px 0}
+.hdr .bitn{font-family:"JetBrains Mono",monospace;font-size:.62rem;color:var(--muted);text-align:center}
+.hdr .fl{border-radius:6px;padding:7px 2px;text-align:center;font-weight:700;cursor:pointer;border:2px solid transparent;line-height:1.15;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.hdr .fl:hover,.hdr .fl.on{border-color:var(--ink)}
+.hdr .fl small{font-weight:600;color:#5b6475;font-size:.66rem}
+.hdr .fl .val{font-family:"JetBrains Mono",monospace;font-size:.68rem;font-weight:700;color:#c2255c}
+.console{background:#1d2433;color:#e9ecef;border-radius:10px;padding:12px 14px;font-family:"JetBrains Mono",monospace;font-size:.8rem;white-space:pre-wrap;min-height:120px;line-height:1.5}
+.console .g{color:#8ce99a}.console .r{color:#ffa8a8}.console .y{color:#ffe066}.console .d{color:#adb5bd}
+.bytes{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0}
+.bytes span{font-family:"JetBrains Mono",monospace;font-size:.72rem;background:#ffe3ec;color:#a61e4d;border-radius:4px;padding:2px 4px;min-width:20px;text-align:center}
+.bytes span.ts{background:#e9ecef;color:#495057}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.note{color:var(--muted);font-size:.9rem}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Chapitre 6 : ICMP</h1>
+<p class="sub">Fiche de révision, suite de « Chapitre 5 : l'adressage dans la couche liaison ». Le protocole qui diagnostique le réseau et signale les erreurs : ping, tracert, time exceeded, destination unreachable et redirect.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>ICMP, c'est quoi ?</h2>
+<div class="card">
+  <p style="margin-top:0"><b>ICMP</b> (Internet Control Message Protocol) permet de <b>diagnostiquer</b> le fonctionnement du réseau et de <b>signaler les erreurs</b> de routage. Il fonctionne au niveau de la <b>couche internet</b> du modèle TCP/IP. Les commandes <b>ping</b> et <b>tracert</b> l'utilisent.</p>
+  <p>Un message ICMP est <b>encapsulé dans un paquet IP</b>. Dans l'en-tête IPv4, le champ <b>protocole = 1</b> indique que les données sont un message ICMP (comme 6 pour TCP et 17 pour UDP).</p>
+  <div class="frame">
+    <div class="f" style="background:#2b8a3e;flex:2">En-tête Ethernet<small>type 0x0800</small></div>
+    <div class="f" style="background:var(--ip);flex:3">En-tête IPv4<small>protocole = 1</small></div>
+    <div class="f" style="background:var(--icmp);flex:6">Message ICMP<small>type · code · checksum · …</small></div>
+    <div class="f" style="background:#c92a2a;flex:1">FCS</div>
+  </div>
+  <p class="note" style="margin-bottom:0">En IPv6, c'est <b>ICMPv6</b> (next header = 58), avec d'autres numéros de type (echo request = 128, echo reply = 129). ICMPv6 remplace aussi ARP pour trouver les adresses MAC.</p>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>La structure d'un message ICMP <span class="tag">change selon le type</span></h2>
+<div class="card">
+  <p style="margin-top:0">Les 4 premiers octets sont toujours les mêmes : <b>type</b>, <b>code</b>, <b>checksum</b>. La suite <b>change selon la valeur du type</b> :</p>
+  <div class="controls"><span class="lbl">Type de message :</span><button data-ty="8">Echo request (8)</button><button data-ty="0">Echo reply (0)</button><button data-ty="3">Destination unreachable (3)</button><button data-ty="5">Redirect (5)</button><button data-ty="11">Time exceeded (11)</button></div>
+  <div class="hdr" id="icGrid"></div>
+  <div class="log" id="icLog">Clique sur un champ pour voir son rôle.</div>
+  <div class="two">
+    <div class="box"><b>Messages de requête / réponse</b> (echo request et reply) : après les 4 octets communs viennent l'<b>identifiant</b> et le <b>numéro de séquence</b>, puis le <b>payload</b>.</div>
+    <div class="box"><b>Messages d'erreur</b> (destination unreachable, time exceeded, redirect) : pas d'identifiant ni de numéro de séquence. Ils contiennent une <b>copie de l'en-tête IP + des 64 premiers bits (8 octets) des données</b> du paquet qui a provoqué l'erreur, pour que la source sache de quel paquet il s'agit.</div>
+  </div>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Echo request, echo reply et la commande ping <span class="tag">simulateur</span></h2>
+<div class="card">
+  <p style="margin-top:0">La commande <b>ping</b> envoie un <b>echo request</b> (type 8). La machine qui a l'adresse IP visée répond par un <b>echo reply</b> (type 0). La réponse reprend <b>le même identifiant</b>, <b>le même numéro de séquence</b> et <b>le même payload</b> : c'est comme ça que la source associe chaque réponse à sa requête.</p>
+  <div class="controls"><span class="lbl">Système :</span><button data-os="win">Windows</button><button data-os="lin">Linux (Ubuntu)</button>
+    <span class="lbl" style="margin-left:10px">Destination :</span><button data-dst="ok">allumée</button><button data-dst="off">éteinte</button><button data-dst="nohost">adresse inexistante</button>
+    <button class="primary" id="pingGo">ping 172.16.0.20 ▶</button></div>
+  <div class="two">
+    <div>
+      <svg id="pingSvg" viewBox="0 0 440 150"></svg>
+      <b>Payload d'un echo request</b> <span class="note" id="plInfo"></span>
+      <div class="bytes" id="plBytes"></div>
+    </div>
+    <div>
+      <div class="console" id="pingCon"></div>
+      <table class="t" id="pingTab" style="margin-top:8px"></table>
+    </div>
+  </div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>ICMP time exceeded (type 11)</h2>
+<div class="card">
+  <div class="two">
+    <div class="box"><b>Code 0 : TTL expiré en transit</b><br>Chaque routeur décrémente le TTL. Quand il arrive à <b>0</b>, le routeur <b>supprime le paquet</b> et envoie un <b>ICMP time exceeded</b> à la source du paquet supprimé. Ça signale que le paquet a peut-être tourné dans une <b>boucle de routage</b> (ou que le TTL de départ était trop petit pour la distance).</div>
+    <div class="box"><b>Code 1 : temps de réassemblage des fragments dépassé</b><br>Quand un fragment est perdu, la <b>machine de destination</b> ne peut pas reconstruire le paquet. Après un délai, elle jette les fragments reçus et envoie un time exceeded avec <b>code = 1</b>.</div>
+  </div>
+  <p style="margin-bottom:0">Le message <b>ne contient pas de champ identifiant</b> : il contient une <b>copie de l'en-tête IP et des 8 premiers octets</b> du paquet expiré. Les 8 octets suffisent pour retrouver les ports TCP/UDP ou l'identifiant ICMP du paquet d'origine.</p>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>tracert : utiliser time exceeded pour dessiner la route <span class="tag">pas à pas</span></h2>
+<div class="card">
+  <p style="margin-top:0"><b>L'astuce</b> : tracert envoie des paquets avec un TTL de <b>1</b>, puis <b>2</b>, puis <b>3</b>… Le paquet de TTL = k meurt exactement au k<sup>e</sup> routeur, qui révèle sa position en renvoyant un <b>time exceeded</b>. Quand le paquet atteint enfin la destination, elle répond par un <b>echo reply</b> : la route est complète.</p>
+  <div class="controls"><span class="lbl">Réglage de R2 :</span><button data-tm="normal">normal</button><button data-tm="silent">ne renvoie pas d'ICMP</button><button data-tm="nodec">ne décrémente pas le TTL</button>
+    <span style="width:8px"></span><button class="primary" id="trStep">Sonde suivante ▶</button><button id="trReset">Recommencer ↺</button></div>
+  <svg id="trSvg" viewBox="0 0 760 190"></svg>
+  <div class="two">
+    <div class="log" id="trLog" style="margin-top:0"></div>
+    <div class="console" id="trCon" style="min-height:150px"></div>
+  </div>
+  <p class="note" style="margin-bottom:0">Pour qu'une machine <b>n'apparaisse pas</b> dans la route, l'administrateur peut la configurer pour <b>ne pas décrémenter le TTL</b> : elle devient invisible. S'il la configure seulement pour <b>ne pas répondre</b> en ICMP, elle compte quand même comme un saut et apparaît en « * ». Sous Linux, la commande s'appelle traceroute et envoie par défaut des sondes UDP au lieu d'echo requests, mais le principe du TTL est le même.</p>
+</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>ICMP destination unreachable (type 3) <span class="tag">clique sur un code</span></h2>
+<div class="card">
+  <p style="margin-top:0">Envoyé quand le paquet <b>ne trouve pas de route</b> vers sa destination, ou ne peut pas lui être livré. Le <b>code</b> précise la raison :</p>
+  <div class="two">
+    <table class="t" id="duTab"></table>
+    <div><svg id="duSvg" viewBox="0 0 440 190"></svg><div class="log" id="duLog">Clique sur un code.</div></div>
+  </div>
+</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>ICMP redirect (type 5) <span class="tag">pas à pas</span></h2>
+<div class="card">
+  <p style="margin-top:0">Un routeur envoie un <b>redirect</b> pour informer la source qu'il existe un <b>meilleur chemin</b> (une meilleure passerelle, dans le <b>même réseau</b>) vers sa destination. Le message contient l'adresse de cette nouvelle passerelle ; la source ajoute alors une <b>entrée</b> dans sa table de routage.</p>
+  <div class="controls"><button class="primary" id="rdStep">Étape suivante ▶</button><button id="rdReset">Recommencer ↺</button><span class="mono" id="rdWhere"></span></div>
+  <div class="two">
+    <svg id="rdSvg" viewBox="0 0 440 290"></svg>
+    <div>
+      <div class="log" id="rdLog" style="margin-top:0;min-height:110px"></div>
+      <b>Table de routage de A</b>
+      <table class="t" id="rdTab" style="font-family:'JetBrains Mono',monospace;font-size:.82rem"></table>
+    </div>
+  </div>
+</div>
+
+<!-- recap -->
+<h2><span class="n">✓</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>ICMP</b> : diagnostiquer le réseau et signaler les erreurs de routage. Couche internet. Encapsulé dans IP avec <b>protocole = 1</b>. Utilisé par ping et tracert.</li>
+  <li><b>Structure</b> : type (8 bits), code (8 bits, souvent 0, sinon une variante), checksum (16 bits, sur tout le message), puis une partie qui dépend du type.</li>
+  <li><b>Echo</b> (request = 8, reply = 0) : identifiant + numéro de séquence + payload, repris à l'identique dans la réponse. Payload par défaut : 32 octets sous Windows, 56 sous Linux (dont 48 de motif).</li>
+  <li><b>Messages d'erreur</b> : pas d'identifiant ; copie de l'en-tête IP + 8 premiers octets du paquet fautif.</li>
+  <li><b>Time exceeded</b> (11) : code 0 = TTL à 0 chez un routeur ; code 1 = réassemblage des fragments trop long.</li>
+  <li><b>tracert</b> : TTL = 1, 2, 3… chaque routeur répond par un time exceeded ; la destination par un echo reply. Une machine qui ne décrémente pas le TTL est invisible.</li>
+  <li><b>Destination unreachable</b> (3) : 0 réseau, 1 hôte, 2 protocole, 3 port, 4 fragmentation nécessaire mais DF = 1, 5 route source échouée, 13 communication interdite par l'administrateur.</li>
+  <li><b>Redirect</b> (5) : « passe plutôt par cette passerelle, dans ton réseau » ; la source met à jour sa table de routage.</li>
+</ol>
+</div>
+
+<div class="sig"><span class="note">Fiche de révision : chapitre 6, ICMP</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+const C={req:'#1c7ed6',rep:'#2b8a3e',err:'#c92a2a',rt:'#7048e8',ip:'#d9a400',icmp:'#c2255c',ink:'#1d2433'};
+function arrowDefs(svg){const defs=el('defs',{},svg);Object.entries(C).forEach(([k,c])=>{const m=el('marker',{id:svg.id+k,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m);});}
+function box(svg,x,y,lab,sub,o={}){const w=o.w||104,h=o.h||46;el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:9,fill:o.fill||'#fff',stroke:o.stroke||C.ink,'stroke-width':o.sw||2,'stroke-dasharray':o.dash||'',opacity:o.op||1},svg);
+  el('text',{x,y:y-(sub?3:-4),'text-anchor':'middle','font-size':12.5,'font-weight':800,fill:o.stroke||C.ink,opacity:o.op||1},svg,lab);
+  if(sub)el('text',{x,y:y+13,'text-anchor':'middle','font-size':9.5,'font-family':'JetBrains Mono','font-weight':600,fill:'#5b6475',opacity:o.op||1},svg,sub);}
+function arrow(svg,x1,y1,x2,y2,c,lab,o={}){el('line',{x1,y1,x2,y2,stroke:C[c],'stroke-width':o.w||3,'stroke-dasharray':o.dash||'','marker-end':`url(#${svg.id}${c})`},svg);
+  if(lab){const mx=(x1+x2)/2,my=(y1+y2)/2+(o.dy||-8);el('text',{x:mx,y:my,'text-anchor':'middle','font-size':o.fs||10.5,'font-weight':700,fill:C[c]},svg,lab);}}
+
+// ===== 2 : structure =====
+const COMMON=[
+ {r:0,s:0,w:8,n:'Type',sz:'8 bits',d:'Le type du message ICMP. Les plus connus : 0 echo reply, 3 destination unreachable, 5 redirect, 8 echo request, 11 time exceeded.'},
+ {r:0,s:8,w:8,n:'Code',sz:'8 bits',d:'Précise le type : souvent <b>0</b> ; une autre valeur indique une <b>variante</b> du message (par exemple, pour destination unreachable, la raison exacte).'},
+ {r:0,s:16,w:16,n:'Checksum',sz:'16 bits',d:'Valeur de contrôle calculée sur <b>tout le message ICMP</b> (en-tête et données), pour détecter les erreurs.'}];
+const VAR={
+ 8:{v:['8','0','…'],rest:[{s:0,w:16,n:'Identifiant',sz:'16 bits',v:'1',d:'Choisi par la source (par exemple un numéro de processus) pour reconnaître <b>ses</b> réponses. Repris à l\'identique dans l\'echo reply.'},{s:16,w:16,n:'Numéro de séquence',sz:'16 bits',v:'1, 2, 3…',d:'Augmente à chaque echo request. Avec l\'identifiant, il permet d\'associer chaque echo reply à son echo request (et de repérer celles qui sont perdues).'}],data:['Payload','Une suite d\'octets choisie par le système (32 octets sous Windows). Renvoyée telle quelle dans l\'echo reply.']},
+ 0:{v:['0','0','…'],rest:[{s:0,w:16,n:'Identifiant',sz:'16 bits',v:'1',d:'Le même que dans l\'echo request auquel on répond.'},{s:16,w:16,n:'Numéro de séquence',sz:'16 bits',v:'= request',d:'Le même que dans l\'echo request auquel on répond.'}],data:['Payload','La copie exacte du payload de l\'echo request.']},
+ 3:{v:['3','0 à 15','…'],rest:[{s:0,w:16,n:'Inutilisé (0)',sz:'16 bits',v:'0',d:'Mis à 0.'},{s:16,w:16,n:'MTU du saut suivant',sz:'16 bits',v:'code 4',d:'Utilisé seulement avec le code 4 (fragmentation nécessaire mais DF = 1) : donne le MTU du lien trop petit. Sinon, 0.'}],data:['En-tête IP + 8 octets du paquet d\'origine','Copie de l\'en-tête IP et des 64 premiers bits des données du paquet qui n\'a pas pu être livré.']},
+ 5:{v:['5','0 à 3','…'],rest:[{s:0,w:32,n:'Adresse IP de la nouvelle passerelle',sz:'32 bits',v:'192.168.1.2',d:'Le routeur à utiliser désormais pour cette destination. Il est dans le même réseau que la source.'}],data:['En-tête IP + 8 octets du paquet d\'origine','Copie du début du paquet qui a provoqué la redirection, pour que la source sache de quelle destination il s\'agit.']},
+ 11:{v:['11','0 ou 1','…'],rest:[{s:0,w:32,n:'Inutilisé (0)',sz:'32 bits',v:'0',d:'Mis à 0 : pas d\'identifiant ni de numéro de séquence dans un message d\'erreur.'}],data:['En-tête IP + 8 octets du paquet d\'origine','Copie de l\'en-tête IP et des 64 premiers bits du paquet expiré.']}};
+let ty=8;
+function renderIc(){const V=VAR[ty];let html='';for(let b=0;b<32;b++)html+=`<div class="bitn">${b%8===0||b===31?b:''}</div>`;
+  const all=[...COMMON.map((f,i)=>({...f,v:V.v[i]})),...V.rest.map(f=>({...f,r:1})),{r:2,s:0,w:32,n:V.data[0],sz:'taille variable',d:V.data[1],v:''}];
+  all.forEach((f,i)=>{const bg=f.r===0?'#ffdeeb':f.r===1?'#e5dbff':'#e9ecef';html+=`<div class="fl" data-i="${i}" style="grid-row:${f.r+2};grid-column:${f.s+1} / span ${f.w};background:${bg}">${f.n}<small>${f.sz}</small>${f.v?`<span class="val">${f.v}</span>`:''}</div>`;});
+  $('icGrid').innerHTML=html;$('icGrid').querySelectorAll('.fl').forEach(d=>d.onclick=()=>{$('icGrid').querySelectorAll('.fl').forEach(x=>x.classList.remove('on'));d.classList.add('on');const f=all[+d.dataset.i];$('icLog').innerHTML=`<b>${f.n}</b> (${f.sz})<br>${f.d}`;});
+  document.querySelectorAll('[data-ty]').forEach(b=>b.classList.toggle('sel',+b.dataset.ty===ty));}
+document.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{ty=+b.dataset.ty;renderIc();$('icLog').innerHTML='Clique sur un champ pour voir son rôle.';});renderIc();
+
+// ===== 3 : ping =====
+const WINPL='abcdefghijklmnopqrstuvwabcdefghi';
+let os='win',dst='ok',busy=false;
+function payload(){if(os==='win')return{bytes:[...WINPL].map(c=>({t:c})),info:'Windows : 32 octets, les lettres de a à w puis de a à i.'};
+  const ts=Array(8).fill(0).map((_,i)=>({t:'··',ts:1}));const pat=[...Array(48)].map((_,i)=>({t:(0x10+i).toString(16).padStart(2,'0')}));
+  return{bytes:[...ts,...pat],info:'Linux : 56 octets par défaut, 8 octets d\'horodatage (en gris) puis 48 octets de motif 0x10, 0x11, 0x12…'};}
+function renderPl(){const p=payload();$('plInfo').textContent=p.info;$('plBytes').innerHTML=p.bytes.map(b=>`<span class="${b.ts?'ts':''}">${b.t}</span>`).join('');
+  document.querySelectorAll('[data-os]').forEach(b=>b.classList.toggle('sel',b.dataset.os===os));document.querySelectorAll('[data-dst]').forEach(b=>b.classList.toggle('sel',b.dataset.dst===dst));}
+function drawPing(state){const s=$('pingSvg');s.innerHTML='';arrowDefs(s);
+  box(s,55,75,'PC A','192.168.1.10',{w:96});box(s,220,75,'Routeur','',{w:80,stroke:C.rt});box(s,385,75,'Serveur','172.16.0.20',{w:96,op:dst==='nohost'?.35:1,dash:dst==='off'?'5 4':''});
+  if(dst==='nohost')el('text',{x:385,y:118,'text-anchor':'middle','font-size':10.5,'font-weight':700,fill:C.err},s,'n\'existe pas');
+  if(dst==='off')el('text',{x:385,y:118,'text-anchor':'middle','font-size':10.5,'font-weight':700,fill:C.err},s,'éteint');
+  if(!state)return;
+  arrow(s,104,58,180,58,'req','echo request');
+  if(dst==='nohost'){arrow(s,180,95,104,95,'err','dest. unreachable (1)',{dy:16});return;}
+  arrow(s,260,58,336,58,'req','');
+  if(dst==='ok'){arrow(s,336,95,260,95,'rep','echo reply',{dy:16});arrow(s,180,95,104,95,'rep','');}}
+function pingRun(){if(busy)return;busy=true;const con=$('pingCon'),tab=$('pingTab');const win=os==='win',id=win?1:4242,len=win?32:56;
+  con.innerHTML=win?`<span class="d">C:\\&gt; ping 172.16.0.20</span>\n\nEnvoi d'une requête 'Ping' 172.16.0.20 avec ${len} octets de données :\n`:`<span class="d">$ ping -c 4 172.16.0.20</span>\nPING 172.16.0.20 (172.16.0.20) ${len}(${len+28}) bytes of data.\n`;
+  tab.innerHTML='<tr><th>seq</th><th>identifiant</th><th>envoyé</th><th>reçu</th></tr>';let k=0;drawPing(true);
+  const tick=()=>{k++;const rtt=12+Math.round(Math.random()*6);let line,got;
+    if(dst==='ok'){line=win?`<span class="g">Réponse de 172.16.0.20 : octets=${len} temps=${rtt} ms TTL=63</span>`:`<span class="g">${len+8} bytes from 172.16.0.20: icmp_seq=${k} ttl=63 time=${rtt}.${Math.floor(Math.random()*9)} ms</span>`;got=`echo reply · id ${id} · seq ${k} · payload identique`;}
+    else if(dst==='off'){line=win?'<span class="y">Délai d\'attente de la demande dépassé.</span>':'<span class="d">(pas de réponse pour icmp_seq='+k+')</span>';got='<span style="color:#c92a2a">rien</span>';}
+    else{line=win?'<span class="r">Réponse de 192.168.1.1 : Impossible de joindre l\'hôte de destination.</span>':`<span class="r">From 192.168.1.1 icmp_seq=${k} Destination Host Unreachable</span>`;got='<span style="color:#c92a2a">destination unreachable, code 1 (par le routeur)</span>';}
+    con.innerHTML+=line+'\n';tab.innerHTML+=`<tr><td class="m">${k}</td><td class="m">${id}</td><td>echo request (type 8)</td><td>${got}</td></tr>`;
+    if(k<4)setTimeout(tick,700);else{busy=false;
+      con.innerHTML+=win?`\nStatistiques Ping pour 172.16.0.20:\n    Paquets : envoyés = 4, reçus = ${dst==='ok'?4:(dst==='nohost'?4:0)}, perdus = ${dst==='off'?4:0}`:`\n--- 172.16.0.20 ping statistics ---\n4 packets transmitted, ${dst==='ok'?4:0} received${dst==='nohost'?', +4 errors':''}, ${dst==='ok'?0:100}% packet loss`;}};
+  setTimeout(tick,500);}
+document.querySelectorAll('[data-os]').forEach(b=>b.onclick=()=>{os=b.dataset.os;renderPl();});
+document.querySelectorAll('[data-dst]').forEach(b=>b.onclick=()=>{dst=b.dataset.dst;renderPl();drawPing(false);});
+$('pingGo').onclick=pingRun;renderPl();drawPing(false);
+$('pingCon').innerHTML='<span class="d">Choisis un système et une destination, puis lance le ping.</span>';
+// note sur le cas "nohost" : Windows compte la réponse d'erreur comme « reçue », d'où reçus = 4 dans ses statistiques.
+
+// ===== 5 : tracert =====
+const TN=[{x:50,l:'PC A',ip:'192.168.1.10'},{x:200,l:'R1',ip:'192.168.1.1',rt:1},{x:350,l:'R2',ip:'10.0.0.2',rt:1},{x:500,l:'R3',ip:'10.0.1.2',rt:1},{x:680,l:'Serveur',ip:'172.16.0.20'}];
+let tm='normal',probe=0;
+function hopsList(){return tm==='nodec'?[1,3,4]:[1,2,3,4];}
+function renderTr(){const s=$('trSvg');s.innerHTML='';arrowDefs(s);const y=100;
+  for(let i=0;i<4;i++)el('line',{x1:TN[i].x,x2:TN[i+1].x,y1:y,y2:y,stroke:'#dee2e6','stroke-width':4},s);
+  TN.forEach((n,i)=>{const r2=i===2;box(s,n.x,y,n.l,n.ip,{w:i===4?110:92,stroke:n.rt?C.rt:C.ink,dash:r2&&tm!=='normal'?'5 4':''});
+    if(r2&&tm==='silent')el('text',{x:n.x,y:y+42,'text-anchor':'middle','font-size':10,'font-weight':700,fill:C.err},s,'pas d\'ICMP');
+    if(r2&&tm==='nodec')el('text',{x:n.x,y:y+42,'text-anchor':'middle','font-size':10,'font-weight':700,fill:C.err},s,'TTL non décrémenté');});
+  const H=hopsList();const con=$('trCon');
+  let out=`<span class="d">C:\\&gt; tracert 172.16.0.20</span>\n\nDétermination de l'itinéraire vers 172.16.0.20\n`;
+  for(let k=1;k<=Math.min(probe,H.length);k++){const node=H[k-1];
+    if(node===2&&tm==='silent')out+=`<span class="y">  ${k}     *        *        *     Délai d'attente de la demande dépassé.</span>\n`;
+    else out+=`<span class="${node===4?'g':''}">  ${k}    ${1+k*3} ms   ${2+k*3} ms   ${1+k*3} ms  ${TN[node].ip}</span>\n`;}
+  if(probe>=H.length)out+='\nItinéraire déterminé.';
+  con.innerHTML=out;
+  if(probe===0){$('trLog').innerHTML='Clique sur « Sonde suivante » : tracert va envoyer un echo request avec TTL = 1.';$('trStep').disabled=false;return;}
+  const k=probe,stop=H[k-1];// node index where it stops
+  // forward path with TTL labels
+  let ttl=k,x=TN[0].x;for(let i=1;i<=stop;i++){const label=`TTL ${ttl}`;arrow(s,TN[i-1].x+48,y-34,TN[i].x-48,y-34,'req',label,{fs:10});
+    if(!(tm==='nodec'&&i===2))ttl--;}
+  const n=TN[stop];
+  if(stop===4){arrow(s,n.x-58,y+60,TN[0].x+48,y+60,'rep','echo reply (type 0)',{dy:16});
+    $('trLog').innerHTML=`Sonde ${k} (TTL = ${k}) : le paquet arrive au <b>serveur</b> avec un TTL encore positif. Le serveur répond par un <b>echo reply</b> : tracert sait qu'il a atteint la destination et s'arrête.`;}
+  else if(stop===2&&tm==='silent'){el('text',{x:n.x,y:y-48,'text-anchor':'middle','font-size':22,'font-weight':900,fill:C.err},s,'✕');
+    $('trLog').innerHTML=`Sonde ${k} (TTL = ${k}) : le TTL tombe à 0 chez <b>R2</b>, qui supprime le paquet mais est configuré pour <b>ne pas renvoyer</b> de time exceeded. tracert attend, puis affiche « * » : R2 compte quand même comme un saut, mais son adresse reste cachée.`;}
+  else{arrow(s,n.x-46,y+60,TN[0].x+48,y+60,'err','time exceeded (type 11, code 0)',{dy:16});
+    $('trLog').innerHTML=`Sonde ${k} (TTL = ${k}) : le TTL tombe à <b>0</b> chez <b>${n.l}</b> (${n.ip}). Il supprime le paquet et renvoie un <b>time exceeded</b> à A : ${n.l} vient de révéler sa position, au saut n°${k}.`+(tm==='nodec'&&stop===3?' R2 n\'a pas décrémenté le TTL : il est traversé sans être compté, il est <b>invisible</b>.':'');}
+  $('trStep').disabled=probe>=H.length;
+  document.querySelectorAll('[data-tm]').forEach(b=>b.classList.toggle('sel',b.dataset.tm===tm));}
+$('trStep').onclick=()=>{probe++;renderTr();};$('trReset').onclick=()=>{probe=0;renderTr();};
+document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{tm=b.dataset.tm;probe=0;renderTr();document.querySelectorAll('[data-tm]').forEach(x=>x.classList.toggle('sel',x===b));});
+renderTr();document.querySelector('[data-tm="normal"]').classList.add('sel');
+
+// ===== 6 : destination unreachable =====
+const DU=[
+ [0,'Net unreachable','réseau inaccessible','un routeur','Le routeur n\'a <b>aucune route</b> vers le réseau de destination (172.16.0.0 inconnu de sa table de routage).','R'],
+ [1,'Host unreachable','hôte inaccessible','le dernier routeur','Le réseau est atteint, mais la <b>machine</b> ne répond pas (le dernier routeur ne trouve pas sa MAC avec ARP : machine éteinte ou inexistante).','R2'],
+ [2,'Protocol unreachable','protocole inaccessible','la machine de destination','La machine est atteinte, mais le <b>protocole</b> indiqué dans le champ protocole de l\'en-tête IP n\'est pas pris en charge.','D'],
+ [3,'Port unreachable','port inaccessible','la machine de destination','La machine est atteinte, mais <b>aucune application</b> n\'écoute sur le port UDP visé. (Pour TCP, la machine répond plutôt par un segment RST.)','D'],
+ [4,'Fragmentation needed and DF set','fragmentation nécessaire mais DF = 1','un routeur','Le paquet est plus gros que le MTU du lien suivant et le flag <b>DF</b> interdit de le fragmenter. Le message donne le MTU du lien (lien avec le chapitre 4).','R'],
+ [5,'Source route failed','route source échouée','un routeur','La source avait imposé la route (option « source routing » de l\'en-tête IP), et cette route ne peut pas être suivie.','R'],
+ [13,'Communication administratively prohibited','communication interdite par l\'administrateur','un routeur ou pare-feu','Un <b>filtre</b> (pare-feu, liste de contrôle d\'accès) bloque volontairement ce trafic, et l\'indique à la source.','R']];
+let du=-1;
+function renderDu(){$('duTab').innerHTML='<tr><th>Code</th><th>Nom</th><th>Envoyé par</th></tr>'+DU.map((d,i)=>`<tr class="click ${i===du?'on':''}" data-i="${i}"><td class="m"><b>${d[0]}</b></td><td><b>${d[1]}</b><br><span class="note">${d[2]}</span></td><td>${d[3]}</td></tr>`).join('');
+  $('duTab').querySelectorAll('tr.click').forEach(r=>r.onclick=()=>{du=+r.dataset.i;renderDu();});
+  const s=$('duSvg');s.innerHTML='';arrowDefs(s);const y=80;
+  box(s,55,y,'Source','',{w:84});box(s,180,y,'R1','',{w:64,stroke:C.rt});box(s,290,y,'R2','',{w:64,stroke:C.rt});box(s,395,y,'Dest.','',{w:76});
+  el('line',{x1:97,x2:148,y1:y,y2:y,stroke:'#dee2e6','stroke-width':3},s);el('line',{x1:212,x2:258,y1:y,y2:y,stroke:'#dee2e6','stroke-width':3},s);el('line',{x1:322,x2:357,y1:y,y2:y,stroke:'#dee2e6','stroke-width':3},s);
+  if(du<0)return;const d=DU[du];const who=d[5]==='R'?180:d[5]==='R2'?290:395;
+  arrow(s,97,y-30,who-(who===395?40:34),y-30,'req','paquet');
+  el('text',{x:who,y:y-46,'text-anchor':'middle','font-size':20,'font-weight':900,fill:C.err},s,'✕');
+  arrow(s,who-(who===395?40:34),y+36,97,y+36,'err',`destination unreachable (3), code ${d[0]}`,{dy:18,fs:10});
+  $('duLog').innerHTML=`<b>Code ${d[0]} : ${d[1]}</b><br>${d[4]}<br><span class="note">Envoyé par ${d[3]}.</span>`;}
+renderDu();
+
+// ===== 7 : redirect =====
+const RS=[
+ {txt:'A (192.168.1.10) veut joindre le réseau <b>10.5.0.0</b>. Sa table de routage ne connaît que sa <b>passerelle par défaut</b>, R1. Pourtant, le bon chemin passe par <b>R2</b>, qui est dans le <b>même réseau</b> que A.',ar:[],tab:[['0.0.0.0/0','192.168.1.1 (R1)','par défaut']]},
+ {txt:'A envoie le paquet à <b>R1</b>.',ar:[['A','R1','req','paquet → 10.5.0.9']],tab:[['0.0.0.0/0','192.168.1.1 (R1)','par défaut']]},
+ {txt:'R1 consulte sa table : pour 10.5.0.0, il faut passer par <b>R2</b>, qui se trouve dans le réseau d\'où vient le paquet. R1 le transmet quand même à R2…',ar:[['R1','R2','req','paquet transmis']],tab:[['0.0.0.0/0','192.168.1.1 (R1)','par défaut']]},
+ {txt:'… et envoie à A un <b>ICMP redirect</b> (type 5) : « pour 10.5.0.9, passe directement par <b>192.168.1.2</b> (R2) ». Le paquet, lui, arrive bien à destination.',ar:[['R1','A','err','ICMP redirect : passe par 192.168.1.2'],['R2','NET','req','']],tab:[['0.0.0.0/0','192.168.1.1 (R1)','par défaut']]},
+ {txt:'A <b>ajoute une entrée</b> dans sa table de routage. Les paquets suivants vers cette destination vont <b>directement à R2</b> : un saut de moins, et R1 est soulagé.',ar:[['A','R2','rep','paquets suivants'],['R2','NET','rep','']],tab:[['10.5.0.9/32','192.168.1.2 (R2)','<b>ajoutée par redirect</b>'],['0.0.0.0/0','192.168.1.1 (R1)','par défaut']]}];
+const RP={A:[80,90],R1:[300,90],R2:[300,220],NET:[400,220]};
+let rd=0;
+function renderRd(){const s=$('rdSvg');s.innerHTML='';arrowDefs(s);const st=RS[rd];
+  el('rect',{x:10,y:30,width:345,height:240,rx:14,fill:'#f4f5f8'},s);el('text',{x:20,y:262,'font-size':11,'font-weight':700,fill:'#5b6475'},s,'Réseau 192.168.1.0/24');
+  el('line',{x1:80,y1:90,x2:300,y2:90,stroke:'#dee2e6','stroke-width':4},s);el('line',{x1:80,y1:90,x2:300,y2:220,stroke:'#dee2e6','stroke-width':4},s);el('line',{x1:300,y1:220,x2:400,y2:220,stroke:'#dee2e6','stroke-width':4},s);
+  box(s,80,90,'PC A','192.168.1.10',{w:100});box(s,300,90,'R1','192.168.1.1',{w:96,stroke:C.rt});box(s,300,220,'R2','192.168.1.2',{w:96,stroke:C.rt});
+  el('ellipse',{cx:410,cy:220,rx:30,ry:40,fill:'#fff',stroke:'#adb5bd','stroke-width':2},s);el('text',{x:410,y:216,'text-anchor':'middle','font-size':10,'font-weight':700,fill:'#5b6475'},s,'10.5');el('text',{x:410,y:229,'text-anchor':'middle','font-size':10,'font-weight':700,fill:'#5b6475'},s,'.0.0');
+  const CO={'A-R1':[134,62,246,62,-6],'R1-R2':[300,116,300,194,0],'R1-A':[246,62,134,62,-6],'A-R2':[128,118,250,200,-8],'R2-NET':[350,220,378,220,0]};
+  st.ar.forEach(([a,b,c,lab])=>{const k=CO[a+'-'+b];arrow(s,k[0],k[1],k[2],k[3],c,'');
+    if(lab){const lx=a+b==='R1R2'?310:(k[0]+k[2])/2,ly=a+b==='R1R2'?158:(k[1]+k[3])/2+k[4];el('text',{x:lx,y:ly,'text-anchor':a+b==='R1R2'?'start':'middle','font-size':10.5,'font-weight':700,fill:C[c]},s,lab);}});
+  $('rdLog').innerHTML=st.txt;$('rdTab').innerHTML='<tr><th>Destination</th><th>Passerelle</th><th>Origine</th></tr>'+st.tab.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('');
+  $('rdWhere').textContent=`étape ${rd+1} / ${RS.length}`;$('rdStep').disabled=rd>=RS.length-1;}
+$('rdStep').onclick=()=>{rd++;renderRd();};$('rdReset').onclick=()=>{rd=0;renderRd();};renderRd();
+</script>
+</body>
+</html>
