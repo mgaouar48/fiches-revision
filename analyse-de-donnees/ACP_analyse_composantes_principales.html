@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACP : analyse en composantes principales, pas à pas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#e3e6ec;--bg:#fbfaf7;--card:#fff;--hl:#fff3bf;--m:#1c7ed6;--l:#e8590c;--pc1:#7048e8;--pc2:#0c8599;--ok:#2b8a3e;--bad:#c92a2a;--rem:#f08c00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.05rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 22px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:14px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:820px){.three{grid-template-columns:minmax(0,1fr)}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+input[type=range]{flex:1;min-width:130px}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.96rem;margin:8px 0;min-height:44px}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1rem;background:#f4f5f8;border-radius:10px;padding:10px 14px;margin:8px 0;text-align:center;overflow-x:auto}
+.app{border:2px solid var(--ok);border-radius:12px;padding:12px 14px;margin:10px 0;background:#f3faf4}
+.app .k{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--ok);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.rem{border:2px dashed var(--rem);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fffaf2}
+.rem .k{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--rem);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.calc{font-family:"JetBrains Mono",monospace;font-size:.92rem;padding:8px 12px;border-radius:10px;margin:6px 0;border-left:5px solid #adb5bd;background:#fff;overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:.93rem}
+table.t th,table.t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font-size:.8rem;color:var(--muted)}
+table.t td{font-family:"JetBrains Mono",monospace}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
+.legend b.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:5px}
+.checklist ol{margin:0;padding-left:22px}.checklist li{margin:7px 0}
+.note{color:var(--muted);font-size:.9rem}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>ACP : analyse en composantes principales</h1>
+<p class="sub">Fiche de révision. L'idée de l'ACP, puis chaque étape avec son application numérique sur un même exemple, pour savoir faire un exercice complet : centrer, trouver PC1 et PC2, vecteurs propres, valeurs propres, graphique de l'ACP, part de variation expliquée, astuces pratiques.</p>
+
+<!-- 0 -->
+<h2><span class="n">0</span>Pourquoi l'ACP ?</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">On a un tableau de données qu'on veut représenter. Avec <b>1 variable</b>, on place les points sur une droite ; avec <b>2</b>, sur un plan ; avec <b>3</b>, dans l'espace. Mais avec <b>4 variables ou plus</b>, impossible de dessiner.</p>
+      <p>L'ACP permet de :</p>
+      <ul style="margin:0;padding-left:20px"><li>résumer 4 variables ou plus en un <b>graphique 2D</b> (le graphique de l'ACP, « PCA plot ») ;</li><li>savoir quelle variable est la <b>plus utile</b> pour séparer les données en groupes (clusters) ;</li><li>savoir <b>à quel point le graphique 2D est fidèle</b> aux données (la part de variation qu'il garde).</li></ul>
+    </div>
+    <div class="app"><span class="k">Application : l'exemple de toute la fiche</span><br>6 élèves, 2 variables : la note de <b style="color:var(--m)">maths</b> et la note de <b style="color:var(--l)">lecture</b> (sur 20). On prend 2 variables pour pouvoir tout dessiner : avec 3 variables ou plus, le procédé est exactement le même.
+      <table class="t" id="rawTab" style="margin-top:6px"></table></div>
+  </div>
+</div>
+
+<!-- 1 -->
+<h2><span class="n">1</span>Étape 1 : centrer les données <span class="tag">interactif</span></h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">On place les données, puis on calcule la <b>moyenne de chaque variable</b>. Avec les moyennes, on obtient le <b>centre des données</b>.</p>
+      <p>Ensuite, on <b>déplace</b> les données pour que le centre soit sur l'<b>origine</b> (0 ; 0) : on retire la moyenne à chaque valeur. Les positions relatives des points ne changent pas.</p>
+      <div class="formula">x<sub>centré</sub> = x − moyenne</div>
+      <div class="app"><span class="k">Application</span>
+        <div class="calc">moyenne maths = (20 + 16 + 8 + 4 + 11 + 13) / 6 = <b>12</b></div>
+        <div class="calc">moyenne lecture = (12 + 11 + 9 + 8 + 14 + 6) / 6 = <b>10</b></div>
+        <div class="calc">centre des données = <b>(12 ; 10)</b></div>
+        <table class="t" id="cenTab"></table></div>
+    </div>
+    <div>
+      <div class="controls"><button id="cBefore">Données brutes</button><button id="cAfter">Données centrées</button></div>
+      <svg id="cenSvg" viewBox="0 0 440 340"></svg>
+      <div class="legend"><span><b class="dot" style="background:#1d2433"></b>élèves</span><span>✚ centre des données</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Étape 2 : trouver la meilleure droite, PC1 <span class="tag">fais tourner la droite</span></h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">On prend une droite <b>au hasard qui passe par l'origine</b> et on la <b>fait tourner</b> jusqu'à ce qu'elle colle au mieux aux données. Pour mesurer « coller au mieux », deux façons qui reviennent au même :</p>
+      <ul style="margin:0;padding-left:20px"><li><b>minimiser</b> les distances des points à la droite (traits orange) ;</li><li>ou <b>maximiser</b> les distances entre les <b>points projetés</b> et l'origine (traits violets).</li></ul>
+      <p>Pourquoi c'est pareil ? Pour chaque point, <b>Pythagore</b> : (distance à l'origine)² = (projection)² + (distance à la droite)². La distance à l'origine ne bouge pas quand la droite tourne : si l'une diminue, l'autre augmente.</p>
+      <p>En ACP, on <b>maximise la somme des distances au carré</b> entre les points projetés et l'origine (plus facile à calculer). On met au carré pour que les distances négatives (d'un côté de l'origine) n'annulent pas les positives.</p>
+      <div class="formula">SS(distances) = d₁² + d₂² + … + d₆²  →  maximum</div>
+      <p class="note">SS = « sum of squares », somme des carrés.</p>
+    </div>
+    <div>
+      <div class="controls"><span class="lbl">Angle de la droite :</span><input type="range" id="ang" min="-90" max="90" step="0.5" value="45"><b class="mono" id="angV" style="width:60px"></b><button id="best">Meilleure droite</button></div>
+      <svg id="rotSvg" viewBox="0 0 440 300"></svg>
+      <svg id="ssSvg" viewBox="0 0 440 150"></svg>
+      <div class="log" id="rotLog"></div>
+    </div>
+  </div>
+  <div class="app"><span class="k">Application</span><br>Le maximum est atteint pour un angle de <b>14,04°</b>, soit une <b>pente de 0,25</b> : SS(distances) = <b>170</b>. Cette droite est la <b>composante principale 1 (PC1)</b>. Pente 0,25 : pour <b>4 unités</b> parcourues le long des maths, on monte de <b>1 unité</b> le long de la lecture.
+    <table class="t" style="margin-top:6px"><tr><th>angle de la droite</th><th>0°</th><th>14,04° (PC1)</th><th>45°</th><th>90°</th></tr><tr><td style="font-family:inherit">SS des projections</td><td>162</td><td><b>170</b></td><td>134</td><td>42</td></tr><tr><td style="font-family:inherit">SS des distances à la droite</td><td>42</td><td><b>34</b></td><td>70</td><td>162</td></tr></table>
+    <span class="note">Les deux lignes font toujours 204 au total (la somme des distances² à l'origine) : maximiser l'une revient à minimiser l'autre.</span></div>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Étape 3 : vecteur propre, scores de chargement, valeur propre</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">La pente donne la direction de PC1 : le vecteur <b>(4 ; 1)</b> (4 en maths, 1 en lecture). On calcule sa longueur avec <b>Pythagore</b>, puis on divise par cette longueur pour obtenir un <b>vecteur unitaire</b> (longueur 1).</p>
+      <div class="formula">longueur² = 4² + 1² = 17  →  longueur = √17 ≈ 4,12</div>
+      <div class="formula">u₁ = (4/4,12 ; 1/4,12) = (0,97 ; 0,24)</div>
+      <p>Ce vecteur unitaire est le <b>vecteur propre de PC1</b>. Ses composantes, les <b>proportions de chaque variable</b>, s'appellent les <b>scores de chargement</b> (loading scores).</p>
+      <p>La somme des distances au carré de la meilleure droite s'appelle la <b>valeur propre de PC1</b>, et sa racine la <b>valeur singulière de PC1</b>.</p>
+    </div>
+    <div class="app" style="margin-top:0"><span class="k">Application</span>
+      <div class="calc">Scores de chargement de PC1 : maths <b>0,97</b>, lecture <b>0,24</b></div>
+      <p style="margin:6px 0">→ PC1 est fait à 97 % de maths : <b>les maths sont la variable la plus importante</b> pour étaler les élèves le long de PC1.</p>
+      <div class="calc">Valeur propre de PC1 = SS(distances) = <b>170</b></div>
+      <div class="calc">Valeur singulière de PC1 = √170 ≈ <b>13,04</b></div></div>
+  </div>
+  <h3>La même chose par le calcul matriciel (méthode d'examen)</h3>
+  <div class="two">
+    <div>
+      <p style="margin-top:0">Dans un exercice, on ne fait pas tourner de droite : on calcule les <b>valeurs propres</b> et les <b>vecteurs propres</b> de la matrice X<sub>c</sub>ᵀX<sub>c</sub> (ou de la matrice de covariance V = (1/n) X<sub>c</sub>ᵀX<sub>c</sub>).</p>
+      <div class="rem"><span class="k">Rappel</span><br><b>Valeur propre</b> : on résout det(A − λI) = 0, avec det(a b ; c d) = ad − bc.<br><b>Vecteur propre</b> : on cherche u tel que A u = λ u.<br>Exemple : A = (1 0 ; 0 2). det(A − λI) = (1 − λ)(2 − λ) = 0 → λ₁ = 1, λ₂ = 2. Pour λ₁ = 1 : (1 0 ; 0 2)(a ; b) = 1·(a ; b) → a = a et 2b = b → b = 0 → u₁ = (a ; 0), donc (1 ; 0).</div>
+    </div>
+    <div class="app" style="margin-top:0"><span class="k">Application</span>
+      <div class="calc">X<sub>c</sub>ᵀX<sub>c</sub> = (Σx² Σxy ; Σxy Σy²) = (<b>162</b> 32 ; 32 <b>42</b>)</div>
+      <div class="calc">det = (162 − λ)(42 − λ) − 32 × 32 = λ² − 204λ + 5780 = 0</div>
+      <div class="calc">Δ = 204² − 4 × 5780 = 18 496 = 136² → λ = (204 ± 136) / 2</div>
+      <div class="calc">λ₁ = <b>170</b> (PC1), λ₂ = <b>34</b> (PC2)</div>
+      <div class="calc">Pour λ₁ = 170 : (162 − 170)a + 32b = 0 → −8a + 32b = 0 → a = 4b → <b>(4 ; 1)</b></div>
+      <span class="note">On retrouve exactement la pente 0,25 et la valeur 170 de l'étape 2.</span></div>
+  </div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>Étape 4 : PC2</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">PC2 est la droite qui passe par l'origine et qui est <b>perpendiculaire à PC1</b>. Pas besoin d'optimiser : elle est imposée par PC1.</p>
+      <p>Si PC1 = (4 ; 1), la perpendiculaire est <b>(−1 ; 4)</b> : −1 part de maths et 4 parts de lecture. On divise aussi par sa longueur (√17 ≈ 4,12) pour avoir le vecteur unitaire.</p>
+      <p>Ainsi on connaît <b>les proportions de chaque variable dans chaque composante</b>.</p>
+    </div>
+    <div class="app" style="margin-top:0"><span class="k">Application</span>
+      <div class="calc">u₂ = (−1/4,12 ; 4/4,12) = <b>(−0,24 ; 0,97)</b></div>
+      <div class="calc">Vérification de la perpendicularité : u₁ · u₂ = 0,97 × (−0,24) + 0,24 × 0,97 = <b>0</b></div>
+      <div class="calc">Valeur propre de PC2 = SS des projections sur PC2 = <b>34</b></div>
+      <table class="t" style="margin-top:6px"><tr><th>scores de chargement</th><th>PC1</th><th>PC2</th></tr><tr><td style="font-family:inherit">maths</td><td><b>0,97</b></td><td>−0,24</td></tr><tr><td style="font-family:inherit">lecture</td><td>0,24</td><td><b>0,97</b></td></tr></table>
+      <span class="note">PC1 ≈ surtout les maths, PC2 ≈ surtout la lecture.</span></div>
+  </div>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>Étape 5 : le graphique de l'ACP <span class="tag">interactif</span></h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">Pour dessiner le graphique de l'ACP, on <b>fait tourner</b> le tout jusqu'à ce que <b>PC1 soit horizontal</b>, et on regarde où tombent les élèves. Les nouvelles coordonnées d'un élève sont ses projections sur PC1 et PC2 (ses <b>scores</b>).</p>
+      <div class="formula">score sur PC1 = x<sub>c</sub> × 0,97 + y<sub>c</sub> × 0,24</div>
+      <div class="formula">score sur PC2 = x<sub>c</sub> × (−0,24) + y<sub>c</sub> × 0,97</div>
+      <p class="note">C'est comme ça que se fait l'ACP par décomposition en valeurs singulières (SVD).</p>
+      <div class="app"><span class="k">Application</span><table class="t" id="scTab"></table>
+        <span class="note">Calcul exact : par exemple élève 1, (8 × 4 + 2 × 1) / √17 = 34 / 4,12 = 8,25. Et la somme des carrés des scores PC1 redonne bien 68 + 17 + 17 + 68 + 0 + 0 = 170.</span></div>
+    </div>
+    <div>
+      <div class="controls"><span class="lbl">Rotation :</span><input type="range" id="rot" min="0" max="100" step="1" value="0"><button id="rot100">PC1 à l'horizontale</button></div>
+      <svg id="plotSvg" viewBox="0 0 440 320"></svg>
+      <div class="log" id="plotLog"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>Étape 6 : quelle part de variation chaque PC explique ?</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">Les valeurs propres sont des <b>mesures de variation</b>. En les divisant par (n − 1), ou par n selon la convention du cours, on obtient la <b>variance</b> le long de chaque PC. La part de chaque PC dans la variation totale est la même dans les deux cas :</p>
+      <div class="formula">part de PCk = λk / (λ₁ + λ₂ + …)</div>
+      <p>Le <b>diagramme des éboulis</b> (scree plot) montre la part de variation de chaque PC.</p>
+      <div class="rem"><span class="k">Remarque</span><br>• L'<b>inertie</b> du nuage est égale à la <b>somme des variances</b> des variables, et aussi à la somme des valeurs propres de V.<br>• Une <b>inertie nulle</b> signifie que tous les individus sont (presque) identiques.<br>• Si les p variables sont <b>centrées-réduites</b>, l'inertie vaut <b>p</b> (chaque variance vaut 1).</div>
+    </div>
+    <div>
+      <svg id="screeSvg" viewBox="0 0 440 240"></svg>
+      <div class="app"><span class="k">Application</span>
+        <div class="calc">total = 170 + 34 = 204</div>
+        <div class="calc">PC1 : 170 / 204 = <b>83,3 %</b> ; PC2 : 34 / 204 = <b>16,7 %</b></div>
+        <div class="calc">variances (÷ n = 6) : λ₁ = 28,33 ; λ₂ = 5,67 ; inertie = 34</div>
+        <div class="calc">vérification : Var(maths) + Var(lecture) = 162/6 + 42/6 = 27 + 7 = <b>34</b> ✓</div>
+        <span class="note">Le graphique sur PC1 seul garde déjà 83,3 % de la variation ; le plan PC1–PC2 en garde 100 % (2 variables).</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>Avec 3 variables ou plus</h2>
+<div class="card">
+  <p style="margin-top:0">C'est le <b>même procédé</b> : on centre, on trouve PC1 (la meilleure droite), puis PC2 perpendiculaire à PC1 et qui colle au mieux à ce qui reste, puis PC3 perpendiculaire aux deux premières, etc. On trouve de plus en plus de composantes en ajoutant des droites perpendiculaires.</p>
+  <div class="two">
+    <div class="box">En théorie, le <b>nombre de composantes principales</b> est le plus petit entre le <b>nombre de variables</b> et le <b>nombre d'échantillons</b>.</div>
+    <div class="box">Pour le graphique 2D, on garde <b>PC1 et PC2</b>, et le diagramme des éboulis dit si ces deux PC suffisent (par exemple : 80 % ou plus de la variation).</div>
+  </div>
+</div>
+
+<!-- 8 -->
+<h2><span class="n">8</span>Astuces pratiques</h2>
+<div class="card">
+  <h3 style="margin-top:0">1. Mettre toutes les variables à la même échelle</h3>
+  <div class="two">
+    <div><p style="margin-top:0">Si les variables ne sont pas à la même échelle, l'ACP est biaisée vers celle qui a la plus grande variance. On les met à l'échelle en <b>divisant chacune par son écart type</b> (on centre-réduit), et on travaille alors sur la <b>matrice de corrélation R</b>.</p></div>
+    <div class="app" style="margin-top:0"><span class="k">Application</span><br>Ici les deux notes sont sur 20 (même unité), mais Var(maths) = 27 et Var(lecture) = 7 : les maths dominent PC1. Après réduction :
+      <div class="calc">r = cov / (σ<sub>maths</sub> σ<sub>lecture</sub>) = 5,33 / (√27 × √7) = <b>0,39</b></div>
+      <div class="calc">R = (1 0,39 ; 0,39 1) → λ = 1 ± 0,39 = <b>1,39</b> et <b>0,61</b></div>
+      <div class="calc">PC1 = (0,71 ; 0,71) : <b>69,4 %</b> ; PC2 : <b>30,6 %</b> ; inertie = 2 = p ✓</div>
+      <span class="note">Après réduction, les deux matières pèsent pareil dans PC1 : le résultat change.</span></div>
+  </div>
+  <h3>2. Être sûr que les données sont centrées</h3>
+  <div class="two">
+    <div><p style="margin-top:0">Si on ne centre pas, le programme cherche quand même la meilleure droite <b>passant par l'origine</b>, et les composantes principales ne sont pas celles qu'on attend.</p></div>
+    <div class="app" style="margin-top:0"><span class="k">Application</span><br>Sans centrer, la meilleure droite par l'origine pointe à peu près vers le centre des données (12 ; 10) : <span id="ncLog"></span>, au lieu de la pente 0,25 de la vraie PC1. Elle décrit <b>où sont</b> les données, pas <b>comment elles varient</b>.</div>
+  </div>
+  <h3>3. Combien de composantes principales va-t-on trouver ?</h3>
+  <div class="two">
+    <div><p style="margin-top:0">Si les notes de maths et de lecture étaient <b>corrélées à 100 %</b>, tous les points seraient sur PC1. En les projetant sur PC2, ils tomberaient tous sur l'origine : la valeur propre de PC2 vaudrait <b>0</b>, et PC2 ne servirait à rien.</p>
+      <p><b>Conclusion</b> : techniquement, il y a une PC par variable du jeu de données. Mais s'il y a <b>moins d'échantillons que de variables</b>, le nombre d'échantillons fixe une <b>limite supérieure</b> au nombre de PC dont la valeur propre est plus grande que 0.</p></div>
+    <div class="app" style="margin-top:0"><span class="k">Application</span><br>Si chaque élève avait lecture = maths / 4 (points tous sur la droite de pente 0,25), on aurait λ₂ = 0 : PC1 expliquerait <b>100 %</b> et PC2 <b>0 %</b>.<br>Avec <b>2 élèves</b> et 5 variables : 2 points centrés sont toujours sur une seule droite → <b>une seule PC</b> avec une valeur propre &gt; 0.</div>
+  </div>
+</div>
+
+<!-- recap -->
+<h2><span class="n">✓</span>Méthode pour un exercice complet d'ACP</h2>
+<div class="card checklist">
+<ol>
+  <li><b>Moyennes</b> de chaque variable → <b>centre</b> des données (ex. : (12 ; 10)).</li>
+  <li><b>Centrer</b> : x − moyenne (et <b>réduire</b> ÷ σ si les unités ou les échelles diffèrent → matrice R).</li>
+  <li><b>Matrice</b> X<sub>c</sub>ᵀX<sub>c</sub> ou V = (1/n) X<sub>c</sub>ᵀX<sub>c</sub> (ex. : (162 32 ; 32 42)).</li>
+  <li><b>Valeurs propres</b> : det(A − λI) = 0 (ex. : λ² − 204λ + 5780 = 0 → 170 et 34).</li>
+  <li><b>Vecteurs propres</b> : (A − λI)u = 0 (ex. : a = 4b → (4 ; 1)), puis ÷ longueur (√17 = 4,12) → <b>scores de chargement</b> (0,97 ; 0,24). PC2 perpendiculaire : (−0,24 ; 0,97).</li>
+  <li><b>Part de variation</b> : λₖ / Σλ (ex. : 83,3 % et 16,7 %). Vérifier : Σλ (de V) = somme des variances = inertie.</li>
+  <li><b>Coordonnées</b> des individus (scores) : projections sur u₁ et u₂, puis <b>graphique de l'ACP</b> avec PC1 à l'horizontale.</li>
+  <li><b>Interpréter</b> : la variable au plus grand score de chargement est la plus importante pour la PC.</li>
+</ol>
+</div>
+
+<div class="sig"><span class="note">Fiche de révision : ACP, analyse en composantes principales</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>{const r=Math.round(v*10**d)/10**d;return(Object.is(r,-0)?0:r).toString().replace('.',',').replace('-','−');};
+const RAW=[[20,12],[16,11],[8,9],[4,8],[11,14],[13,6]],MX=12,MY=10,C=RAW.map(([x,y])=>[x-MX,y-MY]);
+const S17=Math.sqrt(17),U1=[4/S17,1/S17],U2=[-1/S17,4/S17];
+const COLS=['#1d2433','#495057','#7048e8','#c2255c','#0c8599','#e8590c'];
+// tables
+(function(){$('rawTab').innerHTML='<tr><th>élève</th><th style="color:#1c7ed6">maths</th><th style="color:#e8590c">lecture</th></tr>'+RAW.map((r,i)=>`<tr><td style="font-family:inherit">élève ${i+1}</td><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  $('cenTab').innerHTML='<tr><th>élève</th><th>maths − 12</th><th>lecture − 10</th></tr>'+C.map((r,i)=>`<tr><td style="font-family:inherit">élève ${i+1}</td><td>${fmt(r[0])}</td><td>${fmt(r[1])}</td></tr>`).join('');
+  $('scTab').innerHTML='<tr><th>élève</th><th>centré (x ; y)</th><th style="color:#7048e8">score PC1</th><th style="color:#0c8599">score PC2</th></tr>'+C.map((r,i)=>`<tr><td style="font-family:inherit">élève ${i+1}</td><td>(${fmt(r[0])} ; ${fmt(r[1])})</td><td>${fmt(r[0]*U1[0]+r[1]*U1[1])}</td><td>${fmt(r[0]*U2[0]+r[1]*U2[1])}</td></tr>`).join('');})();
+// repère à échelle égale
+function plane(svg,cx,cy,s,xr,yr,o={}){svg.innerHTML='';const X=v=>cx+v*s,Y=v=>cy-v*s;
+  for(let i=Math.ceil(xr[0]);i<=xr[1];i++)if(i%(o.step||2)===0)el('line',{x1:X(i),x2:X(i),y1:Y(yr[0]),y2:Y(yr[1]),stroke:'#f1f3f5'},svg);
+  for(let j=Math.ceil(yr[0]);j<=yr[1];j++)if(j%(o.step||2)===0)el('line',{y1:Y(j),y2:Y(j),x1:X(xr[0]),x2:X(xr[1]),stroke:'#f1f3f5'},svg);
+  el('line',{x1:X(xr[0]),x2:X(xr[1]),y1:Y(0),y2:Y(0),stroke:'#868e96'},svg);el('line',{x1:X(0),x2:X(0),y1:Y(yr[0]),y2:Y(yr[1]),stroke:'#868e96'},svg);
+  return{X,Y};}
+
+// ===== 1 : centrage =====
+let cen=false;
+function renderCen(){const s=$('cenSvg');
+  if(!cen){const P=plane(s,30,310,18,[0,22],[0,16],{step:4});
+    [4,8,12,16,20].forEach(v=>el('text',{x:P.X(v),y:P.Y(0)+15,'text-anchor':'middle','font-size':11,fill:'#868e96'},s,v));[4,8,12,16].forEach(v=>el('text',{x:P.X(0)-6,y:P.Y(v)+4,'text-anchor':'end','font-size':11,fill:'#868e96'},s,v));
+    el('text',{x:P.X(22),y:P.Y(0)-6,'text-anchor':'end','font-size':12,'font-weight':800,fill:'#1c7ed6'},s,'maths');el('text',{x:P.X(0)+6,y:P.Y(16)+12,'font-size':12,'font-weight':800,fill:'#e8590c'},s,'lecture');
+    el('line',{x1:P.X(MX),x2:P.X(MX),y1:P.Y(0),y2:P.Y(16),stroke:'#1c7ed6','stroke-dasharray':'4 4'},s);el('line',{x1:P.X(0),x2:P.X(22),y1:P.Y(MY),y2:P.Y(MY),stroke:'#e8590c','stroke-dasharray':'4 4'},s);
+    RAW.forEach((p,i)=>{el('circle',{cx:P.X(p[0]),cy:P.Y(p[1]),r:6,fill:COLS[i],stroke:'#fff','stroke-width':1.5},s);el('text',{x:P.X(p[0])+8,y:P.Y(p[1])-7,'font-size':11,'font-weight':700,fill:COLS[i]},s,'e'+(i+1));});
+    el('path',{d:`M${P.X(MX)-9},${P.Y(MY)}h18M${P.X(MX)},${P.Y(MY)-9}v18`,stroke:'#c92a2a','stroke-width':4},s);el('text',{x:P.X(MX)+10,y:P.Y(MY)+18,'font-size':12,'font-weight':800,fill:'#c92a2a'},s,'centre (12 ; 10)');}
+  else{const P=plane(s,220,170,18,[-11,11],[-8,8],{step:2});
+    [-8,-4,4,8].forEach(v=>el('text',{x:P.X(v),y:P.Y(0)+15,'text-anchor':'middle','font-size':11,fill:'#868e96'},s,v));[-4,4].forEach(v=>el('text',{x:P.X(0)-6,y:P.Y(v)+4,'text-anchor':'end','font-size':11,fill:'#868e96'},s,v));
+    C.forEach((p,i)=>{el('circle',{cx:P.X(p[0]),cy:P.Y(p[1]),r:6,fill:COLS[i],stroke:'#fff','stroke-width':1.5},s);el('text',{x:P.X(p[0])+8,y:P.Y(p[1])-7,'font-size':11,'font-weight':700,fill:COLS[i]},s,'e'+(i+1));});
+    el('path',{d:`M${P.X(0)-9},${P.Y(0)}h18M${P.X(0)},${P.Y(0)-9}v18`,stroke:'#c92a2a','stroke-width':4},s);el('text',{x:P.X(0)+10,y:P.Y(0)+18,'font-size':12,'font-weight':800,fill:'#c92a2a'},s,'centre = origine');
+    el('text',{x:P.X(11),y:P.Y(0)-6,'text-anchor':'end','font-size':12,'font-weight':800,fill:'#1c7ed6'},s,'maths centrées');el('text',{x:P.X(0)+6,y:P.Y(8)+12,'font-size':12,'font-weight':800,fill:'#e8590c'},s,'lecture centrée');}
+  $('cBefore').classList.toggle('sel',!cen);$('cAfter').classList.toggle('sel',cen);}
+$('cBefore').onclick=()=>{cen=false;renderCen();};$('cAfter').onclick=()=>{cen=true;renderCen();};
+
+// ===== 2 : droite tournante =====
+const SS=a=>{const u=[Math.cos(a),Math.sin(a)];return C.reduce((s,p)=>s+(p[0]*u[0]+p[1]*u[1])**2,0);};
+const BEST=Math.atan2(1,4)*180/Math.PI;
+function renderRot(){const deg=+$('ang').value,a=deg*Math.PI/180,u=[Math.cos(a),Math.sin(a)];$('angV').textContent=fmt(deg,1)+'°';
+  const s=$('rotSvg');const P=plane(s,220,150,13,[-16,16],[-11,11],{step:2});
+  el('line',{x1:P.X(-16*u[0]),y1:P.Y(-16*u[1]),x2:P.X(16*u[0]),y2:P.Y(16*u[1]),stroke:'#7048e8','stroke-width':2.5},s);
+  C.forEach((p,i)=>{const t=p[0]*u[0]+p[1]*u[1],q=[t*u[0],t*u[1]];
+    el('line',{x1:P.X(p[0]),y1:P.Y(p[1]),x2:P.X(q[0]),y2:P.Y(q[1]),stroke:'#e8590c','stroke-width':2},s);
+    el('line',{x1:P.X(0),y1:P.Y(0),x2:P.X(q[0]),y2:P.Y(q[1]),stroke:'#7048e8','stroke-width':5,opacity:.35},s);
+    el('circle',{cx:P.X(q[0]),cy:P.Y(q[1]),r:3.5,fill:'#7048e8'},s);
+    el('circle',{cx:P.X(p[0]),cy:P.Y(p[1]),r:6,fill:COLS[i],stroke:'#fff','stroke-width':1.5},s);});
+  // courbe SS
+  const g=$('ssSvg');g.innerHTML='';const X=d=>30+(d+90)/180*400,Y=v=>130-v/210*115;
+  el('line',{x1:30,x2:430,y1:130,y2:130,stroke:'#adb5bd'},g);
+  let d1='',d2='';for(let k=-90;k<=90;k+=1){const v=SS(k*Math.PI/180);d1+=(k>-90?'L':'M')+X(k)+','+Y(v);d2+=(k>-90?'L':'M')+X(k)+','+Y(204-v);}
+  el('path',{d:d1,fill:'none',stroke:'#7048e8','stroke-width':2.5},g);el('path',{d:d2,fill:'none',stroke:'#e8590c','stroke-width':2.5},g);
+  el('line',{x1:X(BEST),x2:X(BEST),y1:12,y2:130,stroke:'#2b8a3e','stroke-dasharray':'4 3'},g);
+  el('circle',{cx:X(deg),cy:Y(SS(a)),r:5,fill:'#7048e8'},g);el('circle',{cx:X(deg),cy:Y(204-SS(a)),r:5,fill:'#e8590c'},g);
+  [-90,-45,0,45,90].forEach(t=>el('text',{x:X(t),y:145,'text-anchor':'middle','font-size':11,fill:'#868e96'},g,t+'°'));
+  el('text',{x:34,y:14,'font-size':11.5,'font-weight':800,fill:'#7048e8'},g,'SS des projections');el('text',{x:150,y:14,'font-size':11.5,'font-weight':800,fill:'#e8590c'},g,'SS des distances à la droite');
+  const v=SS(a);$('rotLog').innerHTML=`Angle ${fmt(deg,1)}° (pente ${Math.abs(deg)===90?'verticale':fmt(Math.tan(a))}) : SS des projections = <b style="color:#7048e8">${fmt(v,1)}</b>, SS des distances = <b style="color:#e8590c">${fmt(204-v,1)}</b>, total = 204.`+(Math.abs(deg-BEST)<0.6?' <b style="color:#2b8a3e">C\'est le maximum : PC1.</b>':'');}
+$('ang').oninput=renderRot;$('best').onclick=()=>{$('ang').value=BEST.toFixed(1);renderRot();};
+
+// ===== 5 : graphique ACP =====
+function renderPlot(){const t=+$('rot').value/100,a=-Math.atan2(1,4)*t,ca=Math.cos(a),sa=Math.sin(a);const R=p=>[p[0]*ca-p[1]*sa,p[0]*sa+p[1]*ca];
+  const s=$('plotSvg');const P=plane(s,220,160,15,[-13,13],[-9.5,9.5],{step:2});
+  const e1=R([13*U1[0],13*U1[1]]),e2=R([9*U2[0],9*U2[1]]);
+  el('line',{x1:P.X(-e1[0]),y1:P.Y(-e1[1]),x2:P.X(e1[0]),y2:P.Y(e1[1]),stroke:'#7048e8','stroke-width':3},s);
+  el('line',{x1:P.X(-e2[0]),y1:P.Y(-e2[1]),x2:P.X(e2[0]),y2:P.Y(e2[1]),stroke:'#0c8599','stroke-width':3},s);
+  el('text',{x:P.X(e1[0])-4,y:P.Y(e1[1])-8,'text-anchor':'end','font-size':13,'font-weight':800,fill:'#7048e8'},s,'PC1');el('text',{x:P.X(e2[0])+6,y:P.Y(e2[1])+12,'font-size':13,'font-weight':800,fill:'#0c8599'},s,'PC2');
+  C.forEach((p,i)=>{const q=R(p);el('circle',{cx:P.X(q[0]),cy:P.Y(q[1]),r:6.5,fill:COLS[i],stroke:'#fff','stroke-width':1.5},s);el('text',{x:P.X(q[0])+8,y:P.Y(q[1])-8,'font-size':11,'font-weight':700,fill:COLS[i]},s,'e'+(i+1));});
+  $('plotLog').innerHTML=t>=1?'<b>Graphique de l\'ACP</b> : PC1 est horizontal. On lit directement les scores : les élèves 1 et 2 (forts en maths) à droite, 3 et 4 à gauche ; 5 et 6 se distinguent seulement sur PC2 (la lecture).':`On fait tourner les données de ${fmt(Math.atan2(1,4)*180/Math.PI*t,1)}° sur ${fmt(Math.atan2(1,4)*180/Math.PI,2)}° : continue jusqu'à ce que PC1 soit horizontal.`;}
+$('rot').oninput=renderPlot;$('rot100').onclick=()=>{$('rot').value=100;renderPlot();};
+
+// ===== 6 : éboulis =====
+(function(){const s=$('screeSvg');const vals=[170,34],tot=204,X0=70,base=200,H=170;
+  el('line',{x1:X0-10,x2:420,y1:base,y2:base,stroke:'#adb5bd'},s);
+  [0,25,50,75,100].forEach(p=>{const y=base-p/100*H;el('line',{x1:X0-10,x2:420,y1:y,y2:y,stroke:'#f1f3f5'},s);el('text',{x:X0-14,y:y+4,'text-anchor':'end','font-size':11,fill:'#868e96'},s,p+' %');});
+  vals.forEach((v,i)=>{const p=v/tot,x=X0+30+i*160,h=p*H;el('rect',{x,y:base-h,width:100,height:h,rx:5,fill:i?'#0c8599':'#7048e8'},s);el('text',{x:x+50,y:base-h-6,'text-anchor':'middle','font-size':13,'font-weight':800,fill:i?'#0c8599':'#7048e8'},s,fmt(p*100,1)+' %');el('text',{x:x+50,y:base+16,'text-anchor':'middle','font-size':12,'font-weight':800},s,'PC'+(i+1)+' (λ = '+v+')');});
+  el('text',{x:X0,y:14,'font-size':12,'font-weight':700,fill:'#5b6475'},s,'diagramme des éboulis : part de variation de chaque PC');})();
+
+// ===== 8 : sans centrage =====
+(function(){let a=0,b=0,d=0;RAW.forEach(([x,y])=>{a+=x*x;b+=x*y;d+=y*y;});const tr=a+d,dt=a*d-b*b,l=tr/2+Math.sqrt(tr*tr/4-dt);const sl=(l-a)/b;
+  $('ncLog').innerHTML=`pente <b>${fmt(sl)}</b> (angle ${fmt(Math.atan(sl)*180/Math.PI,1)}°), proche de 10/12 = 0,83`;})();
+
+renderCen();renderRot();renderPlot();
+</script>
+</body>
+</html>
