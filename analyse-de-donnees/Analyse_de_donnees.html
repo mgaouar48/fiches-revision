@@ -235,6 +235,30 @@ table.t td{font-family:"JetBrains Mono",monospace}
       <div class="calc" style="background:#fff;border-color:var(--g)">Droite estimée : <b>Prix = 74 782 + 95 × superficie</b></div>
       <span class="note">ŷᵢ = Prix, b₀ = 74 782, b₁ = 95, xᵢ = superficie.</span></div>
   </div>
+  <h3>Question type : « Calculer les coefficients de la droite »</h3>
+  <div class="two">
+    <div>
+      <p style="margin-top:0">Le résultat se résume à <b>deux formules</b> :</p>
+      <div class="formula">b = S<sub>xy</sub> / S<sub>xx</sub>   puis   a = ȳ − b · x̄</div>
+      <ul class="leg"><li><b>S<sub>xy</sub></b> = Σ (xᵢ − x̄)(yᵢ − ȳ) : somme des produits des écarts</li><li><b>S<sub>xx</sub></b> = Σ (xᵢ − x̄)² : somme des carrés des écarts de x</li><li>droite : <b>ŷ = a + b · x</b> (<b>b</b> la pente, <b>a</b> la constante)</li></ul>
+      <p>En pratique, on n'a pas à redériver : on calcule <b>x̄, ȳ, S<sub>xy</sub> et S<sub>xx</sub></b>, puis on applique les formules.</p>
+      <div class="rem"><span class="k">Remarque</span><br>• C'est la même chose que b₁ = cov(x, y) / Var(x) : cov = S<sub>xy</sub>/N et Var = S<sub>xx</sub>/N, et le N se simplifie.<br>• <b>Attention aux lettres</b> : ici <b>b est la pente</b> et <b>a la constante</b> (ŷ = a + bx), alors que dans Y = aX + b de la section 2, a est la pente. Regarde toujours quelle lettre multiplie x.</div>
+    </div>
+    <div class="rem" style="margin-top:0;border-color:var(--pos);background:#f3faf4"><span class="k" style="background:var(--pos)">Application</span><br>Heures de révision (x) et note (y) de 5 élèves :
+      <table class="t" style="margin-top:6px;background:#fff"><tr><th>x</th><th>y</th><th>x − x̄</th><th>y − ȳ</th><th>(x − x̄)(y − ȳ)</th><th>(x − x̄)²</th></tr>
+      <tr><td>1</td><td>6</td><td>−2</td><td>−4</td><td>8</td><td>4</td></tr>
+      <tr><td>2</td><td>8</td><td>−1</td><td>−2</td><td>2</td><td>1</td></tr>
+      <tr><td>3</td><td>10</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td>4</td><td>11</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+      <tr><td>5</td><td>15</td><td>2</td><td>5</td><td>10</td><td>4</td></tr>
+      <tr><td colspan="4" style="font-family:inherit;text-align:right"><b>sommes</b></td><td><b>S<sub>xy</sub> = 21</b></td><td><b>S<sub>xx</sub> = 10</b></td></tr></table>
+      <div class="calc">1. x̄ = (1 + 2 + 3 + 4 + 5) / 5 = <b>3</b> ; ȳ = (6 + 8 + 10 + 11 + 15) / 5 = <b>10</b></div>
+      <div class="calc">2. S<sub>xy</sub> = <b>21</b> ; S<sub>xx</sub> = <b>10</b> (tableau)</div>
+      <div class="calc">3. b = 21 / 10 = <b>2,1</b></div>
+      <div class="calc">4. a = 10 − 2,1 × 3 = <b>3,7</b></div>
+      <div class="calc" style="border-color:var(--g)">Droite : <b>ŷ = 3,7 + 2,1 x</b></div>
+      <span class="note">Lecture : chaque heure de révision en plus fait gagner 2,1 points en moyenne. Prédiction pour 6 h : 3,7 + 2,1 × 6 = 16,3.</span></div>
+  </div>
 </div>
 
 <!-- 9 -->
@@ -273,7 +297,7 @@ table.t td{font-family:"JetBrains Mono",monospace}
   <li><b>Données</b> : comprendre, vérifier, traiter (codage, aberrantes, manquantes : élimination ou imputation).</li>
   <li><b>Corrélation</b> : mesure le lien, ne prédit pas. <b>Régression</b> : une droite pour prédire Y à partir de X.</li>
   <li>|r| = 1 : relation <b>déterministe</b> ; 0 &lt; |r| &lt; 1 : relation <b>statistique</b> (Y = f(x) + e). <b>r²</b> = part de la variance de Y expliquée par X.</li>
-  <li><b>MCO</b> : b₁ = cov(x, y) / Var(x), b₀ = ȳ − b₁x̄.</li>
+  <li><b>MCO</b> : b₁ = cov(x, y) / Var(x), b₀ = ȳ − b₁x̄. En exercice : calculer x̄, ȳ, S<sub>xy</sub> = Σ(xᵢ − x̄)(yᵢ − ȳ), S<sub>xx</sub> = Σ(xᵢ − x̄)², puis <b>b = S<sub>xy</sub>/S<sub>xx</sub></b> et <b>a = ȳ − b·x̄</b> (ŷ = a + bx).</li>
   <li><b>Fisher</b> : H₀ b₁ = 0 ; α = 5 % ; table (ν₁ = K, ν₂ = N − K − 1) ; F = (R²/K) / ((1 − R²)/(N − K − 1)) ; F > seuil → on rejette H₀, le modèle est significatif.</li>
 </ol>
 </div>
