@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyse de données : variance, covariance, corrélation, régression et test de Fisher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#e3e6ec;--bg:#fbfaf7;--card:#fff;--hl:#fff3bf;--x:#1c7ed6;--y:#e8590c;--pos:#2b8a3e;--neg:#c92a2a;--g:#7048e8;--rem:#f08c00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.05rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 22px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:14px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:820px){.three{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+input[type=range]{flex:1;min-width:130px}
+input[type=number]{width:80px;font:inherit;font-family:"JetBrains Mono",monospace;font-weight:700;padding:4px 6px;border:1px solid var(--line);border-radius:7px;text-align:center}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.96rem;margin:8px 0;min-height:44px}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1.02rem;background:#f4f5f8;border-radius:10px;padding:10px 14px;margin:8px 0;text-align:center;overflow-x:auto}
+.rem{border:2px dashed var(--rem);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fffaf2}
+.rem .k{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--rem);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.leg{font-size:.92rem;margin:6px 0 0;padding-left:18px}.leg li{margin:2px 0}
+table.t{border-collapse:collapse;width:100%;font-size:.93rem}
+table.t th,table.t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font-size:.8rem;color:var(--muted)}
+table.t td{font-family:"JetBrains Mono",monospace}
+.mat{border-collapse:separate;border-spacing:3px;font-family:"JetBrains Mono",monospace;font-size:.9rem;margin:6px auto}
+.mat td,.mat th{padding:6px 9px;border-radius:6px;text-align:center}
+.mat th{font-family:"Source Sans 3",sans-serif;font-size:.8rem;color:var(--muted)}
+.calc{font-family:"JetBrains Mono",monospace;font-size:.92rem;padding:8px 12px;border-radius:10px;margin:6px 0;border-left:5px solid #adb5bd;background:#fafbfc;overflow-x:auto}
+.steps{display:flex;flex-direction:column;gap:6px}
+.steps .st{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;background:#f4f5f8}
+.steps .st b.k{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--ink);color:#fff}
+.verdict{padding:10px 14px;border-radius:10px;font-weight:700;margin-top:8px}
+.v-ok{background:#e6f4ea;color:var(--pos)}.v-bad{background:#fdecec;color:var(--neg)}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.note{color:var(--muted);font-size:.9rem}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>Analyse de données</h1>
+<p class="sub">Fiche de révision. Variance, écart type, covariance, inertie, corrélation, matrices de covariance et de corrélation, standardisation, préparation des données, régression linéaire simple, coefficient de détermination et test de Fisher.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>Variance et écart type <span class="tag">interactif</span></h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">La <b>variance</b> est un <b>indicateur de dispersion</b> des valeurs autour de leur centre (la moyenne).</p>
+      <div class="formula">Var = σ² = (1/N) · Σ<sub>i=1..N</sub> (xᵢ − μ)²</div>
+      <ul class="leg"><li><b>σ²</b> : variance ; <b>σ</b> : écart type (√σ²)</li><li><b>N</b> : nombre total d'individus</li><li><b>xᵢ</b> : i-ème valeur de la population</li><li><b>μ</b> : la moyenne de la population, μ = (1/N) Σ xᵢ</li><li><b>(xᵢ − μ)</b> : écart de la valeur xᵢ à la moyenne</li></ul>
+      <p>L'<b>écart type</b> mesure la même chose que la variance, mais <b>dans la même unité que les données</b> (la variance est en unité²).</p>
+      <div class="formula">σ = √σ² = √Var(X)</div>
+    </div>
+    <div>
+      <div class="controls"><span class="lbl">Notes :</span><button data-v="0">peu dispersées</button><button data-v="1">très dispersées</button></div>
+      <svg id="varSvg" viewBox="0 0 440 200"></svg>
+      <div id="varCalc"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Lien entre variables quantitatives</h2>
+<div class="card">
+  <div class="rem"><span class="k">Rappel</span><br><b>Représentation graphique des variables</b> : on place les points (xᵢ ; yᵢ) pour voir la relation entre 2 variables.
+    <div class="three" style="margin-top:8px"><div><svg id="sc0" viewBox="0 0 200 150"></svg><div class="note" style="text-align:center">Points au hasard : <b>aucune relation</b></div></div><div><svg id="sc1" viewBox="0 0 200 150"></svg><div class="note" style="text-align:center">Points autour d'une droite : <b>relation linéaire</b></div></div><div><svg id="sc2" viewBox="0 0 200 150"></svg><div class="note" style="text-align:center">Relation linéaire <b>décroissante</b></div></div></div>
+    <div class="formula" style="background:#fff">Y = aX + b</div>
+    <ul class="leg"><li><b>X, Y</b> : les variables</li><li><b>a</b> : la pente, de combien Y change quand X augmente (de 1)</li><li><b>b</b> : l'ordonnée à l'origine, la valeur de Y quand X = 0</li></ul></div>
+
+  <h3>La covariance <span class="tag">interactif</span></h3>
+  <div class="two">
+    <div>
+      <p style="margin-top:0">La <b>covariance</b> mesure comment deux variables <b>varient ensemble</b> :</p>
+      <ul style="margin:0;padding-left:20px"><li>quand l'une augmente, l'autre a tendance à augmenter → covariance <b style="color:var(--pos)">positive</b> ;</li><li>quand l'une augmente, l'autre a tendance à diminuer → covariance <b style="color:var(--neg)">négative</b> ;</li><li>pas de lien linéaire → covariance <b>proche de 0</b>.</li></ul>
+      <div class="formula">cov(x, y) = σ<sub>xy</sub> = (1/N) · Σ (xᵢ − μₓ)(yᵢ − μᵧ)</div>
+      <ul class="leg"><li><b>N</b> : nombre total de couples (xᵢ ; yᵢ)</li><li><b>μₓ</b> : moyenne de la population pour x ; <b>μᵧ</b> : pour y</li></ul>
+      <p class="note">Sur le graphe : un point en <b style="color:var(--pos)">vert</b> a un produit (xᵢ − μₓ)(yᵢ − μᵧ) positif (en haut à droite ou en bas à gauche des moyennes), un point en <b style="color:var(--neg)">rouge</b> un produit négatif. La covariance est la moyenne de ces produits.</p>
+    </div>
+    <div>
+      <div class="controls"><span class="lbl">Lien visé (force et sens) :</span><input type="range" id="rho" min="-1" max="1" step="0.05" value="0.8"><b class="mono" id="rhoV" style="width:46px"></b></div>
+      <div class="controls"><span class="lbl">Unité de la taille :</span><button data-u="m">mètres</button><button data-u="cm">centimètres</button></div>
+      <svg id="covSvg" viewBox="0 0 440 320"></svg>
+      <div class="log" id="covLog"></div>
+    </div>
+  </div>
+
+  <div class="rem"><span class="k">Définition</span><br><div class="two"><div><b>L'inertie</b> mesure la <b>dispersion totale</b> du nuage de points autour de son <b>centre de gravité</b> g. C'est l'<b>équivalent multidimensionnel de la variance</b>.
+    <div class="formula" style="background:#fff">I = (1/n) · Σ<sub>i=1..n</sub> d²(xᵢ, g)</div>
+    <ul class="leg"><li><b>n</b> : nombre d'individus</li><li><b>d²(xᵢ, g)</b> : distance au carré entre l'individu i et le centre de gravité g</li></ul></div>
+    <div><svg id="inSvg" viewBox="0 0 340 230"></svg><div class="note" id="inLog" style="text-align:center"></div></div></div></div>
+
+  <h3>La corrélation</h3>
+  <div class="two">
+    <div>
+      <p style="margin-top:0">La <b>corrélation</b> mesure l'<b>intensité</b> et le <b>sens</b> de la relation linéaire entre deux variables. C'est la <b>covariance normalisée</b> : on peut mesurer la relation entre deux variables d'<b>unités différentes</b>. Elle est toujours comprise entre <b>−1 et 1</b>.</p>
+      <div class="formula">corr(x, y) = ρ<sub>xy</sub> = cov(x, y) / (σₓ · σᵧ)</div>
+    </div>
+    <div class="box">
+      <ul style="margin:0;padding-left:20px"><li><b>Proche de 1</b> : fortement corrélées linéairement <b style="color:var(--pos)">positivement</b>, quand l'une augmente l'autre augmente proportionnellement.</li><li><b>Proche de −1</b> : fortement corrélées <b style="color:var(--neg)">négativement</b>, quand l'une augmente l'autre diminue.</li><li><b>Proche de 0</b> : absence de corrélation (linéaire).</li></ul>
+      <p class="note" style="margin-bottom:0">Dans le graphe de la covariance, passe la taille de mètres en centimètres : la covariance est multipliée par 100, la corrélation ne bouge pas.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Le tableau X, la matrice V de covariance et la matrice R de corrélation <span class="tag">exemple calculé</span></h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0"><b>Le tableau X</b> : tableau de <b>données brutes</b>, <b>n individus en lignes</b>, <b>p variables en colonnes</b>.</p>
+      <div class="formula">X = (xᵢⱼ), i = 1..n (individus), j = 1..p (variables)</div>
+      <p>Exemple : <b>5 étudiants</b> (n = 5) et <b>3 variables</b> (p = 3) : maths, physique, anglais.</p>
+    </div>
+    <div><table class="t" id="xTab"></table></div>
+  </div>
+
+  <h3>Matrice V de covariance</h3>
+  <div class="two">
+    <div>
+      <p style="margin-top:0">C'est une matrice <b>p × p</b> (carrée, symétrique) qui contient <b>toutes les variances et covariances</b> entre les variables de X.</p>
+      <ul style="margin:0;padding-left:20px"><li><b>Diagonale</b> : les variances de chaque variable.</li><li><b>Hors diagonale</b> : les covariances entre deux variables.</li><li><b>Symétrique</b> : cov(xᵢ, xⱼ) = cov(xⱼ, xᵢ).</li></ul>
+      <p>Si X est <b>centré</b> (X<sub>c</sub>, on a retiré la moyenne de chaque colonne), on peut l'écrire :</p>
+      <div class="formula">V = (1/n) · X<sub>c</sub>ᵀ X<sub>c</sub></div>
+    </div>
+    <div><table class="mat" id="vMat"></table></div>
+  </div>
+
+  <h3>Matrice R de corrélation</h3>
+  <div class="two">
+    <div>
+      <p style="margin-top:0">Matrice <b>p × p</b> (carrée, symétrique) qui contient <b>les corrélations</b> entre les variables de X.</p>
+      <ul style="margin:0;padding-left:20px"><li><b>Diagonale</b> : toujours des <b>1</b> (une variable est parfaitement corrélée avec elle-même) : r₁₁ = r₂₂ = … = r<sub>pp</sub> = 1.</li><li><b>Hors diagonale</b> : le coefficient r<sub>jk</sub> entre les variables j et k, compris entre −1 et 1.</li><li><b>Symétrique</b> : r<sub>p1</sub> = r<sub>1p</sub>.</li></ul>
+      <div class="rem"><span class="k">Remarque</span><br><b>Lien entre V et R</b>, pour passer de la matrice V à la matrice R :<div class="formula" style="background:#fff">r<sub>jk</sub> = v<sub>jk</sub> / (√v<sub>jj</sub> · √v<sub>kk</sub>)</div><span class="note">v<sub>jk</sub> : covariance entre j et k ; r<sub>jk</sub> : corrélation entre j et k.</span></div>
+    </div>
+    <div><table class="mat" id="rMat"></table><div class="log" id="rLog"></div></div>
+  </div>
+  <div class="rem"><span class="k">Remarque</span><br>Si X est <b>centré et réduit</b> (moyenne 0, écart type 1), alors <b>V et R sont identiques</b> :<div class="formula" style="background:#fff">R = (1/n) · X<sub>CR</sub>ᵀ X<sub>CR</sub></div></div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>Standardiser (centrer-réduire)</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">On standardise <b>car les variables ont des unités et des échelles différentes</b> (taille en cm, poids en kg). Sans standardisation, la variable de <b>plus grande variance domine l'analyse</b> (ACP, K-means…). Après, on peut comparer toutes les variables, <b>car elles ont le même poids</b>.</p>
+      <div class="formula">x<sub>CR, ik</sub> = (x<sub>ik</sub> − x̄<sub>k</sub>) / σ<sub>k</sub></div>
+      <ul class="leg"><li><b>x<sub>ik</sub> − x̄<sub>k</sub></b> : <b>centrer</b> (x<sub>ik</sub> valeur observée, x̄<sub>k</sub> moyenne de la variable k)</li><li><b>÷ σ<sub>k</sub></b> : <b>réduire</b> (σ<sub>k</sub> écart type de la variable k)</li></ul>
+      <div class="rem"><span class="k">Définition</span><br><b>Matrice centrée réduite</b> : X<sub>CR</sub> = X<sub>c</sub> · D, avec D la matrice diagonale des 1/σ :<div class="formula" style="background:#fff">D = diag(1/σ₁, 1/σ₂, …, 1/σ<sub>p</sub>)</div></div>
+    </div>
+    <div><div class="lbl" style="margin-bottom:4px">Les 5 étudiants, centrés-réduits</div><table class="t" id="crTab"></table><p class="note">Chaque colonne a maintenant une moyenne de 0 et un écart type de 1 : les trois matières pèsent pareil.</p></div>
+  </div>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>Préparer les données</h2>
+<div class="card">
+  <div class="rem"><span class="k">Rappel</span><br>Avant de faire une analyse statistique ou du machine learning : <b>1.</b> on comprend les données brutes ; <b>2.</b> on vérifie leur qualité ; <b>3.</b> on traite leurs problèmes.</div>
+  <div class="three">
+    <div class="box"><b>Codage des variables</b><br>Permet de rendre certaines variables manipulables (par exemple transformer une catégorie en nombres).</div>
+    <div class="box"><b>Données aberrantes</b><br>Valeur très éloignée de la norme, détectable avec des méthodes (par exemple une note de 95 sur 20).</div>
+    <div class="box"><b>Données manquantes</b> : que faire ?<br><b>1. Élimination</b> : on supprime les individus concernés.<br><b>2. Imputation</b> : au lieu de supprimer, on remplace la valeur manquante par une valeur estimée selon un critère rationnel (par exemple la moyenne).</div>
+  </div>
+</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>Corrélation ou régression ?</h2>
+<div class="card">
+  <div class="rem"><span class="k">Remarque</span><br><b>Différences</b>
+    <table class="t" style="margin-top:6px"><tr><th>Corrélation</th><th>Régression</th></tr>
+    <tr><td style="font-family:inherit;text-align:left">Utilise souvent le coefficient r</td><td style="font-family:inherit;text-align:left">Produit une équation de droite</td></tr>
+    <tr><td style="font-family:inherit;text-align:left">Ne permet pas de prédire une valeur</td><td style="font-family:inherit;text-align:left">Permet d'estimer Y à partir de X</td></tr>
+    <tr><td>r = cov(X, Y) / (σₓ σᵧ)</td><td>Y = aX + b <span class="note" style="font-family:'Source Sans 3'">(Y : valeur prédite, la note ; X : variable explicative, les heures de révision)</span></td></tr></table></div>
+  <h3>RLS : Régression Linéaire Simple</h3>
+  <div class="two">
+    <div class="box"><b>Corrélation linéaire</b> : mesure la <b>force et le sens</b> de la relation entre deux variables (proportion d'évolution commune).</div>
+    <div class="box"><b>Régression linéaire</b> : cherche une <b>équation</b> permettant d'<b>expliquer ou de prédire</b> une variable à partir d'une autre (estimer une valeur).</div>
+  </div>
+  <div class="rem"><span class="k">Exemple</span><br>Étude sur le nombre d'heures de révision et la note obtenue à un examen :<ul style="margin:4px 0 0;padding-left:20px"><li>la <b>corrélation</b> nous indique si cette relation est positive, négative ou faible ;</li><li>la <b>régression</b> nous permet de construire une droite pour estimer la note en fonction des heures de révision.</li></ul><span class="note">Plus le nombre d'heures de révision augmente, plus la note tend à augmenter.</span></div>
+</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>Relation déterministe, relation statistique et r² <span class="tag">interactif</span></h2>
+<div class="card">
+  <div class="two">
+    <div class="box" style="border-left:5px solid var(--g);border-radius:0 12px 12px 0"><b>Relation déterministe</b> : une valeur de X donne <b>exactement</b> une valeur de Y.<ul style="margin:4px 0 0;padding-left:20px"><li>Y = f(x)</li><li>non aléatoire (valeur exacte)</li><li>points exactement sur la courbe</li><li><b>|r| = 1</b> : relation linéaire déterministe</li></ul></div>
+    <div class="box" style="border-left:5px solid var(--y);border-radius:0 12px 12px 0"><b>Relation statistique</b> : une valeur de X donne une valeur <b>approximative</b> de Y, avec une part d'aléa.<ul style="margin:4px 0 0;padding-left:20px"><li>Y = f(x) + e</li><li>aléatoire (terme d'erreur e)</li><li>points dispersés autour de la courbe</li><li>prédiction approximative</li><li><b>0 &lt; |r| &lt; 1</b> : relation statistique</li></ul></div>
+  </div>
+  <h3>r² : le coefficient de détermination</h3>
+  <div class="two">
+    <div>
+      <p style="margin-top:0"><b>r²</b> (le carré du coefficient de corrélation) est le <b>coefficient de détermination</b>. Il mesure la <b>part de la variance de Y expliquée</b> par sa relation linéaire avec X.</p>
+      <ul style="margin:0;padding-left:20px"><li><b>Lecture concrète</b> : r² = 0,64 → 64 % de la variabilité de Y s'explique par X ; 36 % reste inexpliqué (autres facteurs, aléa).</li><li><b>r² = 1</b> : relation linéaire déterministe, tout est expliqué.</li><li><b>r² = 0</b> : X n'explique rien de Y (linéairement).</li></ul>
+      <div class="controls" style="margin-top:12px"><span class="lbl">Part d'aléa (bruit e) :</span><input type="range" id="noise" min="0" max="4" step="0.1" value="1.2"><b class="mono" id="noiseV" style="width:36px"></b></div>
+      <div class="log" id="r2Log"></div>
+    </div>
+    <div><svg id="r2Svg" viewBox="0 0 440 300"></svg><div class="note" style="text-align:center">heures de révision (X) → note (Y) ; en violet, la droite des moindres carrés ; en orange, les erreurs e</div></div>
+  </div>
+</div>
+
+<!-- 8 -->
+<h2><span class="n">8</span>La méthode des moindres carrés (MCO)</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">On cherche la droite <b>ŷᵢ = b₀ + b₁xᵢ</b> qui rend la somme des erreurs au carré (les traits orange du graphe de la section 7, mis au carré) la plus petite possible. Estimation des paramètres par les MCO :</p>
+      <div class="formula">b₁ = Σ (xᵢ − x̄)(yᵢ − ȳ) / Σ (xᵢ − x̄)²  ⇒  b₁ = cov(x, y) / Var(x)</div>
+      <div class="formula">b₀ = ȳ − b₁ · x̄</div>
+      <p class="note">b₁ : la pente ; b₀ : la constante (ordonnée à l'origine).</p>
+    </div>
+    <div class="rem" style="margin-top:0"><span class="k">Exemple</span><br>Prix d'une maison (y) en fonction de sa superficie (x) : cov(x, y) = 7 811 111 ; Var(x) = 82 222 ; x̄ = 883 ; ȳ = 158 667.
+      <div class="calc" style="background:#fff">Pente : b₁ = 7 811 111 / 82 222 ≈ <b>95</b></div>
+      <div class="calc" style="background:#fff">Constante : b₀ = 158 667 − 95 × 883 = 158 667 − 83 885 = <b>74 782</b></div>
+      <div class="calc" style="background:#fff;border-color:var(--g)">Droite estimée : <b>Prix = 74 782 + 95 × superficie</b></div>
+      <span class="note">ŷᵢ = Prix, b₀ = 74 782, b₁ = 95, xᵢ = superficie.</span></div>
+  </div>
+</div>
+
+<!-- 9 -->
+<h2><span class="n">9</span>Le test de Fisher-Snedecor <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">On a une droite calculée sur un <b>échantillon</b>, et on veut savoir si elle vaut <b>pour toute la population</b>. Le test de Fisher-Snedecor permet de vérifier la <b>significativité globale du modèle</b> et de dire si l'influence de X sur Y est significative. On l'utilise quand on a un échantillon et qu'on souhaite généraliser la relation à l'ensemble de la population.</p>
+  <div class="two">
+    <div class="steps">
+      <div class="st"><b class="k">1</b><div><b>On pose les hypothèses</b><br>H₀ (hypothèse nulle) : b₁ = 0, X n'a aucune influence sur Y.<br>H₁ (hypothèse alternative) : b₁ ≠ 0, X a une influence sur Y.</div></div>
+      <div class="st"><b class="k">2</b><div><b>On choisit le risque d'erreur α</b> : α = 5 % (par défaut).</div></div>
+      <div class="st"><b class="k">3</b><div><b>On lit la valeur théorique dans la table de Fisher</b><br>Colonne ν₁ : nombre de variables explicatives K (ex. : superficie → 1).<br>Ligne ν₂ : N − K − 1, soit N − 2 en régression simple (ex. : 6 − 2 = 4).</div></div>
+      <div class="st"><b class="k">4</b><div><b>On calcule la statistique de Fisher</b><div class="formula" style="background:#fff;margin:6px 0">F = (R² / K) / ((1 − R²) / (N − K − 1))</div><span class="note">R² : coefficient de détermination ; K : nombre de variables explicatives ; N : taille de l'échantillon.</span></div></div>
+      <div class="st"><b class="k">5</b><div><b>On compare F à la valeur lue dans la table</b><br>Si <b>F &gt; valeur de la table</b> : on <b>rejette H₀</b>, le modèle est significatif au risque de 5 % (95 % de confiance) : il existe une relation entre Y et X.</div></div>
+    </div>
+    <div>
+      <div class="controls"><span class="lbl">R² =</span><input type="number" id="fR2" value="0.80" step="0.01" min="0" max="0.99"><span class="lbl">N =</span><input type="number" id="fN" value="6" step="1" min="3" max="200"><span class="lbl">K =</span><input type="number" id="fK" value="1" step="1" min="1" max="10"><span class="lbl">α =</span><input type="number" id="fA" value="0.05" step="0.01" min="0.01" max="0.2"></div>
+      <div class="controls"><button id="fEx">Exemple du cours (6 maisons)</button></div>
+      <svg id="fSvg" viewBox="0 0 440 230"></svg>
+      <div id="fCalc"></div>
+      <div class="verdict" id="fVerd"></div>
+    </div>
+  </div>
+  <div class="rem"><span class="k">Exemple</span><br>N = 6 maisons, R² = 0,80, K = 1 (superficie).<br><b>Étape 1</b> : H₀ : b₁ = 0 ; H₁ : b₁ ≠ 0. <b>Étape 2</b> : α = 5 %. <b>Étape 3</b> : ν₁ = K = 1, ν₂ = 6 − 2 = 4, seuil = 7,71.<br><b>Étape 4</b> : F = (0,80 / 1) / ((1 − 0,80) / 4) = 0,80 / (0,20 / 4) = 0,80 / 0,05 = <b>16</b>.<br><b>Étape 5</b> : 16 &gt; 7,71, donc on rejette H₀.<br><b>Conclusion</b> : la superficie a une influence significative sur les prix, avec 95 % de confiance : la relation vaut pour l'ensemble des maisons, pas seulement pour ces 6.</div>
+</div>
+
+<!-- recap -->
+<h2><span class="n">✓</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>Variance</b> σ² = (1/N) Σ (xᵢ − μ)² : dispersion autour de la moyenne. <b>Écart type</b> σ = √σ², même unité que les données.</li>
+  <li><b>Covariance</b> (1/N) Σ (xᵢ − μₓ)(yᵢ − μᵧ) : > 0 elles varient dans le même sens, &lt; 0 en sens contraire, ≈ 0 pas de lien linéaire. Dépend des unités.</li>
+  <li><b>Corrélation</b> ρ = cov / (σₓσᵧ) : covariance normalisée, entre −1 et 1, sans unité.</li>
+  <li><b>Inertie</b> I = (1/n) Σ d²(xᵢ, g) : dispersion totale du nuage autour du centre de gravité.</li>
+  <li><b>X</b> : n individus × p variables. <b>V</b> (p × p) : variances sur la diagonale, covariances ailleurs, V = (1/n) X<sub>c</sub>ᵀX<sub>c</sub>. <b>R</b> (p × p) : 1 sur la diagonale, r<sub>jk</sub> = v<sub>jk</sub> / (√v<sub>jj</sub>√v<sub>kk</sub>). Si X est centré-réduit, V = R.</li>
+  <li><b>Centrer-réduire</b> : (x − x̄) / σ, pour que les variables pèsent pareil. X<sub>CR</sub> = X<sub>c</sub> · D, D = diag(1/σ).</li>
+  <li><b>Données</b> : comprendre, vérifier, traiter (codage, aberrantes, manquantes : élimination ou imputation).</li>
+  <li><b>Corrélation</b> : mesure le lien, ne prédit pas. <b>Régression</b> : une droite pour prédire Y à partir de X.</li>
+  <li>|r| = 1 : relation <b>déterministe</b> ; 0 &lt; |r| &lt; 1 : relation <b>statistique</b> (Y = f(x) + e). <b>r²</b> = part de la variance de Y expliquée par X.</li>
+  <li><b>MCO</b> : b₁ = cov(x, y) / Var(x), b₀ = ȳ − b₁x̄.</li>
+  <li><b>Fisher</b> : H₀ b₁ = 0 ; α = 5 % ; table (ν₁ = K, ν₂ = N − K − 1) ; F = (R²/K) / ((1 − R²)/(N − K − 1)) ; F > seuil → on rejette H₀, le modèle est significatif.</li>
+</ol>
+</div>
+
+<div class="sig"><span class="note">Fiche de révision : analyse de données (avant l'ACP)</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>{const r=Math.round(v*10**d)/10**d;return(Object.is(r,-0)?0:r).toString().replace('.',',').replace('-','−');};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const varp=a=>{const m=mean(a);return mean(a.map(x=>(x-m)**2));};
+const covp=(a,b)=>{const ma=mean(a),mb=mean(b);return mean(a.map((x,i)=>(x-ma)*(b[i]-mb)));};
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const R=rng(11);const gauss=()=>{const u=R()||1e-9,v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+function frame(svg,xr,yr,o={}){svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height,pl=o.pl??40,pr=o.pr??12,pt=o.pt??14,pb=o.pb??30;
+  const sx=v=>pl+(v-xr[0])/(xr[1]-xr[0])*(W-pl-pr),sy=v=>H-pb-(v-yr[0])/(yr[1]-yr[0])*(H-pt-pb);
+  el('line',{x1:pl,x2:W-pr,y1:H-pb,y2:H-pb,stroke:'#adb5bd'},svg);el('line',{x1:pl,x2:pl,y1:pt,y2:H-pb,stroke:'#adb5bd'},svg);
+  return{sx,sy,W,H,pl,pr,pt,pb,svg};}
+
+// ===== 1 : variance =====
+const VS=[[11,12,12,12,13],[4,8,12,16,20]];let vk=0;
+function renderVar(){const a=VS[vk],m=mean(a),v=varp(a);
+  const F=frame($('varSvg'),[0,20],[0,6],{pb:30,pl:16});
+  for(let t=0;t<=20;t+=4)el('text',{x:F.sx(t),y:F.H-12,'text-anchor':'middle','font-size':11,fill:'#868e96'},F.svg,t);
+  el('line',{x1:F.sx(m),x2:F.sx(m),y1:F.pt,y2:F.H-F.pb,stroke:'#7048e8','stroke-width':2.5},F.svg);
+  el('text',{x:F.sx(m)+5,y:F.pt+12,'font-size':12,'font-weight':800,fill:'#7048e8'},F.svg,`μ = ${fmt(m)}`);
+  a.forEach((x,i)=>{const y=1+i;el('line',{x1:F.sx(m),x2:F.sx(x),y1:F.sy(y),y2:F.sy(y),stroke:x>=m?'#2b8a3e':'#c92a2a','stroke-width':3},F.svg);el('circle',{cx:F.sx(x),cy:F.sy(y),r:6,fill:'#1c7ed6',stroke:'#fff','stroke-width':1.5},F.svg);el('text',{x:F.sx(x)+(x>=m?9:-9),y:F.sy(y)+4,'text-anchor':x>=m?'start':'end','font-size':11,fill:'#495057'},F.svg,`${x}`);});
+  $('varCalc').innerHTML=`<div class="calc">μ = (${a.join(' + ')}) / 5 = <b>${fmt(m)}</b></div>`+
+   `<div class="calc">σ² = (${a.map(x=>`(${x} − ${fmt(m)})²`).join(' + ')}) / 5 = (${a.map(x=>fmt((x-m)**2)).join(' + ')}) / 5 = <b>${fmt(v)}</b></div>`+
+   `<div class="calc" style="border-color:#7048e8">σ = √${fmt(v)} = <b>${fmt(Math.sqrt(v))}</b> points</div>`+
+   `<p class="note">Les traits verts et rouges sont les écarts (xᵢ − μ). Même moyenne dans les deux cas, mais la variance passe de 0,4 à 32 : elle mesure l'étalement, pas le centre.</p>`;
+  document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('sel',+b.dataset.v===vk));}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vk=+b.dataset.v;renderVar();});
+
+// ===== 2 : mini nuages =====
+(function(){[[0,'none'],[0.95,'pos'],[-0.9,'neg']].forEach(([r],k)=>{const s=$('sc'+k);const F=frame(s,[-2.5,2.5],[-2.5,2.5],{pl:10,pb:10,pt:8,pr:8});const RR=rng(5+k);const g=()=>{const u=RR()||1e-9,v=RR();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+  for(let i=0;i<30;i++){const x=g(),y=r*x+Math.sqrt(1-r*r)*g();el('circle',{cx:F.sx(Math.max(-2.4,Math.min(2.4,x))),cy:F.sy(Math.max(-2.4,Math.min(2.4,y))),r:3.5,fill:'#1c7ed6',opacity:.8},s);}
+  if(k)el('line',{x1:F.sx(-2.4),y1:F.sy(-2.4*r),x2:F.sx(2.4),y2:F.sy(2.4*r),stroke:'#e8590c','stroke-width':2.5},s);});})();
+
+// ===== 2 : covariance =====
+const ZX=[],ZE=[];for(let i=0;i<30;i++){ZX.push(gauss());ZE.push(gauss());}
+let unit='m';
+function renderCov(){const rho=+$('rho').value;$('rhoV').textContent=fmt(rho);
+  const tm=ZX.map(z=>1.72+0.08*z),pk=ZX.map((z,i)=>70+9*(rho*z+Math.sqrt(1-rho*rho)*ZE[i]));
+  const X=unit==='m'?tm:tm.map(v=>v*100);
+  const mx=mean(X),my=mean(pk),cv=covp(X,pk),sx_=Math.sqrt(varp(X)),sy_=Math.sqrt(varp(pk)),r=cv/(sx_*sy_);
+  const xr=unit==='m'?[1.45,2.0]:[145,200];const F=frame($('covSvg'),xr,[40,100],{pl:40,pb:34});
+  const tk=unit==='m'?[1.5,1.6,1.7,1.8,1.9,2.0]:[150,160,170,180,190,200];tk.forEach(t=>el('text',{x:F.sx(t),y:F.H-16,'text-anchor':'middle','font-size':11,fill:'#868e96'},F.svg,fmt(t)));
+  [50,60,70,80,90].forEach(t=>el('text',{x:F.pl-6,y:F.sy(t)+4,'text-anchor':'end','font-size':11,fill:'#868e96'},F.svg,t));
+  el('text',{x:F.W-14,y:F.H-3,'text-anchor':'end','font-size':12,'font-weight':800,fill:'#1c7ed6'},F.svg,`taille (${unit})`);el('text',{x:F.pl+4,y:F.pt+8,'font-size':12,'font-weight':800,fill:'#e8590c'},F.svg,'poids (kg)');
+  el('line',{x1:F.sx(mx),x2:F.sx(mx),y1:F.pt,y2:F.H-F.pb,stroke:'#1c7ed6','stroke-dasharray':'4 4'},F.svg);el('line',{x1:F.pl,x2:F.W-F.pr,y1:F.sy(my),y2:F.sy(my),stroke:'#e8590c','stroke-dasharray':'4 4'},F.svg);
+  X.forEach((x,i)=>{const p=(x-mx)*(pk[i]-my);el('circle',{cx:F.sx(Math.max(xr[0],Math.min(xr[1],x))),cy:F.sy(Math.max(40,Math.min(100,pk[i]))),r:5,fill:p>=0?'#2b8a3e':'#c92a2a',stroke:'#fff','stroke-width':1.2},F.svg);});
+  $('covLog').innerHTML=`cov(taille, poids) = <b>${fmt(cv,unit==='m'?3:1)}</b> ${unit}·kg → ${cv>0.05*sx_*sy_?'<b style="color:#2b8a3e">positive</b> : quand la taille augmente, le poids tend à augmenter':cv<-0.05*sx_*sy_?'<b style="color:#c92a2a">négative</b> : quand l\'une augmente, l\'autre tend à diminuer':'<b>proche de 0</b> : pas de lien linéaire'}.<br>corr = cov / (σₓσᵧ) = ${fmt(cv,unit==='m'?3:1)} / (${fmt(sx_,unit==='m'?3:1)} × ${fmt(sy_,1)}) = <b>${fmt(r)}</b>`;
+  document.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('sel',b.dataset.u===unit));}
+$('rho').oninput=renderCov;document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{unit=b.dataset.u;renderCov();});
+
+// ===== 2 : inertie =====
+(function(){const P=[[2,3],[3,5],[4,2],[5,4],[6,6],[3,3.5],[5,5.5]];const g=[mean(P.map(p=>p[0])),mean(P.map(p=>p[1]))];
+  const F=frame($('inSvg'),[0,8],[0,7.5],{pl:16,pb:16});
+  P.forEach(p=>{el('line',{x1:F.sx(p[0]),y1:F.sy(p[1]),x2:F.sx(g[0]),y2:F.sy(g[1]),stroke:'#adb5bd','stroke-width':1.5,'stroke-dasharray':'3 3'},F.svg);el('circle',{cx:F.sx(p[0]),cy:F.sy(p[1]),r:5.5,fill:'#1c7ed6'},F.svg);});
+  el('circle',{cx:F.sx(g[0]),cy:F.sy(g[1]),r:8,fill:'#7048e8',stroke:'#fff','stroke-width':2},F.svg);el('text',{x:F.sx(g[0])+11,y:F.sy(g[1])-8,'font-size':13,'font-weight':800,fill:'#7048e8'},F.svg,'g');
+  const I=mean(P.map(p=>(p[0]-g[0])**2+(p[1]-g[1])**2));$('inLog').innerHTML=`g = (${fmt(g[0])} ; ${fmt(g[1])}) ; I = moyenne des distances² en pointillés = <b>${fmt(I)}</b>`;})();
+
+// ===== 3 : X, V, R =====
+const NAMES=['maths','physique','anglais'];const XD=[[12,11,14],[15,14,10],[9,10,13],[17,16,9],[7,9,15]];
+const cols=[0,1,2].map(j=>XD.map(r=>r[j]));
+(function(){let h='<tr><th>étudiant</th>'+NAMES.map(n=>`<th>${n}</th>`).join('')+'</tr>';XD.forEach((r,i)=>h+=`<tr><td style="font-family:inherit">étudiant ${i+1}</td>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`);
+  h+=`<tr><td style="font-family:inherit"><b>moyenne</b></td>${cols.map(c=>`<td><b>${fmt(mean(c))}</b></td>`).join('')}</tr>`;$('xTab').innerHTML=h;
+  const V=cols.map(a=>cols.map(b=>covp(a,b))),Rm=V.map((row,j)=>row.map((v,k)=>v/Math.sqrt(V[j][j]*V[k][k])));
+  const cell=(v,d,isR)=>{const t=isR?v:v/Math.max(...V.flat().map(Math.abs));const c=t>=0?`rgba(43,138,62,${0.12+0.55*Math.abs(t)})`:`rgba(201,42,42,${0.12+0.55*Math.abs(t)})`;return `<td style="background:${c}">${fmt(v,d)}</td>`;};
+  $('vMat').innerHTML='<tr><th></th>'+NAMES.map(n=>`<th>${n}</th>`).join('')+'</tr>'+V.map((row,j)=>`<tr><th>${NAMES[j]}</th>${row.map(v=>cell(v,2,false)).join('')}</tr>`).join('')+'<tr><td colspan="4" class="note" style="font-family:\'Source Sans 3\'">diagonale = variances, ailleurs = covariances (vert positif, rouge négatif)</td></tr>';
+  $('rMat').innerHTML='<tr><th></th>'+NAMES.map(n=>`<th>${n}</th>`).join('')+'</tr>'+Rm.map((row,j)=>`<tr><th>${NAMES[j]}</th>${row.map(v=>cell(v,2,true)).join('')}</tr>`).join('');
+  $('rLog').innerHTML=`Exemple : r(maths, physique) = v₁₂ / (√v₁₁ · √v₂₂) = ${fmt(V[0][1])} / (√${fmt(V[0][0])} × √${fmt(V[1][1])}) = <b>${fmt(Rm[0][1])}</b> : très forte corrélation positive. r(maths, anglais) = <b>${fmt(Rm[0][2])}</b> : forte corrélation négative.`;
+  const sd=cols.map(c=>Math.sqrt(varp(c)));let c2='<tr><th>étudiant</th>'+NAMES.map(n=>`<th>${n}</th>`).join('')+'</tr>';
+  XD.forEach((r,i)=>c2+=`<tr><td style="font-family:inherit">étudiant ${i+1}</td>${r.map((v,j)=>`<td>${fmt((v-mean(cols[j]))/sd[j])}</td>`).join('')}</tr>`);
+  c2+=`<tr><td style="font-family:inherit"><b>σ d'origine</b></td>${sd.map(s=>`<td>${fmt(s)}</td>`).join('')}</tr>`;$('crTab').innerHTML=c2;})();
+
+// ===== 7 : r² =====
+const HX=[1,2,3,4,5,6,7,8,9,10],HE=HX.map(()=>gauss());
+function renderR2(){const nz=+$('noise').value;$('noiseV').textContent=fmt(nz,1);
+  const Y=HX.map((x,i)=>5+1.1*x+nz*HE[i]);const b1=covp(HX,Y)/varp(HX),b0=mean(Y)-b1*mean(HX),r=covp(HX,Y)/Math.sqrt(varp(HX)*varp(Y));
+  const F=frame($('r2Svg'),[0,11],[0,24],{pl:34,pb:32});
+  [2,4,6,8,10].forEach(t=>el('text',{x:F.sx(t),y:F.H-14,'text-anchor':'middle','font-size':11,fill:'#868e96'},F.svg,t+' h'));[5,10,15,20].forEach(t=>el('text',{x:F.pl-6,y:F.sy(t)+4,'text-anchor':'end','font-size':11,fill:'#868e96'},F.svg,t));
+  HX.forEach((x,i)=>{const yh=b0+b1*x;const y=Math.max(0,Math.min(24,Y[i]));el('line',{x1:F.sx(x),x2:F.sx(x),y1:F.sy(y),y2:F.sy(yh),stroke:'#e8590c','stroke-width':2.5},F.svg);});
+  el('line',{x1:F.sx(0),y1:F.sy(b0),x2:F.sx(11),y2:F.sy(b0+11*b1),stroke:'#7048e8','stroke-width':3},F.svg);
+  HX.forEach((x,i)=>el('circle',{cx:F.sx(x),cy:F.sy(Math.max(0,Math.min(24,Y[i]))),r:5.5,fill:'#1c7ed6',stroke:'#fff','stroke-width':1.5},F.svg));
+  el('text',{x:F.pl+6,y:F.pt+10,'font-size':12,'font-weight':800,fill:'#7048e8'},F.svg,`ŷ = ${fmt(b0)} + ${fmt(b1)} x`);
+  const r2=r*r;
+  $('r2Log').innerHTML=(nz===0?'<b>Relation déterministe</b> : tous les points sont sur la droite, ':'<b>Relation statistique</b> : les points sont dispersés autour de la droite, ')+`r = <b>${fmt(r)}</b>, r² = <b>${fmt(r2)}</b>.<br>→ ${fmt(r2*100,0)} % de la variabilité de la note s'explique par les heures de révision ; ${fmt((1-r2)*100,0)} % reste inexpliqué (autres facteurs, aléa).`;}
+$('noise').oninput=renderR2;
+
+// ===== 9 : Fisher =====
+function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(const ci of c)s+=ci/++y;return -t+Math.log(2.5066282746310005*s/x);}
+function betacf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;for(let m=1;m<=200;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break;}return h;}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b;}
+const Fcdf=(f,d1,d2)=>ibeta(d1*f/(d1*f+d2),d1/2,d2/2);
+const Fpdf=(f,d1,d2)=>f<=0?0:Math.exp(0.5*(d1*Math.log(d1*f)+d2*Math.log(d2)-(d1+d2)*Math.log(d1*f+d2))-Math.log(f)-(lgam(d1/2)+lgam(d2/2)-lgam((d1+d2)/2)));
+function Fq(p,d1,d2){let lo=0,hi=1;while(Fcdf(hi,d1,d2)<p)hi*=2;for(let i=0;i<100;i++){const m=(lo+hi)/2;if(Fcdf(m,d1,d2)<p)lo=m;else hi=m;}return(lo+hi)/2;}
+function renderF(){let R2=Math.min(0.99,Math.max(0,+$('fR2').value)),N=Math.round(+$('fN').value),K=Math.round(+$('fK').value),al=Math.min(0.2,Math.max(0.01,+$('fA').value));
+  const d2=N-K-1;if(d2<1){$('fCalc').innerHTML='<div class="log">Il faut N − K − 1 ≥ 1.</div>';$('fVerd').innerHTML='';$('fSvg').innerHTML='';return;}
+  const F=(R2/K)/((1-R2)/d2),crit=Fq(1-al,K,d2),pv=1-Fcdf(F,K,d2);
+  const xmax=Math.max(crit*1.6,Math.min(F*1.15,crit*4),5);const P=frame($('fSvg'),[0,xmax],[0,1],{pl:14,pb:30});
+  let mxd=0;for(let i=1;i<=200;i++){const x=xmax*i/200;mxd=Math.max(mxd,Math.min(Fpdf(x,K,d2),3));}
+  const Y=v=>P.sy(Math.min(v,3)/mxd*0.95);
+  let d='',area=`M${P.sx(crit)},${P.sy(0)}`;for(let i=1;i<=300;i++){const x=xmax*i/300;d+=(i>1?'L':'M')+P.sx(x).toFixed(1)+','+Y(Fpdf(x,K,d2)).toFixed(1);if(x>=crit)area+=`L${P.sx(x).toFixed(1)},${Y(Fpdf(x,K,d2)).toFixed(1)}`;}
+  area+=`L${P.sx(xmax)},${P.sy(0)}Z`;el('path',{d:area,fill:'#ffc9c9',opacity:.8},P.svg);el('path',{d,fill:'none',stroke:'#495057','stroke-width':2.2},P.svg);
+  el('line',{x1:P.sx(crit),x2:P.sx(crit),y1:P.pt,y2:P.sy(0),stroke:'#c92a2a','stroke-width':2,'stroke-dasharray':'5 4'},P.svg);
+  el('text',{x:P.sx(crit)+4,y:P.pt+12,'font-size':11.5,'font-weight':800,fill:'#c92a2a'},P.svg,`seuil ${fmt(crit)} (rejet de H₀ →)`);
+  const fx=Math.min(F,xmax*0.98);el('line',{x1:P.sx(fx),x2:P.sx(fx),y1:P.pt+20,y2:P.sy(0),stroke:'#1c7ed6','stroke-width':3},P.svg);
+  el('text',{x:P.sx(fx)+(fx>xmax*0.8?-4:4),y:P.pt+34,'text-anchor':fx>xmax*0.8?'end':'start','font-size':12,'font-weight':800,fill:'#1c7ed6'},P.svg,`F = ${fmt(F)}${F>xmax?' (hors cadre)':''}`);
+  [0,Math.round(xmax/2),Math.round(xmax)].forEach(t=>el('text',{x:P.sx(t),y:P.H-12,'text-anchor':'middle','font-size':11,fill:'#868e96'},P.svg,t));
+  $('fCalc').innerHTML=`<div class="calc">ν₁ = K = ${K} ; ν₂ = N − K − 1 = ${N} − ${K} − 1 = ${d2} ; seuil (table, α = ${fmt(al*100,0)} %) = <b>${fmt(crit)}</b></div>`+
+   `<div class="calc">F = (${fmt(R2)} / ${K}) / ((1 − ${fmt(R2)}) / ${d2}) = ${fmt(R2/K,3)} / ${fmt((1-R2)/d2,3)} = <b>${fmt(F)}</b></div>`;
+  const v=$('fVerd');const rej=F>crit;v.className='verdict '+(rej?'v-ok':'v-bad');
+  v.innerHTML=rej?`${fmt(F)} &gt; ${fmt(crit)} → on <b>rejette H₀</b> : X a une influence significative sur Y (risque ${fmt(al*100,0)} %).`:`${fmt(F)} ≤ ${fmt(crit)} → on <b>ne rejette pas H₀</b> : l'échantillon ne permet pas de conclure à une influence de X sur Y.`;}
+['fR2','fN','fK','fA'].forEach(id=>$(id).oninput=renderF);
+$('fEx').onclick=()=>{$('fR2').value=0.8;$('fN').value=6;$('fK').value=1;$('fA').value=0.05;renderF();};
+
+renderVar();renderCov();renderR2();renderF();
+</script>
+</body>
+</html>
