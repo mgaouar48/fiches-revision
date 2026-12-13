@@ -45,6 +45,18 @@ table.t td{font-family:"JetBrains Mono",monospace}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);margin-top:6px}
 .legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
 .legend b.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:5px}
+.flow{display:flex;flex-direction:column;align-items:center;gap:0}
+.fbox{width:100%;max-width:860px;border:2px solid var(--ink);border-radius:12px;background:#fff;padding:10px 14px;text-align:center}
+.fbox h4{margin:0 0 2px;font-size:1.02rem}
+.fbox .f{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:.95rem}
+.fbox .ex{margin-top:6px;padding:6px 10px;border-radius:8px;background:#f3faf4;color:#1e5c2c;font-size:.88rem;font-family:"JetBrains Mono",monospace;text-align:left}
+.fbox a{font-size:.8rem;color:#3b5bdb;font-weight:700;text-decoration:none}
+.farrow{width:2px;height:26px;background:var(--ink);position:relative;margin:0 auto}
+.farrow::after{content:"";position:absolute;bottom:-2px;left:-6px;border:7px solid transparent;border-top:9px solid var(--ink)}
+.fsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;width:100%;max-width:860px}
+@media(max-width:700px){.fsplit{grid-template-columns:minmax(0,1fr)}}
+.fsplit .fbox{max-width:none}
+.btag{display:inline-block;font-size:.72rem;font-weight:800;padding:1px 8px;border-radius:6px;color:#fff;margin-bottom:4px}
 .checklist ol{margin:0;padding-left:22px}.checklist li{margin:7px 0}
 .note{color:var(--muted);font-size:.9rem}
 .sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
@@ -56,6 +68,35 @@ table.t td{font-family:"JetBrains Mono",monospace}
 
 <h1>ACP : analyse en composantes principales</h1>
 <p class="sub">Fiche de révision. L'idée de l'ACP, puis chaque étape avec son application numérique sur un même exemple, pour savoir faire un exercice complet : centrer, trouver PC1 et PC2, vecteurs propres, valeurs propres, graphique de l'ACP, part de variation expliquée, astuces pratiques.</p>
+
+<div class="card" style="margin-bottom:10px">
+  <h3 style="margin-top:0">Le plan de l'exercice, d'après le cours <span class="tag">avec l'exemple de la fiche</span></h3>
+  <div class="flow">
+    <div class="fbox"><h4>X<sub>c</sub> : matrice des coordonnées centrées</h4><div class="f">X<sub>c</sub> = (x<sub>ij</sub> − x̄<sub>j</sub>)</div><span class="note">x̄<sub>j</sub> : la moyenne de la variable j</span>
+      <div class="ex">moyennes (12 ; 10) → élève 1 : (20 − 12 ; 12 − 10) = (8 ; 2) … élève 6 : (1 ; −4)</div><a href="#s1">→ étape 1</a></div>
+    <div class="farrow"></div>
+    <div class="fbox"><h4>V : matrice de variance-covariance</h4><div class="f">V = (1/n) X<sub>c</sub>ᵀ X<sub>c</sub></div><span class="note">n : nombre d'individus</span>
+      <div class="ex">X<sub>c</sub>ᵀX<sub>c</sub> = (162 32 ; 32 42) → V = (1/6) × … = (27 5,33 ; 5,33 7)</div><a href="#s3">→ étape 3</a></div>
+    <div class="farrow"></div>
+    <div class="fbox"><h4>R : matrice des coefficients de corrélation</h4><div class="f">R = (1/n) X<sub>cr</sub>ᵀ X<sub>cr</sub>   ou   R = D V D</div><span class="note">X<sub>cr</sub> = X<sub>c</sub> D : coordonnées centrées et réduites ; D : matrice diagonale des inverses des écarts types (D est diagonale, donc Dᵀ = D)</span>
+      <div class="ex">D = (1/√27 0 ; 0 1/√7) = (0,192 0 ; 0 0,378) → R = (1 0,39 ; 0,39 1)</div><a href="#s8">→ astuce 1</a></div>
+    <div class="farrow"></div>
+    <div class="fsplit">
+      <div class="fbox" style="border-color:var(--pc1)"><span class="btag" style="background:var(--pc1)">ACP sur V (centrée)</span><h4>U : axes principaux, vecteurs propres de V<br>Vap : valeurs propres de V (variance absorbée)</h4>
+        <div class="ex">λ₁ = 170/6 = 28,33 ; λ₂ = 34/6 = 5,67<br>u₁ = (0,97 ; 0,24) ; u₂ = (−0,24 ; 0,97)</div><a href="#s3">→ étapes 3 et 4</a></div>
+      <div class="fbox" style="border-color:var(--pc2)"><span class="btag" style="background:var(--pc2)">ACP sur R (centrée réduite)</span><h4>U : axes principaux, vecteurs propres de R<br>Vap : valeurs propres de R</h4>
+        <div class="ex">λ₁ = 1 + 0,39 = 1,39 ; λ₂ = 1 − 0,39 = 0,61<br>u₁ = (0,71 ; 0,71) ; u₂ = (−0,71 ; 0,71)</div><a href="#s8">→ astuce 1</a></div>
+    </div>
+    <div class="fsplit" style="margin-top:0"><div class="farrow"></div><div class="farrow"></div></div>
+    <div class="fsplit">
+      <div class="fbox" style="border-color:var(--pc1)"><h4>Qualité de la représentation</h4><div class="f">τ = (λ₁ + λ₂) / Σλ</div><div class="f" style="margin-top:4px">C = X<sub>c</sub> U</div><span class="note">tracé des individus (composantes principales)</span>
+        <div class="ex">axe 1 : 28,33 / 34 = 83,3 % ; plan (1, 2) : τ = 100 %<br>élève 1 : C = (8 × 0,97 + 2 × 0,24 ; …) = (8,25 ; 0)</div><a href="#s5">→ étapes 5 et 6</a></div>
+      <div class="fbox" style="border-color:var(--pc2)"><h4>Qualité de la représentation</h4><div class="f">τ = (λ₁ + λ₂) / Σλ</div><div class="f" style="margin-top:4px">C = X<sub>cr</sub> U</div><span class="note">tracé des individus (composantes principales)</span>
+        <div class="ex">axe 1 : 1,39 / 2 = 69,4 % ; plan (1, 2) : τ = 100 %<br>élève 1 : X<sub>cr</sub> = (8/5,2 ; 2/2,65) = (1,54 ; 0,76) → C = (1,62 ; −0,55)</div><a href="#s8">→ astuce 1</a></div>
+    </div>
+  </div>
+  <p class="note" style="margin-bottom:0">Ici τ = 100 % sur 2 axes parce qu'il n'y a que 2 variables. Avec p variables, τ dit quelle part de la variation le plan (PC1, PC2) conserve. Les valeurs propres de V sont celles de X<sub>c</sub>ᵀX<sub>c</sub> (170 et 34) divisées par n = 6 : les pourcentages ne changent pas.</p>
+</div>
 
 <!-- 0 -->
 <h2><span class="n">0</span>Pourquoi l'ACP ?</h2>
@@ -72,7 +113,7 @@ table.t td{font-family:"JetBrains Mono",monospace}
 </div>
 
 <!-- 1 -->
-<h2><span class="n">1</span>Étape 1 : centrer les données <span class="tag">interactif</span></h2>
+<h2 id="s1"><span class="n">1</span>Étape 1 : centrer les données <span class="tag">interactif</span></h2>
 <div class="card">
   <div class="two">
     <div>
@@ -118,7 +159,7 @@ table.t td{font-family:"JetBrains Mono",monospace}
 </div>
 
 <!-- 3 -->
-<h2><span class="n">3</span>Étape 3 : vecteur propre, scores de chargement, valeur propre</h2>
+<h2 id="s3"><span class="n">3</span>Étape 3 : vecteur propre, scores de chargement, valeur propre</h2>
 <div class="card">
   <div class="two">
     <div>
@@ -169,7 +210,7 @@ table.t td{font-family:"JetBrains Mono",monospace}
 </div>
 
 <!-- 5 -->
-<h2><span class="n">5</span>Étape 5 : le graphique de l'ACP <span class="tag">interactif</span></h2>
+<h2 id="s5"><span class="n">5</span>Étape 5 : le graphique de l'ACP <span class="tag">interactif</span></h2>
 <div class="card">
   <div class="two">
     <div>
@@ -221,7 +262,7 @@ table.t td{font-family:"JetBrains Mono",monospace}
 </div>
 
 <!-- 8 -->
-<h2><span class="n">8</span>Astuces pratiques</h2>
+<h2 id="s8"><span class="n">8</span>Astuces pratiques</h2>
 <div class="card">
   <h3 style="margin-top:0">1. Mettre toutes les variables à la même échelle</h3>
   <div class="two">
