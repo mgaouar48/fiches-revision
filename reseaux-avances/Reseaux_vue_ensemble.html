@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réseaux : la vue d'ensemble</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff; --hl:#fff3bf;
+  --app:#7048e8; --tr:#e0661b; --net:#d9a400; --lk:#2b8a3e; --ph:#1c7ed6; --icmp:#c2255c; --py:#3b5bdb;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+code{font-family:"JetBrains Mono",monospace;font-size:.86em;background:#f1f3f5;border-radius:5px;padding:1px 5px}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.ch{display:inline-block;font-size:.72rem;font-weight:800;padding:1px 7px;border-radius:6px;background:#1d2433;color:#fff;margin:0 3px 3px 0;white-space:nowrap}
+.ch.cc{background:var(--py)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+svg{width:100%;height:auto;display:block}
+.steps{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}
+.steps button{padding:4px 10px;font-size:.82rem}
+.steps button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.panel{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:10px}
+@media(max-width:860px){.panel{grid-template-columns:1fr}}
+.pbox{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.pbox h4{margin:0 0 4px;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+pre.code{background:#1d2433;color:#e9ecef;border-radius:9px;padding:10px 12px;font-family:"JetBrains Mono",monospace;font-size:.8rem;line-height:1.5;overflow-x:auto;margin:0;white-space:pre}
+pre.code .c{color:#868e96}pre.code .s{color:#8ce99a}
+.ws{font-family:"JetBrains Mono",monospace;font-size:.82rem;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.pkt{display:flex;flex-wrap:wrap;margin:10px 0 0;font-family:"JetBrains Mono",monospace;font-size:.76rem;font-weight:700;min-height:34px}
+.pkt span{padding:8px 8px;color:#fff;border-right:2px solid #fff}
+.layerpill{display:inline-block;font-weight:800;color:#fff;border-radius:7px;padding:2px 9px;font-size:.85rem}
+table.map{border-collapse:separate;border-spacing:0 6px;width:100%;font-size:.88rem}
+table.map th{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:0 8px}
+table.map td{background:#fff;padding:8px;vertical-align:top;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+table.map td:first-child{border-left:6px solid var(--c);border-radius:10px 0 0 10px;font-weight:800;color:var(--c);white-space:nowrap}
+table.map td:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+table.map code{font-size:.8em}
+.threads{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}
+.thread{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.thread h3{margin:0 0 6px;font-size:1.02rem}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:.85rem;margin-top:6px}
+.chain span{background:#f1f3f5;border-radius:6px;padding:2px 7px}
+.chain b{color:var(--muted)}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.note{color:var(--muted);font-size:.9rem}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Réseaux : la vue d'ensemble</h1>
+<p class="sub">Fiche de synthèse des chapitres 1 à 6 et des séances de programmation. Pas de détails ici : seulement <b>comment tout s'emboîte</b>. Pour le détail, voir chaque fiche.</p>
+
+<div class="card">
+  <b>Les pièces du puzzle</b>
+  <div style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;font-size:.93rem">
+    <div><span class="ch">Ch. 1</span> bases, matériel (hub, switch, routeur), topologies</div>
+    <div><span class="ch">Ch. 2</span> modèle OSI, encapsulation, couches</div>
+    <div><span class="ch">Ch. 3</span> transport : ports, UDP, TCP</div>
+    <div><span class="ch">Ch. 4</span> couche internet : IP, TTL, fragmentation</div>
+    <div><span class="ch">Ch. 5</span> couche liaison : MAC, Ethernet, ARP</div>
+    <div><span class="ch">Ch. 6</span> ICMP : ping, tracert, erreurs</div>
+    <div><span class="ch cc">CC</span> Python (sockets, HTTP) et Wireshark</div>
+  </div>
+</div>
+
+<!-- 1 -->
+<h2><span class="n">1</span>Le voyage d'un message, du programme Python jusqu'au câble <span class="tag">pas à pas</span></h2>
+<div class="card">
+  <p style="margin-top:0">Scénario unique : un <b>client Python</b> (192.168.1.10) se connecte au <b>faux serveur HTTP</b> du TP (172.16.0.20, port 50000), dans un autre réseau, à travers deux routeurs. À chaque étape, regarde <b>quel chapitre</b> est en jeu, <b>quelle ligne de Python</b> la déclenche et <b>ce que Wireshark montre</b>.</p>
+  <div class="controls"><button class="primary" id="vStep">Étape suivante ▶</button><button id="vPrev">◀ Précédente</button><span class="mono" id="vWhere"></span></div>
+  <div class="steps" id="vSteps"></div>
+  <svg id="vSvg" viewBox="0 0 780 200"></svg>
+  <div class="pkt" id="vPkt"></div>
+  <div class="panel">
+    <div class="pbox"><h4 id="vTitle"></h4><div id="vTxt"></div><div style="margin-top:8px" id="vCh"></div></div>
+    <div style="display:grid;gap:8px">
+      <div><h4 style="margin:0 0 4px;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Côté Python</h4><pre class="code" id="vPy"></pre></div>
+      <div><h4 style="margin:0 0 4px;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Dans Wireshark / en commande</h4><div class="ws" id="vWs"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>La carte, couche par couche</h2>
+<div class="card" style="overflow-x:auto">
+  <p style="margin-top:0">Chaque ligne est une couche du modèle TCP/IP (en 5 couches). En lisant une ligne, on voit tout ce qui appartient à cette couche ; en lisant une colonne, on voit ce qui change d'une couche à l'autre.</p>
+  <table class="map">
+    <tr><th>Couche</th><th>Chap.</th><th>Adresse</th><th>Unité</th><th>Équipement</th><th>Protocoles</th><th>Python</th><th>Wireshark / commandes</th></tr>
+    <tr style="--c:var(--app)"><td>Application<br><span class="note" style="font-weight:600">(OSI 7, 6, 5)</span></td><td><span class="ch">2</span><span class="ch cc">CC</span></td><td>—</td><td>données</td><td>—</td><td>HTTP, DNS, FTP, SSH ; protocole texte ING3</td><td><code>send</code>, <code>recv</code>, <code>.encode()</code>, <code>.decode()</code>, <code>"HTTP/1.1 200 OK\r\n…"</code></td><td><code>http</code> ; contenu en clair dans les octets</td></tr>
+    <tr style="--c:var(--tr)"><td>Transport</td><td><span class="ch">3</span><span class="ch cc">CC</span></td><td><b>port</b> (16 bits)</td><td>segment / datagramme</td><td>—</td><td>TCP (fiable, connexion), UDP (simple)</td><td><code>bind</code>, <code>listen</code>, <code>accept</code>, <code>connect</code>, <code>close</code> ; <code>SOCK_DGRAM</code>, <code>sendto</code></td><td><code>tcp.port==50000</code>, <code>udp.port==5000</code> ; <code>netstat -aon</code></td></tr>
+    <tr style="--c:var(--net)"><td>Internet<br><span class="note" style="font-weight:600">(réseau)</span></td><td><span class="ch">4</span><span class="ch">6</span></td><td><b>IP</b> (32 / 128 bits), de bout en bout</td><td>paquet</td><td>routeur</td><td>IPv4, IPv6, ICMP</td><td>l'IP dans <code>bind</code> et <code>connect</code> ; <code>"127.0.0.1"</code>, <code>"0.0.0.0"</code>, broadcast <code>.255</code></td><td><code>ip.addr</code>, <code>icmp</code>, <code>ip.flags.mf==1</code> ; <code>ping</code>, <code>tracert</code></td></tr>
+    <tr style="--c:var(--lk)"><td>Liaison</td><td><span class="ch">5</span><span class="ch">1</span></td><td><b>MAC</b> (48 bits), du prochain saut</td><td>trame</td><td>switch</td><td>Ethernet, Wi-Fi, ARP</td><td>— (géré par le système)</td><td><code>arp</code>, <code>eth.addr</code> ; <code>arp -a</code></td></tr>
+    <tr style="--c:var(--ph)"><td>Physique</td><td><span class="ch">2</span><span class="ch">1</span></td><td>—</td><td>bits</td><td>hub, câble, fibre, ondes</td><td>codages Manchester, NRZI</td><td>—</td><td>choix de l'interface de capture (Ethernet, Wi-Fi, Npcap Loopback)</td></tr>
+  </table>
+  <p class="note" style="margin-bottom:0">Ce qu'on retient du découplage (ch. 2) : ton code Python ne touche que les deux premières lignes. Tout ce qui est en dessous (IP, MAC, ARP, câble) est fait par le système, et ça marche pareil en Wi-Fi ou en Ethernet.</p>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Les fils rouges : un même concept, vu dans plusieurs chapitres</h2>
+<div class="threads">
+  <div class="thread"><h3>La connexion TCP</h3>Le <code>connect()</code> du client et l'<code>accept()</code> du serveur, c'est le <b>three-way handshake</b>. Le <code>close()</code>, ce sont les <b>FIN</b>.
+    <div class="chain"><span><code>connect()</code></span><b>→</b><span>[SYN] [SYN,ACK] [ACK]</span><b>→</b><span>ESTABLISHED</span><b>→</b><span><code>close()</code> = [FIN]</span><b>→</b><span>TIME_WAIT</span></div>
+    <div style="margin-top:6px"><span class="ch">3</span><span class="ch cc">CC Python</span><span class="ch cc">CC Wireshark</span></div></div>
+  <div class="thread"><h3>Le port</h3>Le numéro de <code>bind((IP, port))</code> est le <b>port destination</b> de l'en-tête TCP/UDP. Le client reçoit un port <b>éphémère</b>. Port sans programme : <b>RST</b> en TCP, <b>ICMP 3/3</b> en UDP.
+    <div class="chain"><span><code>bind(("0.0.0.0",50000))</code></span><b>→</b><span>en-tête TCP : dst 50000</span><b>→</b><span><code>tcp.port==50000</code></span></div>
+    <div style="margin-top:6px"><span class="ch">3</span><span class="ch">6</span><span class="ch cc">CC</span></div></div>
+  <div class="thread"><h3>Les adresses : IP, MAC, et le lien ARP</h3>L'<b>IP</b> désigne la destination finale (ne change pas) ; la <b>MAC</b> désigne le prochain saut (change à chaque routeur). <b>ARP</b> fait le pont entre les deux, dans le réseau local.
+    <div class="chain"><span>IP 172.16.0.20</span><b>→</b><span>pas dans mon réseau ?</span><b>→</b><span>passerelle</span><b>→</b><span>ARP</span><b>→</b><span>MAC du routeur</span></div>
+    <div style="margin-top:6px"><span class="ch">4</span><span class="ch">5</span><span class="ch">1</span></div></div>
+  <div class="thread"><h3>L'encapsulation</h3>Chaque couche ajoute son en-tête : c'est exactement ce que Wireshark déplie, de haut en bas, quand on clique sur un paquet.
+    <div class="chain"><span>texte</span><b>→</b><span><code>.encode()</code></span><b>→</b><span>+TCP</span><b>→</b><span>+IP</span><b>→</b><span>+Ethernet</span><b>→</b><span>bits</span></div>
+    <div style="margin-top:6px"><span class="ch">2</span><span class="ch cc">CC</span></div></div>
+  <div class="thread"><h3>Le broadcast, à toutes les couches</h3>« Envoyer à tout le monde » existe à plusieurs niveaux, et se retrouve dans le code UDP du CC.
+    <div class="chain"><span>hub (ch. 1)</span><b>·</b><span>MAC FF:FF:FF:FF:FF:FF (ch. 5)</span><b>·</b><span>requête ARP</span><b>·</b><span>IP 192.168.1.255</span><b>·</b><span><code>SO_BROADCAST</code></span></div>
+    <div style="margin-top:6px"><span class="ch">1</span><span class="ch">5</span><span class="ch">4</span><span class="ch cc">CC</span></div></div>
+  <div class="thread"><h3>La taille : MTU et fragmentation</h3>Un <code>sendto</code> UDP de 3 000 octets dépasse le MTU Ethernet (1 500) : IP le découpe en 3 fragments. En TCP, c'est la couche transport qui découpe en segments, donc pas de fragments.
+    <div class="chain"><span>MTU 1500 (ch. 5)</span><b>→</b><span>fragments, offset, MF (ch. 4)</span><b>→</b><span>DF = 1 ? ICMP 3/4 (ch. 6)</span></div>
+    <div style="margin-top:6px"><span class="ch">4</span><span class="ch">5</span><span class="ch">6</span><span class="ch cc">CC</span></div></div>
+  <div class="thread"><h3>Le TTL et les outils de diagnostic</h3>Le TTL (ch. 4) évite les boucles ; quand il tombe à 0, ICMP time exceeded (ch. 6) ; <code>tracert</code> s'en sert pour dessiner la route. <code>ping</code> utilise echo request / reply.
+    <div class="chain"><span>TTL −1 par routeur</span><b>→</b><span>TTL 0</span><b>→</b><span>ICMP 11</span><b>→</b><span><code>tracert</code></span></div>
+    <div style="margin-top:6px"><span class="ch">4</span><span class="ch">6</span><span class="ch">1</span></div></div>
+  <div class="thread"><h3>La fiabilité : qui garantit quoi ?</h3>Ethernet détecte les erreurs (FCS) et jette ; IP ne garantit rien (best effort) ; c'est <b>TCP</b> qui garantit la livraison et l'ordre (séquence, ACK, retransmission, fenêtre). D'où la boucle <code>while i&lt;taille</code> : un <code>recv</code> peut renvoyer moins que demandé.
+    <div class="chain"><span>FCS (ch. 5)</span><b>·</b><span>best effort (ch. 4)</span><b>·</b><span>ACK, fenêtre (ch. 3)</span><b>·</b><span><code>i += len(recu)</code></span></div>
+    <div style="margin-top:6px"><span class="ch">3</span><span class="ch">4</span><span class="ch">5</span><span class="ch cc">CC</span></div></div>
+  <div class="thread"><h3>Servir plusieurs clients</h3><code>listen(n)</code> crée une file d'attente ; sans thread, le serveur traite un client à la fois. Une connexion est identifiée par 4 valeurs (IP et port, source et destination) : c'est pour ça qu'un seul port 50000 peut servir plusieurs clients.
+    <div class="chain"><span><code>listen(4)</code></span><b>→</b><span>file</span><b>→</b><span><code>accept()</code> un par un</span><b>→</b><span>multi-thread</span></div>
+    <div style="margin-top:6px"><span class="ch">3</span><span class="ch cc">CC</span></div></div>
+  <div class="thread"><h3>Le matériel et les adresses</h3>Chaque équipement lit l'adresse de <b>sa</b> couche : le hub ne lit rien (répète tout), le switch lit la MAC, le routeur lit l'IP. Avec un switch en étoile, plus de collisions.
+    <div class="chain"><span>hub → bits</span><b>·</b><span>switch → MAC, table MAC</span><b>·</b><span>routeur → IP, table de routage</span></div>
+    <div style="margin-top:6px"><span class="ch">1</span><span class="ch">2</span><span class="ch">5</span></div></div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>À relire la veille : les 8 idées qui relient tout</h2>
+<div class="card recap">
+<ol>
+  <li>Le réseau est un <b>empilement de couches</b> ; chacune ajoute son en-tête à l'envoi et le retire à la réception (encapsulation).</li>
+  <li>Trois adresses : <b>port</b> (quelle application), <b>IP</b> (quelle machine, de bout en bout), <b>MAC</b> (quel prochain saut, dans le réseau local).</li>
+  <li><b>ARP</b> relie IP et MAC ; une destination hors du réseau local passe par la <b>passerelle</b> (le routeur).</li>
+  <li>Le <b>switch</b> lit la MAC, le <b>routeur</b> lit l'IP et décrémente le TTL, en refaisant une nouvelle trame à chaque saut.</li>
+  <li><b>TCP</b> = handshake (<code>connect</code>/<code>accept</code>), données avec ACK, FIN (<code>close</code>). <b>UDP</b> = <code>sendto</code> sans connexion.</li>
+  <li>Python ne voit que des <b>octets</b> : <code>.encode()</code> avant <code>send</code>, <code>.decode()</code> après <code>recv</code> ; <code>recv</code> peut couper en morceaux.</li>
+  <li><b>ICMP</b> signale les problèmes : port fermé (UDP), TTL à 0, pas de route, paquet trop gros ; <code>ping</code> et <code>tracert</code> s'en servent.</li>
+  <li><b>Wireshark</b> montre tout cela couche par couche : un filtre par couche (<code>eth</code>/<code>arp</code>, <code>ip</code>/<code>icmp</code>, <code>tcp</code>/<code>udp</code>, <code>http</code>).</li>
+</ol>
+</div>
+
+<div class="sig"><span class="note">Fiche de révision : réseaux, la vue d'ensemble</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+const COL={app:'#7048e8',tr:'#e0661b',net:'#d9a400',lk:'#2b8a3e',ph:'#1c7ed6',icmp:'#c2255c',rep:'#2b8a3e',err:'#c92a2a',arp:'#868e96'};
+const N=[{k:'C',x:60,l:'Client',s:['192.168.1.10','python client']},{k:'S1',x:185,l:'Switch 1',s:['MAC']},{k:'R1',x:310,l:'Routeur R1',s:['IP']},{k:'R2',x:470,l:'Routeur R2',s:['IP']},{k:'S2',x:595,l:'Switch 2',s:['MAC']},{k:'SV',x:720,l:'Serveur',s:['172.16.0.20','port 50000']}];
+const X=k=>N.find(n=>n.k===k).x;
+const P=(t,c)=>[t,c];
+const ST=[
+ {t:'Le serveur se prépare',layer:['Transport','tr'],ch:['3','CC'],hl:['SV'],ar:[],
+  txt:'Le programme serveur crée son socket, se branche sur le port <b>50000</b> de toutes ses interfaces, puis attend. Rien ne circule encore sur le réseau.',
+  py:'SocketServeur = socket.socket()\nSocketServeur.bind(("0.0.0.0", 50000))\nSocketServeur.listen(4)\nConnexionAuClient, addr = SocketServeur.accept()  <span class="c"># attend…</span>',
+  ws:'Wireshark : rien.<br><code>netstat -aon | findstr :50000</code> → <b>LISTENING</b>',pkt:[]},
+ {t:'Le client veut joindre 172.16.0.20',layer:['Internet','net'],ch:['4','CC'],hl:['C'],ar:[],
+  txt:'Le client lance <code>connect</code>. Avant d\'envoyer quoi que ce soit, le système regarde l\'IP de destination : 172.16.0.20 <b>n\'est pas</b> dans son réseau (192.168.1.0/24). Il faudra passer par la <b>passerelle</b>, le routeur R1.',
+  py:'client = socket.socket()\nclient.connect(("172.16.0.20", 50000))',ws:'<code>ipconfig</code> : passerelle par défaut = 192.168.1.1',pkt:[]},
+ {t:'ARP : trouver la MAC de la passerelle',layer:['Liaison','lk'],ch:['5','1'],hl:['C','S1','R1'],ar:[['C','R1','arp','ARP : qui a 192.168.1.1 ? (broadcast)',0],['R1','C','arp','ARP reply : c\'est moi, R1:01',1]],
+  txt:'Pour fabriquer une trame vers R1, il faut sa <b>MAC</b>. Requête ARP en <b>broadcast</b> (FF:FF:FF:FF:FF:FF), relayée par le switch à tout le réseau local ; R1 répond directement. Le client garde la réponse dans sa <b>table ARP</b>.',
+  py:'<span class="c"># rien à écrire : c\'est le système qui le fait</span>',ws:'filtre <code>arp</code> : Who has 192.168.1.1? Tell 192.168.1.10<br><code>arp -a</code> → 192.168.1.1  R1:01  dynamique',pkt:[P('Eth dst FF:FF:FF:FF:FF:FF','lk'),P('type 0x0806','lk'),P('ARP opcode 1','arp')]},
+ {t:'Le three-way handshake',layer:['Transport','tr'],ch:['3','CC'],hl:['C','SV'],ar:[['C','SV','tr','① [SYN]',2],['SV','C','tr','② [SYN, ACK]',1],['C','SV','tr','③ [ACK]',0]],
+  txt:'Le <code>connect()</code> du client déclenche le handshake TCP : SYN, SYN-ACK, ACK. Quand il est fini, <code>connect()</code> rend la main au client et <code>accept()</code> rend la main au serveur avec la connexion et l\'adresse du client.',
+  py:'client.connect(("172.16.0.20", 50000))      <span class="c"># → SYN</span>\nConnexionAuClient, addr = SocketServeur.accept()\n<span class="c"># addr = ("192.168.1.10", 52344)  ← port éphémère</span>',
+  ws:'<code>tcp.port==50000</code> : [SYN] → [SYN, ACK] → [ACK]<br><code>netstat -n</code> → <b>ESTABLISHED</b>',pkt:[P('TCP 52344→50000 [SYN]','tr')]},
+ {t:'L\'application prépare sa requête',layer:['Application','app'],ch:['2','CC'],hl:['C'],ar:[],
+  txt:'Le client écrit sa requête HTTP en <b>texte</b>, puis la convertit en <b>octets</b> : c\'est la seule forme que <code>send</code> accepte. (Le navigateur fait exactement la même chose quand tu ouvres <code>http://172.16.0.20:50000/</code>.)',
+  py:'requete = "GET / HTTP/1.1\\r\\nHost: 172.16.0.20\\r\\n\\r\\n"\nclient.send(requete.encode())   <span class="c"># texte → octets</span>',ws:'—',pkt:[P('« GET / HTTP/1.1 … »','app')]},
+ {t:'L\'encapsulation, couche par couche',layer:['Transport → Internet → Liaison → Physique','tr'],ch:['2','3','4','5'],hl:['C'],ar:[],
+  txt:'Le système emballe les octets : <b>en-tête TCP</b> (ports 52344 → 50000, numéro de séquence), puis <b>en-tête IP</b> (192.168.1.10 → 172.16.0.20, TTL 64, protocole 6), puis <b>trame Ethernet</b> (MAC du client → MAC de R1, type 0x0800, FCS à la fin), puis des <b>bits</b> sur le câble.',
+  py:'<span class="c"># une seule ligne côté Python : client.send(...)\n# tout le reste est fait par le système (découplage)</span>',
+  ws:'Wireshark déplie la même chose :<br>Ethernet II › Internet Protocol › Transmission Control Protocol › Hypertext Transfer Protocol',
+  pkt:[P('Eth : MAC client → MAC R1','lk'),P('IP : .1.10 → 172.16.0.20 · TTL 64','net'),P('TCP : 52344 → 50000','tr'),P('« GET / … »','app'),P('FCS','lk')]},
+ {t:'Le switch du réseau local',layer:['Liaison','lk'],ch:['1','5'],hl:['S1'],ar:[['C','S1','lk','trame',0],['S1','R1','lk','seulement vers le port de R1',0]],
+  txt:'Le switch lit la <b>MAC de destination</b>, consulte sa table MAC et n\'envoie la trame qu\'au <b>port de R1</b> (un hub l\'aurait répétée partout). Topologie en <b>étoile</b> autour du switch : pas de collision.',
+  py:'—',ws:'<code>eth.dst == R1:01</code>',pkt:[P('Eth : MAC client → MAC R1','lk'),P('IP · TTL 64','net'),P('TCP','tr'),P('données','app'),P('FCS','lk')]},
+ {t:'Les routeurs : changer de réseau',layer:['Internet','net'],ch:['4','1','5','6'],hl:['R1','R2'],ar:[['R1','R2','net','TTL 63',0],['R2','SV','net','TTL 62',0]],
+  txt:'Chaque routeur jette la trame, lit l\'<b>IP de destination</b>, consulte sa <b>table de routage</b>, <b>décrémente le TTL</b> et fabrique une <b>nouvelle trame</b> (nouvelles MAC, ARP si besoin). L\'IP, elle, ne change pas. Si le paquet dépassait le MTU du lien suivant : fragmentation (IPv4), ou ICMP « fragmentation nécessaire » si DF = 1.',
+  py:'—',ws:'TTL 64 → 63 → 62 dans <code>ip.ttl</code><br><code>tracert 172.16.0.20</code> affiche R1 puis R2',pkt:[P('Eth : MAC R2 → MAC serveur','lk'),P('IP : .1.10 → 172.16.0.20 · TTL 62','net'),P('TCP','tr'),P('données','app'),P('FCS','lk')]},
+ {t:'Arrivée et désencapsulation',layer:['Liaison → Internet → Transport → Application','tr'],ch:['2','3','CC'],hl:['SV'],ar:[],
+  txt:'Le serveur vérifie la trame (MAC, FCS), retire chaque en-tête, et le <b>port 50000</b> désigne son socket. TCP renvoie un ACK. Le programme reçoit des <b>octets</b> avec <code>recv</code> : au plus 1024, parfois moins.',
+  py:'requete = ConnexionAuClient.recv(1024)   <span class="c"># b"GET / HTTP/1.1…"</span>\nprint(requete)                            <span class="c"># on y lit le User-Agent</span>',
+  ws:'[PSH, ACK] Len&gt;0 (la requête), puis [ACK] Len=0',pkt:[P('« GET / HTTP/1.1 … »','app')]},
+ {t:'La réponse HTTP',layer:['Application','app'],ch:['CC','3'],hl:['SV','C'],ar:[['SV','C','rep','HTTP/1.1 200 OK + contenu',1]],
+  txt:'Le serveur envoie la ligne de statut et les en-têtes (avec <code>Content-Length</code>), la ligne vide <code>\\r\\n\\r\\n</code>, puis le contenu. Même voyage en sens inverse ; TCP numérote, acquitte et gère la fenêtre.',
+  py:'ConnexionAuClient.send(ReponseServeur.encode())  <span class="c"># en-têtes</span>\nConnexionAuClient.send(ContenuReponse.encode())  <span class="c"># contenu</span>',
+  ws:'filtre <code>http</code> : HTTP/1.1 200 OK<br>[PSH, ACK] Len&gt;0 puis [ACK]',pkt:[P('Eth','lk'),P('IP 172.16.0.20 → .1.10','net'),P('TCP 50000 → 52344','tr'),P('HTTP/1.1 200 OK …','app'),P('FCS','lk')]},
+ {t:'La fermeture',layer:['Transport','tr'],ch:['3','CC'],hl:['SV','C'],ar:[['SV','C','tr','[FIN, ACK]',0],['C','SV','tr','[ACK] puis [FIN, ACK]',1]],
+  txt:'<code>close()</code> envoie un <b>FIN</b> ; chaque sens se ferme avec FIN puis ACK. Le serveur revient à <code>accept()</code> pour le client suivant (qui attendait dans la file de <code>listen</code>).',
+  py:'ConnexionAuClient.close()   <span class="c"># → [FIN, ACK]</span>\n<span class="c"># retour en haut de la boucle : accept()</span>',ws:'[FIN, ACK] … [ACK]<br><code>netstat -n</code> → <b>TIME_WAIT</b>',pkt:[P('TCP [FIN, ACK]','tr')]},
+ {t:'Et si ça se passe mal ? ICMP',layer:['Internet (ICMP)','icmp'],ch:['6','4','3'],hl:['R1','SV'],ar:[['R1','C','err','ICMP : time exceeded / destination unreachable',1]],
+  txt:'Si personne n\'écoute sur le port : <b>RST</b> en TCP (ConnectionRefusedError), <b>ICMP 3/3</b> en UDP. Si le TTL tombe à 0 : <b>ICMP time exceeded</b>. Pas de route : <b>destination unreachable</b>. Pour tester : <code>ping</code> (echo request / reply) et <code>tracert</code>.',
+  py:'try:\n    client.connect(("172.16.0.20", 50001))\nexcept ConnectionRefusedError:\n    print("[SYN] → [RST, ACK] : personne n\'écoute")',
+  ws:'filtre <code>icmp</code> ; <code>ping 172.16.0.20</code> ; <code>tracert 172.16.0.20</code>',pkt:[P('IP · protocole 1','net'),P('ICMP type 3 / 11','icmp')]}];
+let v=0;
+function render(){const st=ST[v];const s=$('vSvg');s.innerHTML='';
+  const defs=el('defs',{},s);Object.entries(COL).forEach(([k,c])=>{const m=el('marker',{id:'m'+k,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m);});
+  el('rect',{x:5,y:30,width:345,height:150,rx:14,fill:'#f4f5f8'},s);el('text',{x:15,y:172,'font-size':11,'font-weight':700,fill:'#5b6475'},s,'réseau 192.168.1.0/24');
+  el('rect',{x:430,y:30,width:345,height:150,rx:14,fill:'#f4f5f8'},s);el('text',{x:765,y:172,'text-anchor':'end','font-size':11,'font-weight':700,fill:'#5b6475'},s,'réseau 172.16.0.0/24');
+  const y=105;for(let i=0;i<N.length-1;i++)el('line',{x1:N[i].x,x2:N[i+1].x,y1:y,y2:y,stroke:'#ced4da','stroke-width':4},s);
+  N.forEach(n=>{const on=st.hl.includes(n.k),rt=n.k[0]==='R',sw=n.k[0]==='S'&&n.k!=='SV';const c=rt?'#7048e8':sw?'#1c7ed6':'#1d2433';
+    el('rect',{x:n.x-52,y:y-24,width:104,height:48,rx:9,fill:on?'#fff3bf':'#fff',stroke:c,'stroke-width':on?3:2},s);
+    el('text',{x:n.x,y:y-5,'text-anchor':'middle','font-size':12,'font-weight':800,fill:c},s,n.l);
+    el('text',{x:n.x,y:y+11,'text-anchor':'middle','font-size':9.5,'font-family':'JetBrains Mono',fill:'#5b6475'},s,n.s.join(' · '));});
+  st.ar.forEach(([a,b,c,lab,lvl])=>{const x1=X(a),x2=X(b),dir=x2>x1?1:-1,yy=lvl===0?54:lvl===1?160:66+0;const yv=[54,160,28][lvl];
+    el('line',{x1:x1+dir*40,x2:x2-dir*44,y1:yv,y2:yv,stroke:COL[c],'stroke-width':3,'marker-end':`url(#m${c})`},s);
+    el('text',{x:(x1+x2)/2,y:yv-6,'text-anchor':'middle','font-size':10.5,'font-weight':700,fill:COL[c]},s,lab);});
+  $('vPkt').innerHTML=st.pkt.map(([t,c])=>`<span style="background:${COL[c]}">${t}</span>`).join('');
+  $('vTitle').innerHTML=`Étape ${v+1} · <span class="layerpill" style="background:${COL[st.layer[1]]}">${st.layer[0]}</span>`;
+  $('vTxt').innerHTML=`<b>${st.t}</b><br>${st.txt}`;
+  $('vCh').innerHTML=st.ch.map(c=>c==='CC'?'<span class="ch cc">CC</span>':`<span class="ch">Ch. ${c}</span>`).join('');
+  $('vPy').innerHTML=st.py;$('vWs').innerHTML=st.ws;
+  $('vWhere').textContent=`étape ${v+1} / ${ST.length}`;$('vStep').disabled=v>=ST.length-1;$('vPrev').disabled=v===0;
+  $('vSteps').innerHTML=ST.map((x,i)=>`<button class="${i===v?'on':''}" data-i="${i}">${i+1}. ${x.t}</button>`).join('');
+  $('vSteps').querySelectorAll('button').forEach(b=>b.onclick=()=>{v=+b.dataset.i;render();});}
+$('vStep').onclick=()=>{v++;render();};$('vPrev').onclick=()=>{v--;render();};render();
+</script>
+</body>
+</html>

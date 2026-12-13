@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Méthodes d'optimisation : convexité, gradient et hessienne</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff; --hl:#fff3bf;
+  --x1:#e0661b; --x2:#1c7ed6; --ok:#2b8a3e; --bad:#c92a2a; --warn:#b7791f; --v:#7048e8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.05rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+input[type=range]{flex:1;min-width:120px}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.95rem;margin:8px 0;min-height:42px}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1.02rem;background:#f4f5f8;border-radius:10px;padding:10px 14px;margin:8px 0;text-align:center;overflow-x:auto;white-space:nowrap}
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+.mat{display:inline-grid;grid-template-columns:auto auto;gap:4px 18px;padding:6px 14px;position:relative;font-family:"JetBrains Mono",monospace;font-weight:700;vertical-align:middle}
+.mat::before,.mat::after{content:"";position:absolute;top:0;bottom:0;width:8px;border:2px solid var(--ink)}
+.mat::before{left:0;border-right:none}.mat::after{right:0;border-left:none}
+.mat div{text-align:center;padding:4px 6px;border-radius:6px}
+.verdict{padding:10px 14px;border-radius:10px;font-weight:700;margin-top:8px}
+.v-ok{background:#e6f4ea;color:var(--ok)}.v-bad{background:#fdecec;color:var(--bad)}.v-warn{background:#fff6e0;color:var(--warn)}
+table.t{border-collapse:collapse;width:100%;font-size:.93rem}
+table.t th,table.t td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+table.t tr.on{background:var(--hl)}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.note{color:var(--muted);font-size:.9rem}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Méthodes d'optimisation : convexité, gradient et hessienne</h1>
+<p class="sub">Fiche de révision. Comment savoir si une fonction de deux variables est convexe : gradient, matrice hessienne, déterminant, valeurs propres, matrice semi-définie positive.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>Fonction univariée, fonction bivariée</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <p style="margin-top:0">Une fonction <b>univariée</b> prend <b>une</b> variable et donne une sortie : son graphe est une <b>courbe dans le plan</b>.</p>
+      <div class="formula">f(x) = x²</div>
+      <svg id="uniSvg" viewBox="0 0 440 240"></svg>
+    </div>
+    <div>
+      <p style="margin-top:0">Une fonction <b>bivariée</b> prend <b>deux</b> variables (x₁, x₂) et donne <b>une seule</b> sortie : son graphe est une <b>surface dans l'espace 3D</b>.</p>
+      <div class="formula">f(x₁, x₂) = x₁² + x₁x₂ + x₂²</div>
+      <svg id="biSvg" viewBox="0 0 440 260"></svg>
+      <div class="controls"><span class="lbl">Tourner :</span><input type="range" id="rotBi" min="0" max="360" value="35"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Fonction convexe (une variable) <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0"><b>Définition</b> : f est convexe si, entre deux points de la courbe, la <b>corde</b> (le segment qui les relie) reste toujours <b>au-dessus</b> de la courbe. Forme de bol, ouverte vers le haut.</p>
+  <p><b>Pour la reconnaître</b> (si f est deux fois dérivable) : f est convexe sur ℝ si et seulement si sa <b>dérivée seconde est positive ou nulle partout</b> : f''(x) ≥ 0. La pente ne fait qu'augmenter.</p>
+  <div class="controls"><span class="lbl">Fonction :</span><button data-u="x2">x²</button><button data-u="x4">x⁴</button><button data-u="exp">eˣ</button><button data-u="x3">x³</button><button data-u="sin">sin x</button>
+    <span class="lbl" style="margin-left:10px">Corde entre</span><input type="range" id="ua" min="-2" max="2" step="0.1" value="-1.5" style="flex:0 0 110px"><span class="lbl">et</span><input type="range" id="ub" min="-2" max="2" step="0.1" value="1.2" style="flex:0 0 110px"></div>
+  <div class="two">
+    <svg id="cvSvg" viewBox="0 0 440 260"></svg>
+    <div><svg id="d2Svg" viewBox="0 0 440 160"></svg><div class="log" id="cvLog"></div></div>
+  </div>
+</div>
+
+<!-- choix fonction + point -->
+<div class="sticky">
+  <div class="controls" style="margin:0"><span class="lbl">Fonction étudiée (sections 3 à 7) :</span><span id="fBtns" style="display:contents"></span></div>
+  <div class="controls" style="margin:6px 0 0"><span class="lbl">Point (x₁, x₂) :</span><span class="lbl" style="color:var(--x1)">x₁</span><input type="range" id="px" min="-2" max="2" step="0.05" value="0"><b class="mono" id="pxv" style="width:44px"></b>
+    <span class="lbl" style="color:var(--x2)">x₂</span><input type="range" id="py" min="-2" max="2" step="0.05" value="0"><b class="mono" id="pyv" style="width:44px"></b></div>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Le gradient : un vecteur de dérivées <span class="tag">clique sur la carte</span></h2>
+<div class="card">
+  <p style="margin-top:0">Le <b>gradient</b> d'une fonction bivariée est un <b>vecteur</b> à deux composantes : la 1<sup>re</sup> est la dérivée de f par rapport à <b style="color:var(--x1)">x₁</b>, la 2<sup>e</sup> la dérivée par rapport à <b style="color:var(--x2)">x₂</b> (l'autre variable étant traitée comme une constante).</p>
+  <div class="formula">∇f(x₁, x₂) = ( <span style="color:var(--x1)">∂f/∂x₁</span> , <span style="color:var(--x2)">∂f/∂x₂</span> )</div>
+  <div class="two">
+    <svg id="ctSvg" viewBox="0 0 400 400" style="cursor:crosshair;max-width:420px"></svg>
+    <div>
+      <div class="log" id="gLog" style="margin-top:0"></div>
+      <p class="note">Carte vue de dessus : chaque ligne relie les points de même hauteur (lignes de niveau). La flèche rouge est le gradient : elle pointe vers la <b>montée la plus raide</b> et coupe les lignes de niveau à angle droit. La descente de gradient va dans le sens opposé.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>La matrice hessienne</h2>
+<div class="card">
+  <p style="margin-top:0">On <b>redérive chaque composante du gradient</b> par rapport à x₁ et à x₂ : on obtient une matrice 2 × 2 de dérivées secondes.</p>
+  <div class="two">
+    <div>
+      <div class="formula" style="white-space:normal">H = <span class="mat"><div>∂²f/∂x₁²</div><div>∂²f/∂x₁∂x₂</div><div>∂²f/∂x₂∂x₁</div><div>∂²f/∂x₂²</div></span></div>
+      <p class="note">Ligne 1 = on dérive <span style="color:var(--x1)">∂f/∂x₁</span> ; ligne 2 = on dérive <span style="color:var(--x2)">∂f/∂x₂</span>. Colonne 1 = par rapport à x₁ ; colonne 2 = par rapport à x₂.</p>
+      <div class="box"><b>Vérification (théorème de Schwarz)</b> : les deux cases hors diagonale sont <b>égales</b> dès que la fonction est assez régulière (dérivées secondes continues). Si tu trouves deux valeurs différentes, il y a une erreur de calcul. La hessienne est donc <b>symétrique</b>.</div>
+    </div>
+    <div>
+      <div id="hCalc"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>Déterminant, trace et valeurs propres</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <div style="margin:0 0 10px">Pour une matrice 2 × 2 symétrique  H = <span class="mat" style="font-size:.9rem"><div>a</div><div>b</div><div>b</div><div>d</div></span> :</div>
+      <div class="formula">det(H) = a·d − b·b = λ₁ × λ₂</div>
+      <div class="formula">trace(H) = a + d = λ₁ + λ₂</div>
+      <p>On en déduit le <b>signe des valeurs propres</b> sans les calculer :</p>
+      <table class="t" id="sgTab">
+        <tr data-k="neg"><td><b>det &lt; 0</b></td><td>λ₁ et λ₂ de <b>signes opposés</b> → une est négative</td></tr>
+        <tr data-k="pospos"><td><b>det &gt; 0</b> et <b>trace &gt; 0</b></td><td>les deux <b>positives</b></td></tr>
+        <tr data-k="posneg"><td><b>det &gt; 0</b> et <b>trace &lt; 0</b></td><td>les deux <b>négatives</b></td></tr>
+        <tr data-k="zero"><td><b>det = 0</b></td><td>une valeur propre <b>nulle</b>, l'autre = la trace</td></tr>
+      </table>
+    </div>
+    <div><div id="eigCalc"></div></div>
+  </div>
+</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>Semi-définie positive : vᵀHv dans toutes les directions <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">H est <b>semi-définie positive</b> (SDP) si <b>pour tout vecteur v</b> : <span class="mono">vᵀHv ≥ 0</span>. Ce nombre est la <b>courbure</b> de la surface dans la direction v : SDP veut dire que, dans <b>toutes</b> les directions, la surface se courbe <b>vers le haut</b> ou reste <b>plate</b>, mais ne se courbe jamais vers le bas. C'est équivalent à : <b>toutes les valeurs propres ≥ 0</b>.</p>
+  <div class="controls"><span class="lbl">Direction v = (cos θ, sin θ), θ :</span><input type="range" id="th" min="0" max="180" step="1" value="30"><b class="mono" id="thv" style="width:60px"></b></div>
+  <div class="two">
+    <svg id="vSvg" viewBox="0 0 400 300" style="max-width:420px"></svg>
+    <div><svg id="qSvg" viewBox="0 0 440 240"></svg><div class="log" id="qLog"></div></div>
+  </div>
+</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>Conclusion sur la convexité dans ℝ²</h2>
+<div class="card">
+  <div class="formula">f convexe sur ℝ²  ⟺  H(x) semi-définie positive en <b>tout</b> point x  ⟺  λ₁ ≥ 0 et λ₂ ≥ 0 partout</div>
+  <div class="two">
+    <div>
+      <svg id="mapSvg" viewBox="0 0 360 380" style="max-width:380px"></svg>
+    </div>
+    <div>
+      <div class="verdict" id="cvxVerdict"></div>
+      <p>La carte colore chaque point selon la <b>plus petite valeur propre</b> de la hessienne : <b style="color:var(--ok)">vert</b> si ≥ 0, <b style="color:var(--bad)">rouge</b> si &lt; 0.</p>
+      <p style="margin-bottom:0"><b>Un seul point où ça échoue suffit</b> : s'il existe un point où la hessienne a une valeur propre strictement négative, f n'est <b>pas</b> convexe sur ℝ². Pour prouver qu'elle <b>est</b> convexe, il faut au contraire montrer que c'est vrai <b>partout</b>.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 8 -->
+<h2><span class="n">8</span>Pourquoi on s'intéresse à la convexité</h2>
+<div class="card">
+  <p style="margin-top:0">Pour une fonction convexe, <b>tout minimum local est un minimum global</b> : la surface est un bol, il n'y a pas de faux creux. La descente de gradient y converge vers le meilleur point. C'est le cas de la <b>MSE</b> en régression linéaire (le bol de la fiche « La descente de gradient ») et de la <b>cross-entropy</b> en régression logistique.</p>
+  <p style="margin-bottom:0">Si la hessienne est <b>définie positive</b> partout (valeurs propres <b>strictement</b> positives), f est même <b>strictement convexe</b> : son minimum, s'il existe, est unique.</p>
+</div>
+
+<!-- recap -->
+<h2><span class="n">✓</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>Univariée</b> : une variable, une courbe. <b>Bivariée</b> : deux variables, une sortie, une surface en 3D.</li>
+  <li><b>Convexe</b> : la corde reste au-dessus de la courbe. En une variable : <b>f'' ≥ 0</b> partout.</li>
+  <li><b>Gradient</b> : ∇f = (∂f/∂x₁, ∂f/∂x₂), un vecteur qui pointe vers la montée la plus raide.</li>
+  <li><b>Hessienne</b> : on redérive chaque composante du gradient par rapport à x₁ et x₂. <b>Schwarz</b> : les deux cases hors diagonale sont égales.</li>
+  <li><b>det = λ₁λ₂</b>, <b>trace = λ₁ + λ₂</b>. det &lt; 0 → signes opposés ; det &gt; 0 → même signe, celui de la trace ; det = 0 → une valeur propre nulle.</li>
+  <li><b>SDP</b> : vᵀHv ≥ 0 pour tout vecteur v ⟺ toutes les valeurs propres ≥ 0 : la surface ne se courbe jamais vers le bas.</li>
+  <li><b>f convexe sur ℝ²</b> ⟺ H SDP en <b>tout</b> point. Un seul point avec une valeur propre &lt; 0 suffit pour dire « pas convexe ».</li>
+</ol>
+</div>
+
+<div class="sig"><span class="note">Fiche de révision : méthodes d'optimisation, convexité, gradient et hessienne</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>{if(!isFinite(v))return '∞';const r=Math.round(v*10**d)/10**d;return(Object.is(r,-0)?0:r).toString().replace('.',',');};
+const sgn=v=>v>1e-9?'+':v<-1e-9?'−':'0';
+
+// ========== fonctions ==========
+const F={
+ f1:{name:'f₁ = x₁² + x₁x₂ + x₂²',f:(x,y)=>x*x+x*y+y*y,g:(x,y)=>[2*x+y,x+2*y],H:(x,y)=>[2,1,2],
+  gT:['2x₁ + x₂','x₁ + 2x₂'],HT:['2','1','1','2'],note:'Hessienne constante : le même verdict partout.'},
+ f2:{name:'f₂ = x₁⁴ + x₂² + 3x₁x₂',f:(x,y)=>x**4+y*y+3*x*y,g:(x,y)=>[4*x**3+3*y,2*y+3*x],H:(x,y)=>[12*x*x,3,2],
+  gT:['4x₁³ + 3x₂','2x₂ + 3x₁'],HT:['12x₁²','3','3','2'],note:'Exemple de f₂ : la hessienne dépend du point.'},
+ selle:{name:'x₁² − x₂² (selle)',f:(x,y)=>x*x-y*y,g:(x,y)=>[2*x,-2*y],H:(x,y)=>[2,0,-2],
+  gT:['2x₁','−2x₂'],HT:['2','0','0','−2'],note:'Le « col » : monte dans une direction, descend dans l\'autre.'},
+ x4:{name:'x₁⁴ + x₂⁴',f:(x,y)=>x**4+y**4,g:(x,y)=>[4*x**3,4*y**3],H:(x,y)=>[12*x*x,0,12*y*y],
+  gT:['4x₁³','4x₂³'],HT:['12x₁²','0','0','12x₂²'],note:'Convexe, mais la hessienne est nulle en (0, 0) : d\'où le « ≥ 0 » et pas « > 0 ».'},
+ vallee:{name:'(x₁ + x₂)² (vallée)',f:(x,y)=>(x+y)**2,g:(x,y)=>[2*(x+y),2*(x+y)],H:(x,y)=>[2,2,2],
+  gT:['2(x₁ + x₂)','2(x₁ + x₂)'],HT:['2','2','2','2'],note:'Une direction plate (le fond de la vallée) : det = 0, une valeur propre nulle.'}};
+let fk='f2',PX=0,PY=0;
+const eig=([a,b,d])=>{const tr=a+d,det=a*d-b*b,disc=Math.sqrt(Math.max(0,tr*tr/4-det));return[tr/2-disc,tr/2+disc,det,tr];};
+
+// ========== surface 3D ==========
+function surface(svg,fn,rot,opt={}){svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height;const R=opt.R||2,n=opt.n||22;
+  let zmin=1e9,zmax=-1e9;const Z=[];for(let i=0;i<=n;i++){Z.push([]);for(let j=0;j<=n;j++){const x=-R+2*R*i/n,y=-R+2*R*j/n;let z=fn(x,y);Z[i].push(z);zmin=Math.min(zmin,z);zmax=Math.max(zmax,z);}}
+  if(opt.zclip){zmax=Math.min(zmax,opt.zclip);}
+  const a=rot*Math.PI/180,el_=0.55,sc=W/(2*R*1.9),zs=(H*0.42)/((zmax-zmin)||1);
+  const proj=(x,y,z)=>{const xr=x*Math.cos(a)-y*Math.sin(a),yr=x*Math.sin(a)+y*Math.cos(a);return[W/2+xr*sc,H*0.62+yr*sc*el_-(Math.min(z,zmax)-(zmin+zmax)/2)*zs];};
+  const col=z=>{const t=Math.max(0,Math.min(1,(Math.min(z,zmax)-zmin)/((zmax-zmin)||1)));return `hsl(${220-200*t},70%,${45+10*t}%)`;};
+  const ax=(x,y,lab,c)=>{const o=proj(-R,-R,zmin),e=proj(x,y,zmin);el('line',{x1:o[0],y1:o[1],x2:e[0],y2:e[1],stroke:c,'stroke-width':2.5},svg);el('text',{x:e[0],y:e[1]+14,'font-size':12,'font-weight':800,fill:c,'text-anchor':'middle'},svg,lab);};
+  ax(R*1.2,-R,'x₁ →','#e0661b');ax(-R,R*1.2,'x₂ →','#1c7ed6');
+  for(let i=0;i<=n;i++){let d='',d2='';for(let j=0;j<=n;j++){const x=-R+2*R*i/n,y=-R+2*R*j/n;const p=proj(x,y,Z[i][j]);d+=(j?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1);
+      const q=proj(-R+2*R*j/n,x,Z[j][i]);d2+=(j?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1);}
+    el('path',{d,fill:'none',stroke:col(Z[i][Math.floor(n/2)]),'stroke-width':1.1,opacity:.85},svg);el('path',{d:d2,fill:'none',stroke:col(Z[Math.floor(n/2)][i]),'stroke-width':1.1,opacity:.85},svg);}
+  if(opt.pt){const[x,y]=opt.pt,p=proj(x,y,fn(x,y)),p0=proj(x,y,zmin);el('line',{x1:p0[0],y1:p0[1],x2:p[0],y2:p[1],stroke:'#1d2433','stroke-dasharray':'3 3'},svg);el('circle',{cx:p[0],cy:p[1],r:6,fill:'#c92a2a',stroke:'#fff','stroke-width':2},svg);}
+el('text',{x:16,y:20,'font-size':12,'font-weight':800,fill:'#1d2433'},svg,'f(x₁, x₂) ↑');}
+function axes2(svg,xr,yr,o={}){svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height,pl=o.pl||36,pr=10,pt=12,pb=26;
+  const sx=v=>pl+(v-xr[0])/(xr[1]-xr[0])*(W-pl-pr),sy=v=>H-pb-(v-yr[0])/(yr[1]-yr[0])*(H-pt-pb);
+  el('line',{x1:pl,x2:W-pr,y1:sy(0),y2:sy(0),stroke:'#adb5bd'},svg);el('line',{x1:sx(0),x2:sx(0),y1:pt,y2:H-pb,stroke:'#adb5bd'},svg);
+  const id='c'+Math.random().toString(36).slice(2);el('rect',{x:pl,y:pt,width:W-pl-pr,height:H-pt-pb},el('clipPath',{id},el('defs',{},svg)));
+  return{sx,sy,g:el('g',{'clip-path':`url(#${id})`},svg),W,H,pl,pr,pt,pb};}
+const path=(fn,a,b,sx,sy,st=0.02)=>{let d='';for(let x=a;x<=b+1e-9;x+=st)d+=(d?'L':'M')+sx(x).toFixed(1)+','+sy(fn(x)).toFixed(1);return d;};
+
+// ===== 1 =====
+(function(){const A=axes2($('uniSvg'),[-2.2,2.2],[-0.5,4.6]);el('path',{d:path(x=>x*x,-2.2,2.2,A.sx,A.sy),fill:'none',stroke:'#7048e8','stroke-width':3},A.g);
+  el('text',{x:A.W-14,y:A.sy(0)-6,'text-anchor':'end','font-size':12,'font-weight':800,fill:'#e0661b'},$('uniSvg'),'x');el('text',{x:A.sx(0)+6,y:22,'font-size':12,'font-weight':800},$('uniSvg'),'f(x)');})();
+function renderBi(){surface($('biSvg'),F.f1.f,+$('rotBi').value);}$('rotBi').oninput=renderBi;renderBi();
+
+// ===== 2 =====
+const U={x2:[x=>x*x,x=>2,'x²','2'],x4:[x=>x**4,x=>12*x*x,'x⁴','12x²'],exp:[x=>Math.exp(x),x=>Math.exp(x),'eˣ','eˣ'],x3:[x=>x**3,x=>6*x,'x³','6x'],sin:[x=>Math.sin(2*x),x=>-4*Math.sin(2*x),'sin(2x)','−4 sin(2x)']};
+let uk='x2';
+function renderCv(){const[f,f2,nm,d2]=U[uk];let a=+$('ua').value,b=+$('ub').value;if(a>b)[a,b]=[b,a];
+  let ymin=1e9,ymax=-1e9;for(let x=-2;x<=2;x+=0.02){ymin=Math.min(ymin,f(x));ymax=Math.max(ymax,f(x));}const pad=(ymax-ymin)*0.08;
+  const A=axes2($('cvSvg'),[-2.2,2.2],[ymin-pad,ymax+pad]);
+  let bad=false;for(let t=0.02;t<1;t+=0.02){const x=a+(b-a)*t;if(f(x)>f(a)+(f(b)-f(a))*t+1e-9)bad=true;}
+  if(b-a>0.05){let poly=`M${A.sx(a)},${A.sy(f(a))}`;for(let x=a;x<=b;x+=0.02)poly+=`L${A.sx(x)},${A.sy(f(x))}`;poly+=`L${A.sx(b)},${A.sy(f(b))}Z`;el('path',{d:poly,fill:bad?'#ffc9c9':'#d3f9d8',opacity:.7},A.g);}
+  el('path',{d:path(f,-2.2,2.2,A.sx,A.sy),fill:'none',stroke:'#7048e8','stroke-width':3},A.g);
+  el('line',{x1:A.sx(a),y1:A.sy(f(a)),x2:A.sx(b),y2:A.sy(f(b)),stroke:bad?'#c92a2a':'#2b8a3e','stroke-width':2.5},A.g);
+  [a,b].forEach(x=>el('circle',{cx:A.sx(x),cy:A.sy(f(x)),r:5,fill:'#1d2433'},A.g));
+  el('text',{x:A.sx(0)+8,y:24,'font-size':13,'font-weight':800,fill:'#7048e8'},$('cvSvg'),'f(x) = '+nm);
+  let mn=1e9,mx=-1e9;for(let x=-2;x<=2;x+=0.02){mn=Math.min(mn,f2(x));mx=Math.max(mx,f2(x));}const B=axes2($('d2Svg'),[-2.2,2.2],[Math.min(mn,-1)*1.15,Math.max(mx,1)*1.45]);
+  el('path',{d:path(f2,-2.2,2.2,B.sx,B.sy),fill:'none',stroke:'#e0661b','stroke-width':2.5},B.g);
+  for(let x=-2;x<=2;x+=0.04)if(f2(x)<-1e-9)el('rect',{x:B.sx(x)-2,y:B.sy(0),width:4,height:Math.max(0,B.sy(f2(x))-B.sy(0)),fill:'#ffc9c9'},B.g);
+  el('text',{x:B.sx(0)+8,y:24,'font-size':12,'font-weight':800,fill:'#e0661b'},$('d2Svg'),'f\'\'(x) = '+d2);
+  const neg=mn<-1e-9,conv=!neg;
+  $('cvLog').innerHTML=`f''(x) = <b>${d2}</b> → ${conv?'<b style="color:#2b8a3e">≥ 0 partout : f est convexe</b>':'<b style="color:#c92a2a">devient négative (zone rose) : f n\'est pas convexe</b>'}.<br>Corde de ${fmt(a,1)} à ${fmt(b,1)} : ${bad?'elle passe <b>sous</b> la courbe quelque part (rouge).':'elle reste <b>au-dessus</b> de la courbe (vert).'}`+(uk==='x4'?'<br><span class="note">x⁴ : f\'\'(0) = 0, et pourtant f est (strictement) convexe : c\'est pour ça que la condition est « ≥ 0 », pas « &gt; 0 ».</span>':'');
+  document.querySelectorAll('[data-u]').forEach(x=>x.classList.toggle('sel',x.dataset.u===uk));}
+document.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{uk=x.dataset.u;renderCv();});$('ua').oninput=renderCv;$('ub').oninput=renderCv;renderCv();
+
+// ========== sélecteur ==========
+$('fBtns').innerHTML=Object.entries(F).map(([k,o])=>`<button data-f="${k}">${o.name}</button>`).join('');
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fk=b.dataset.f;renderAll();});
+$('px').oninput=e=>{PX=+e.target.value;renderAll();};$('py').oninput=e=>{PY=+e.target.value;renderAll();};
+
+// ===== 3 : contours + gradient =====
+function renderCt(){const s=$('ctSvg');s.innerHTML='';const fn=F[fk].f,R=2,W=400,sx=v=>(v+R)/(2*R)*W,sy=v=>W-(v+R)/(2*R)*W;
+  const n=80,vals=[];let mn=1e9,mx=-1e9;for(let i=0;i<=n;i++){vals.push([]);for(let j=0;j<=n;j++){const v=fn(-R+2*R*i/n,-R+2*R*j/n);vals[i].push(v);mn=Math.min(mn,v);mx=Math.max(mx,v);}}
+  const cell=W/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const t=(vals[i][j]-mn)/((mx-mn)||1);el('rect',{x:i*cell,y:W-(j+1)*cell,width:cell+0.5,height:cell+0.5,fill:`hsl(${220-200*Math.pow(t,0.6)},65%,${88-20*Math.pow(t,0.6)}%)`},s);}
+  const levels=14;for(let L=1;L<levels;L++){const c=mn+(mx-mn)*Math.pow(L/levels,1.8);const segs=[];
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){const v=[vals[i][j],vals[i+1][j],vals[i+1][j+1],vals[i][j+1]],p=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],pts=[];
+      for(let k=0;k<4;k++){const a=v[k],b=v[(k+1)%4];if((a<c)!==(b<c)){const t=(c-a)/(b-a);pts.push([p[k][0]+(p[(k+1)%4][0]-p[k][0])*t,p[k][1]+(p[(k+1)%4][1]-p[k][1])*t]);}}
+      if(pts.length>=2)segs.push(`M${pts[0][0]*cell},${W-pts[0][1]*cell}L${pts[1][0]*cell},${W-pts[1][1]*cell}`);}
+    el('path',{d:segs.join(''),stroke:'#495057','stroke-width':.8,fill:'none',opacity:.7},s);}
+  el('line',{x1:0,x2:W,y1:sy(0),y2:sy(0),stroke:'#1d2433',opacity:.4},s);el('line',{x1:sx(0),x2:sx(0),y1:0,y2:W,stroke:'#1d2433',opacity:.4},s);
+  el('text',{x:W-6,y:sy(0)-6,'text-anchor':'end','font-size':13,'font-weight':800,fill:'#e0661b'},s,'x₁');el('text',{x:sx(0)+6,y:16,'font-size':13,'font-weight':800,fill:'#1c7ed6'},s,'x₂');
+  const g=F[fk].g(PX,PY),len=Math.hypot(...g),k=len>1e-9?Math.min(1.1,0.9/Math.sqrt(len))*1:0;
+  const defs=el('defs',{},s),m=el('marker',{id:'ga',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:'#c92a2a'},m);
+  if(len>1e-9){const ux=g[0]/len,uy=g[1]/len,L=Math.min(1.4,0.35+0.25*Math.log(1+len));el('line',{x1:sx(PX),y1:sy(PY),x2:sx(PX+ux*L),y2:sy(PY+uy*L),stroke:'#c92a2a','stroke-width':3.5,'marker-end':'url(#ga)'},s);}
+  el('circle',{cx:sx(PX),cy:sy(PY),r:6,fill:'#1d2433',stroke:'#fff','stroke-width':2},s);
+  s.onclick=e=>{const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*4-2,y=2-(e.clientY-r.top)/r.height*4;PX=Math.round(x*20)/20;PY=Math.round(y*20)/20;$('px').value=PX;$('py').value=PY;renderAll();};
+  const o=F[fk];$('gLog').innerHTML=`<b>${o.name}</b><br><span style="color:#e0661b">∂f/∂x₁ = ${o.gT[0]}</span><br><span style="color:#1c7ed6">∂f/∂x₂ = ${o.gT[1]}</span><br>Au point (${fmt(PX)} ; ${fmt(PY)}) : <b>∇f = (${fmt(g[0])} ; ${fmt(g[1])})</b>`+(len<1e-9?'<br>Gradient nul : <b>point critique</b> (minimum, maximum ou col). La hessienne dira lequel.':'');}
+
+// ===== 4 + 5 =====
+function cell(txt,val,c){return `<div style="background:${c}"><span style="font-size:.78rem;color:#5b6475">${txt}</span><br>${val}</div>`;}
+function renderH(){const o=F[fk],[a,b,d]=o.H(PX,PY);
+  $('hCalc').innerHTML=`<b>${o.name}</b><br><span class="note">Gradient : (${o.gT[0]} ; ${o.gT[1]})</span>
+   <div class="formula" style="white-space:normal">H(x₁, x₂) = <span class="mat">${cell('∂/∂x₁ de '+o.gT[0],o.HT[0],'#fff4e6')}${cell('∂/∂x₂ de '+o.gT[0],o.HT[1],'#f3f0ff')}${cell('∂/∂x₁ de '+o.gT[1],o.HT[2],'#f3f0ff')}${cell('∂/∂x₂ de '+o.gT[1],o.HT[3],'#e7f5ff')}</span></div>
+   <div class="formula">H(${fmt(PX)} ; ${fmt(PY)}) = <span class="mat"><div>${fmt(a)}</div><div>${fmt(b)}</div><div>${fmt(b)}</div><div>${fmt(d)}</div></span></div>
+   <div class="verdict v-ok" style="font-weight:600">Schwarz ✓ : les deux cases hors diagonale valent <b>${o.HT[1]}</b>. ${o.note}</div>`;
+  const[l1,l2,det,tr]=eig([a,b,d]);let k;if(det<-1e-9)k='neg';else if(Math.abs(det)<1e-9)k='zero';else k=tr>0?'pospos':'posneg';
+  document.querySelectorAll('#sgTab tr').forEach(r=>r.classList.toggle('on',r.dataset.k===k));
+  const sdp=l1>=-1e-9;
+  $('eigCalc').innerHTML=`<div class="box"><b>Au point (${fmt(PX)} ; ${fmt(PY)})</b><br>
+    det = ${fmt(a)}×${fmt(d)} − ${fmt(b)}×${fmt(b)} = <b>${fmt(det)}</b><br>trace = ${fmt(a)} + ${fmt(d)} = <b>${fmt(tr)}</b><br>
+    valeurs propres : λ₁ = <b>${fmt(l1)}</b>, λ₂ = <b>${fmt(l2)}</b><br><span class="note">(vérif : λ₁λ₂ = ${fmt(l1*l2)}, λ₁+λ₂ = ${fmt(l1+l2)})</span></div>
+    <div class="verdict ${sdp?(l1>1e-9?'v-ok':'v-warn'):'v-bad'}">${det<-1e-9?'det &lt; 0 : valeurs propres de signes opposés → <b>pas SDP</b> en ce point.':sdp?(l1>1e-9?'Les deux valeurs propres sont &gt; 0 : H est <b>définie positive</b> (donc aussi SDP) en ce point.':'Une valeur propre nulle, l\'autre ≥ 0 : H est <b>semi-définie positive</b> en ce point.'):'Les deux valeurs propres sont négatives : H est définie négative (surface en dôme) → pas SDP.'}</div>`;
+  return[a,b,d,l1,l2];}
+
+// ===== 6 : vᵀHv =====
+function renderQ([a,b,d,l1,l2]){const th=+$('th').value*Math.PI/180;$('thv').textContent=$('th').value+'°';const v=[Math.cos(th),Math.sin(th)];const q=a*v[0]*v[0]+2*b*v[0]*v[1]+d*v[1]*v[1];
+  // cercle des directions
+  const s=$('vSvg');s.innerHTML='';const cx=200,cy=160,R=110;
+  for(let t=0;t<360;t+=3){const r=t*Math.PI/180,qq=a*Math.cos(r)**2+2*b*Math.cos(r)*Math.sin(r)+d*Math.sin(r)**2;el('line',{x1:cx+Math.cos(r)*R,y1:cy-Math.sin(r)*R,x2:cx+Math.cos(r+0.06)*R,y2:cy-Math.sin(r+0.06)*R,stroke:qq>=-1e-9?'#2b8a3e':'#c92a2a','stroke-width':8},s);}
+  el('line',{x1:cx-R-20,x2:cx+R+20,y1:cy,y2:cy,stroke:'#e0661b',opacity:.5},s);el('line',{x1:cx,x2:cx,y1:cy-R-20,y2:cy+R+20,stroke:'#1c7ed6',opacity:.5},s);
+  const defs=el('defs',{},s),m=el('marker',{id:'va',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:'#7048e8'},m);
+  el('line',{x1:cx,y1:cy,x2:cx+v[0]*(R-12),y2:cy-v[1]*(R-12),stroke:'#7048e8','stroke-width':4,'marker-end':'url(#va)'},s);
+  el('text',{x:cx+v[0]*(R+26),y:cy-v[1]*(R+26)+4,'text-anchor':'middle','font-size':14,'font-weight':800,fill:'#7048e8'},s,'v');
+  el('text',{x:200,y:20,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#5b6475'},s,'directions : vert si vᵀHv ≥ 0, rouge si < 0');
+  // courbe q(θ)
+  const qs=[];for(let t=0;t<=180;t+=2){const r=t*Math.PI/180;qs.push(a*Math.cos(r)**2+2*b*Math.cos(r)*Math.sin(r)+d*Math.sin(r)**2);}
+  const lo=Math.min(...qs,0),hi=Math.max(...qs,0.5),pd=(hi-lo)*0.1+0.2;const A=axes2($('qSvg'),[0,180],[lo-pd,hi+pd],{pl:40});
+  el('rect',{x:A.pl,y:A.sy(0),width:A.W-A.pl-A.pr,height:Math.max(0,A.sy(lo-pd)-A.sy(0)),fill:'#fff0f0'},A.g);
+  el('path',{d:path(t=>{const r=t*Math.PI/180;return a*Math.cos(r)**2+2*b*Math.cos(r)*Math.sin(r)+d*Math.sin(r)**2;},0,180,A.sx,A.sy,2),fill:'none',stroke:'#7048e8','stroke-width':2.8},A.g);
+  el('circle',{cx:A.sx(+$('th').value),cy:A.sy(q),r:6,fill:'#7048e8'},A.g);
+  el('text',{x:A.W-12,y:A.H-8,'text-anchor':'end','font-size':11,'font-weight':700},$('qSvg'),'θ (degrés)');el('text',{x:46,y:22,'font-size':12,'font-weight':800,fill:'#7048e8'},$('qSvg'),'vᵀHv');
+  el('line',{x1:A.pl,x2:A.W-A.pr,y1:A.sy(l1),y2:A.sy(l1),stroke:'#c2255c','stroke-dasharray':'4 4'},A.g);el('line',{x1:A.pl,x2:A.W-A.pr,y1:A.sy(l2),y2:A.sy(l2),stroke:'#c2255c','stroke-dasharray':'4 4'},A.g);
+  el('text',{x:A.W-14,y:A.sy(l2)-4,'text-anchor':'end','font-size':10.5,fill:'#c2255c','font-weight':700},A.g,'λ₂ (max)');el('text',{x:A.W-14,y:A.sy(l1)+13,'text-anchor':'end','font-size':10.5,fill:'#c2255c','font-weight':700},A.g,'λ₁ (min)');
+  $('qLog').innerHTML=`v = (${fmt(v[0])} ; ${fmt(v[1])}) → vᵀHv = ${fmt(a)}·${fmt(v[0])}² + 2·${fmt(b)}·${fmt(v[0])}·${fmt(v[1])} + ${fmt(d)}·${fmt(v[1])}² = <b>${fmt(q)}</b> (${q>1e-9?'la surface se courbe vers le haut dans cette direction':q<-1e-9?'<b style="color:#c92a2a">la surface se courbe vers le bas</b> dans cette direction':'plat dans cette direction'}).<br>`+
+    `<span class="note">Quand v tourne, vᵀHv varie entre λ₁ = ${fmt(l1)} et λ₂ = ${fmt(l2)} (pointillés) : il est ≥ 0 dans toutes les directions <b>exactement</b> quand la plus petite valeur propre est ≥ 0.</span>`;}
+
+// ===== 7 : carte =====
+function renderMap(){const s=$('mapSvg');s.innerHTML='';const o=F[fk],R=2,W=340,n=40,c=W/n,off=10;let badPt=null,anyBad=false;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=-R+2*R*(i+.5)/n,y=-R+2*R*(j+.5)/n;const l1=eig(o.H(x,y))[0];if(l1<-1e-9){anyBad=true;if(!badPt||Math.hypot(x,y)<Math.hypot(...badPt))badPt=[x,y];}
+    el('rect',{x:off+i*c,y:off+W-(j+1)*c,width:c+.4,height:c+.4,fill:l1<-1e-9?`hsl(0,70%,${Math.max(55,85+l1*4)}%)`:l1<1e-9?'#fff3bf':`hsl(130,45%,${Math.max(55,88-l1*3)}%)`},s);}
+  const sx=v=>off+(v+R)/(2*R)*W,sy=v=>off+W-(v+R)/(2*R)*W;
+  el('line',{x1:off,x2:off+W,y1:sy(0),y2:sy(0),stroke:'#1d2433',opacity:.4},s);el('line',{x1:sx(0),x2:sx(0),y1:off,y2:off+W,stroke:'#1d2433',opacity:.4},s);
+  el('circle',{cx:sx(PX),cy:sy(PY),r:6,fill:'#1d2433',stroke:'#fff','stroke-width':2},s);
+  el('text',{x:off+W/2,y:off+W+22,'text-anchor':'middle','font-size':11.5,fill:'#5b6475'},s,'carte de [−2, 2]² : plus petite valeur propre de H');
+  const v=$('cvxVerdict');
+  if(anyBad){const l=eig(o.H(...(fk==='f2'?[0,0]:badPt)))[0];const pt=fk==='f2'?'(0, 0)':`(${fmt(badPt[0])} ; ${fmt(badPt[1])})`;v.className='verdict v-bad';
+    v.innerHTML=`<b>${o.name}</b> n'est <b>pas convexe</b> sur ℝ² : en ${pt}, la hessienne a une valeur propre <b>négative</b> (λ₁ = ${fmt(l)}). Un seul point où ça échoue suffit.`+(fk==='f2'?'<br><span style="font-weight:600">Remarque : loin de l\'axe x₁ = 0 (|x₁| ≥ ≈ 0,61), la carte est verte. Être « convexe par endroits » ne suffit pas.</span>':'');}
+  else{v.className='verdict v-ok';v.innerHTML=`<b>${o.name}</b> est <b>convexe</b> sur ℝ² : la hessienne est semi-définie positive en tout point (aucune valeur propre négative).`+(fk==='x4'?' En (0, 0), H = 0 : SDP, mais pas définie positive.':fk==='vallee'?' Une valeur propre est nulle partout : convexe, mais pas strictement.':'');}}
+
+function renderAll(){$('pxv').textContent=fmt(PX);$('pyv').textContent=fmt(PY);document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('sel',b.dataset.f===fk));
+  renderCt();const h=renderH();renderQ(h);renderMap();}
+$('th').oninput=()=>renderQ(renderH());
+renderAll();
+</script>
+</body>
+</html>

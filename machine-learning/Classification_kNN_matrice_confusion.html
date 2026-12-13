@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approches de classification, k-NN et matrice de confusion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff; --hl:#fff3bf;
+  --cat:#e8590c; --dog:#1c7ed6; --rab:#2b8a3e; --gen:#7048e8; --dis:#c2255c; --exe:#0c8599;
+  --tp:#2b8a3e; --tn:#5c7cfa; --fp:#c92a2a; --fn:#f08c00;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.05rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 22px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:14px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:820px){.three{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+input[type=range]{flex:1;min-width:130px}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.96rem;margin:8px 0;min-height:44px}
+.ap{border-radius:12px;padding:14px;border:2px solid}
+.ap h3{margin:0 0 4px}
+.ap .q{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff;font-style:italic;font-size:.95rem}
+.ap ul{margin:6px 0 0;padding-left:18px}
+.formula{font-family:"JetBrains Mono",monospace;font-size:.98rem;background:#f4f5f8;border-radius:10px;padding:9px 12px;margin:8px 0;text-align:center;overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);margin-top:6px}
+.legend b.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:5px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
+table.t{border-collapse:collapse;width:100%;font-size:.94rem}
+table.t th,table.t td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-size:.8rem;color:var(--muted)}
+table.s{border-collapse:collapse;width:100%;font-size:.9rem}
+table.s td,table.s th{padding:4px 7px;border-bottom:1px solid var(--line);text-align:center}
+table.s th{font-size:.78rem;color:var(--muted)}
+table.s td{font-family:"JetBrains Mono",monospace}
+.steps{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.steps .st{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:#f4f5f8;font-size:.95rem}
+.steps .st b.k{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--exe);color:#fff}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.pc{grid-template-columns:1fr}}
+.pc .box ul{margin:4px 0 0;padding-left:18px}.pc .box li{margin:3px 0}
+.cm{border-collapse:collapse;font-family:"JetBrains Mono",monospace;font-size:1rem;margin:6px auto}
+.cm td,.cm th{border:1px solid var(--line);padding:10px 14px;text-align:center;min-width:70px}
+.cm th{font-family:"Source Sans 3",sans-serif;font-size:.85rem;color:var(--muted);background:#f8f9fa;font-weight:700}
+.cm td b{display:block;font-size:1.3rem}
+.cm td span{font-size:.75rem;font-family:"Source Sans 3",sans-serif;font-weight:700}
+.cm .clk{cursor:pointer}
+.met{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+@media(max-width:820px){.met{grid-template-columns:repeat(2,1fr)}}
+.met .m{background:#f4f5f8;border-radius:10px;padding:8px 10px}
+.met .m .k{font-size:.78rem;color:var(--muted);font-weight:700}
+.met .m .v{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:1.05rem}
+.met .m .f{font-size:.78rem;color:var(--muted);font-family:"JetBrains Mono",monospace}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.note{color:var(--muted);font-size:.9rem}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Approches de classification, k-NN et matrice de confusion</h1>
+<p class="sub">Fiche de révision. Trois façons d'apprendre à classer (générative, discriminante, par exemples), l'algorithme des k plus proches voisins, et comment évaluer un classifieur avec la matrice de confusion.</p>
+
+<!-- 1-3 -->
+<h2><span class="n">1</span>Trois façons d'apprendre à classer</h2>
+<div class="three">
+  <div class="ap" style="border-color:var(--gen);background:#f6f4ff">
+    <h3 style="color:var(--gen)">Générative</h3><b>Apprendre comment les données sont générées</b>
+    <p style="margin:6px 0 0">Le modèle apprend à quoi ressemble <b>chaque catégorie</b> et quelles caractéristiques la composent :</p>
+    <ul><li>la distribution des caractéristiques des chats ;</li><li>la distribution des caractéristiques des chiens ;</li><li>pour une nouvelle image, il calcule à quelle catégorie elle a le plus de chances d'appartenir.</li></ul>
+    <p class="note" style="margin:6px 0 0">Comme étudier séparément les chats et les chiens avant d'essayer de les reconnaître.</p>
+    <div class="q">« Cette observation ressemble-t-elle davantage à ce que je connais des chats ou des chiens ? »</div>
+  </div>
+  <div class="ap" style="border-color:var(--dis);background:#fff5f8">
+    <h3 style="color:var(--dis)">Discriminante</h3><b>Apprendre à séparer les classes</b>
+    <p style="margin:6px 0 0">Au lieu d'apprendre comment chaque catégorie est générée, le modèle apprend <b>directement ce qui les différencie</b> :</p>
+    <ul><li>il apprend une <b>frontière de décision</b> qui sépare les deux catégories ;</li><li>sans chercher à modéliser toute leur distribution.</li></ul>
+    <p class="note" style="margin:6px 0 0">Comme apprendre directement les différences entre chats et chiens.</p>
+    <div class="q">« De quel côté de la frontière de décision se trouve cette observation ? »</div>
+  </div>
+  <div class="ap" style="border-color:var(--exe);background:#f0fafb">
+    <h3 style="color:var(--exe)">Par exemplification</h3><b>Apprendre à partir d'exemples mémorisés</b>
+    <p style="margin:6px 0 0">Le modèle <b>conserve des exemples</b> de chaque catégorie :</p>
+    <ul><li>il mémorise des images de chats et de chiens ;</li><li>pour une nouvelle image, il cherche les exemples qui lui ressemblent le plus ;</li><li>il attribue la classe du plus proche, ou de la majorité des proches.</li></ul>
+    <p class="note" style="margin:6px 0 0">Comme reconnaître un animal en le comparant à ceux déjà vus. Exemple : k-NN.</p>
+    <div class="q">« Parmi les exemples que je connais, lesquels ressemblent le plus à cette observation ? »</div>
+  </div>
+</div>
+
+<h2><span class="n">2</span>Le même problème, trois façons de le résoudre <span class="tag">clique sur le graphe</span></h2>
+<div class="card">
+  <div class="controls"><span class="lbl">Approche :</span><button data-m="gen">Générative</button><button data-m="dis">Discriminante</button><button data-m="exe">Exemplification (5-NN)</button></div>
+  <div class="two">
+    <div><svg id="apSvg" viewBox="0 0 440 440" style="cursor:crosshair"></svg>
+      <div class="legend"><span><b class="dot" style="background:var(--cat)"></b>chats</span><span><b class="dot" style="background:var(--dog)"></b>chiens</span><span>★ nouvelle observation (clique pour la déplacer)</span></div></div>
+    <div><div class="log" id="apLog" style="margin-top:0"></div><div class="box" id="apWhat"></div></div>
+  </div>
+</div>
+
+<h2><span class="n">3</span>Comparaison des trois approches</h2>
+<div class="card">
+  <table class="t">
+    <tr><th>Approche</th><th>Ce que le modèle apprend</th><th>Principe</th><th>Exemples d'algorithmes</th></tr>
+    <tr><td><b style="color:var(--gen)">Générative</b></td><td>La distribution des données par classe : P(x | y), et P(y)</td><td>Comprendre comment les données sont générées, puis appliquer Bayes</td><td>Bayes naïf, analyse discriminante gaussienne</td></tr>
+    <tr><td><b style="color:var(--dis)">Discriminante</b></td><td>La relation entre X et Y : P(y | x) ou la frontière de décision</td><td>Séparer les classes</td><td>Régression logistique, SVM, réseaux de neurones</td></tr>
+    <tr><td><b style="color:var(--exe)">Exemplification</b></td><td>Des exemples représentatifs ou mémorisés</td><td>Comparer avec les exemples connus</td><td>k-NN</td></tr>
+  </table>
+  <div class="formula" style="margin-top:12px">Générative : P(y | x) = P(x | y) · P(y) / P(x)  (Bayes)<br>Discriminante : P(y | x) directement</div>
+  <div class="two" style="margin-top:10px">
+    <div class="box"><b>Une analogie pour ne plus les confondre</b> : reconnaître des pommes et des oranges.<ul style="margin:6px 0 0;padding-left:18px"><li><b style="color:var(--gen)">Générative</b> : tu apprends les caractéristiques et la distribution des pommes et des oranges.</li><li><b style="color:var(--dis)">Discriminante</b> : tu apprends directement les différences qui les séparent.</li><li><b style="color:var(--exe)">Exemplification</b> : tu compares le fruit inconnu aux pommes et oranges déjà vues.</li></ul></div>
+    <div class="box" style="background:#fff3bf"><b>Le point essentiel</b><ul style="margin:6px 0 0;padding-left:18px"><li>Générative = apprendre les <b>distributions</b>.</li><li>Discriminante = apprendre à <b>distinguer</b> les classes.</li><li>Exemplification = apprendre par <b>comparaison</b> avec des exemples.</li></ul><p style="margin:6px 0 0">Les trois peuvent résoudre le même problème de classification, mais elles n'apprennent pas de la même manière.</p></div>
+  </div>
+</div>
+
+<!-- k-NN -->
+<h2><span class="n">4</span>Les k plus proches voisins (k-NN) <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0"><b>Principe</b> : la forme à classer est comparée aux formes <b>déjà classées</b> ; on lui affecte la <b>classe la plus représentée</b> parmi les <b>k plus proches</b> d'elle.</p>
+  <div class="two">
+    <div>
+      <div class="box"><b>Proximité</b> : quantifiée par une <b>mesure de similarité</b>. La plus utilisée est la <b>distance</b>, par exemple euclidienne : plus la distance est petite, plus la similarité est grande.<br><b>Démarrage</b> : il faut un certain nombre d'<b>exemples dont la classe est connue</b>, auxquels on compare les premiers vecteurs à classer.<br><b>Paramètres réglables</b> : le nombre d'exemples connus, la valeur de <b>k</b>, la <b>mesure de similarité</b>.</div>
+      <h3>L'algorithme, pour chaque vecteur à classer</h3>
+      <div class="steps" id="knnSteps"></div>
+    </div>
+    <div>
+      <div class="controls"><span class="lbl">k =</span><input type="range" id="kS" min="1" max="15" step="1" value="3"><b class="mono" id="kV" style="width:28px"></b></div>
+      <div class="controls"><span class="lbl">Distance :</span><button data-d="e">euclidienne</button><button data-d="m">Manhattan</button>
+        <span class="lbl" style="margin-left:8px">Classes :</span><button data-c="2">2</button><button data-c="3">3</button><button id="tieB">Montrer une égalité</button></div>
+      <svg id="knnSvg" viewBox="0 0 440 440" style="cursor:crosshair"></svg>
+      <div class="legend"><span><b class="dot" style="background:var(--cat)"></b>chats</span><span><b class="dot" style="background:var(--dog)"></b>chiens</span><span id="rabLeg"><b class="dot" style="background:var(--rab)"></b>lapins</span><span>fond : classe donnée à chaque zone (gris = égalité)</span></div>
+    </div>
+  </div>
+  <div class="log" id="knnLog"></div>
+</div>
+
+<h2><span class="n">5</span>Choisir k, et les cas indécidables</h2>
+<div class="card">
+  <div class="two">
+    <div class="box" style="border-left:5px solid var(--fp);border-radius:0 12px 12px 0"><b>Petite valeur de k</b> : permet des <b>frontières compliquées</b> entre les classes, mais grande <b>sensibilité au bruit</b> → <b>surapprentissage</b> (overfitting). <span class="note">Avec k = 1, le chat isolé parmi les chiens se crée sa propre petite zone.</span></div>
+    <div class="box" style="border-left:5px solid var(--dog);border-radius:0 12px 12px 0"><b>Grande valeur de k</b> : frontières <b>lisses</b>, <b>insensibilité au bruit</b>, mais risque de <b>sous-apprentissage</b> (underfitting), et il faut <b>beaucoup d'exemples initiaux</b>. <span class="note">Fais monter k dans le graphe : la zone du chat isolé disparaît.</span></div>
+  </div>
+  <h3>Les cas indécidables</h3>
+  <p style="margin-top:0">La règle « classe la plus représentée » ne décide pas toujours : par exemple <b>k = 3 avec 3 classes</b>, et un voisin de chaque classe (1 – 1 – 1). Clique « Montrer une égalité » avec 3 classes. Deux remèdes :</p>
+  <ul style="margin:0;padding-left:20px"><li><b>contraindre k</b> par rapport au nombre de classes : k ne doit pas être un multiple du nombre de classes (avec 2 classes, k impair). Ça réduit les égalités sans toutes les supprimer : avec 3 classes, k = 5 peut encore donner 2 – 2 – 1 ;</li>
+  <li><b>ajouter une règle de décision</b>, par exemple les <b>distances minimales</b> : parmi les classes à égalité, on garde celle dont les voisins sont les plus proches (somme des distances la plus petite). C'est la règle utilisée dans le graphe.</li></ul>
+</div>
+
+<h2><span class="n">6</span>Propriétés, avantages, inconvénients</h2>
+<div class="card">
+  <div class="pc">
+    <div class="box" style="background:#e6f4ea"><b style="color:var(--tp)">Avantages</b><ul>
+      <li><b>Pas de modèle à apprendre</b> : on garde les exemples (lazy learning, apprentissage « paresseux »), donc l'apprentissage est rapide.</li>
+      <li><b>Pas d'hypothèse</b> sur la distribution des données.</li>
+      <li>Adapté aux domaines où chaque classe est représentée par <b>plusieurs prototypes</b>.</li>
+      <li><b>Incrémental</b> : ajouter un exemple, c'est juste l'ajouter à la base.</li>
+      <li>Bonnes performances. Quand le nombre d'exemples devient très grand, l'erreur du 1-NN est au plus le double de l'erreur minimale possible (erreur de Bayes), et le k-NN s'en approche quand k grandit avec les données.</li></ul></div>
+    <div class="box" style="background:#fdecec"><b style="color:var(--fp)">Inconvénients</b><ul>
+      <li>Il faut <b>garder toute la base</b> d'exemples sous la main.</li>
+      <li><b>Lenteur de prédiction</b> : on passe en revue tous les individus de la base à chaque fois. Le coût de calcul augmente avec le nombre de vecteurs déjà classés.</li>
+      <li><b>Paramétrage difficile</b> : la taille de k, la mesure de similarité.</li>
+      <li><b>Impossible d'interpréter</b> un classement : il n'y a pas de règle à lire, juste « tes voisins sont comme ça ».</li>
+      <li>Cas <b>indécidables</b> (égalités dans le vote).</li>
+      <li>Si chaque vecteur classé est <b>ajouté à la base</b> et sert ensuite de référence (version incrémentale), le résultat dépend de <b>l'ordre de présentation</b> : d'où l'importance d'une bonne initialisation.</li></ul></div>
+  </div>
+</div>
+
+<!-- confusion -->
+<h2><span class="n">7</span>La matrice de confusion (2 classes) <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">On compare, pour chaque donnée de test, sa <b>vraie classe</b> et la <b>classe prédite</b>. Exemple : un classifieur (régression logistique) qui donne un score, et on prédit + quand le score dépasse un seuil.</p>
+  <div class="two">
+    <div>
+      <table class="cm" id="cmB"></table>
+      <table class="t" style="margin-top:8px;font-size:.92rem">
+        <tr><td><b style="color:var(--tp)">TP</b> (vrai positif)</td><td>donnée <b>+</b> prédite <b>+</b> : correct</td></tr>
+        <tr><td><b style="color:var(--fn)">FN</b> (faux négatif)</td><td>donnée <b>+</b> prédite <b>−</b> : on l'a ratée</td></tr>
+        <tr><td><b style="color:var(--fp)">FP</b> (faux positif)</td><td>donnée <b>−</b> prédite <b>+</b> : fausse alerte</td></tr>
+        <tr><td><b style="color:var(--tn)">TN</b> (vrai négatif)</td><td>donnée <b>−</b> prédite <b>−</b> : correct</td></tr>
+      </table>
+      <p class="note">Pour retenir : la 2<sup>e</sup> lettre (P / N) est ce que le modèle a <b>prédit</b> ; la 1<sup>re</sup> (T / F) dit s'il a eu raison.</p>
+    </div>
+    <div>
+      <div class="controls"><span class="lbl">Seuil :</span><input type="range" id="thr" min="0" max="1" step="0.01" value="0.5"><b class="mono" id="thrV" style="width:50px"></b></div>
+      <svg id="thrSvg" viewBox="0 0 440 170"></svg>
+      <div class="met" id="metB"></div>
+    </div>
+  </div>
+</div>
+
+<h2><span class="n">8</span>Matrice de confusion multi-classe <span class="tag">clique sur une classe</span></h2>
+<div class="card">
+  <p style="margin-top:0">Même principe avec n classes : une matrice n × n, <b>lignes = classe réelle</b>, <b>colonnes = classe prédite</b>. La <b>diagonale</b> contient les bonnes réponses.</p>
+  <div class="two">
+    <div><table class="cm" id="cmM"></table><div class="controls" style="justify-content:center"><span class="lbl">Classe étudiée :</span><button data-k="0">chat</button><button data-k="1">chien</button><button data-k="2">lapin</button></div></div>
+    <div><div class="log" id="mLog" style="margin-top:0"></div><div class="met" id="metM"></div></div>
+  </div>
+  <div class="box" style="margin-top:10px"><b>Mesures globales ou par classe</b> : l'<b>accuracy</b> (taux de bonnes réponses) et le <b>taux d'erreur</b> (error rate = 1 − accuracy) sont des mesures <b>globales</b>, pour toutes les classes à la fois. Les autres mesures (précision, rappel, F1) se calculent <b>par classe</b> : on regarde une classe contre toutes les autres, et on retombe sur un TP / FP / FN / TN de cette classe.</div>
+</div>
+
+<!-- recap -->
+<h2><span class="n">✓</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>Générative</b> = apprendre la distribution de chaque classe P(x | y) puis Bayes. <b>Discriminante</b> = apprendre directement la frontière ou P(y | x). <b>Exemplification</b> = garder les exemples et comparer (k-NN).</li>
+  <li><b>k-NN</b> : mesurer la similarité avec tous les exemples classés → garder les k plus proches → vote majoritaire.</li>
+  <li>Paramètres : nombre d'exemples connus, <b>k</b>, <b>mesure de similarité</b> (distance euclidienne le plus souvent).</li>
+  <li><b>k petit</b> → frontières compliquées, sensible au bruit (overfitting). <b>k grand</b> → frontières lisses, insensible au bruit (underfitting), beaucoup d'exemples nécessaires.</li>
+  <li><b>Égalités</b> : k non multiple du nombre de classes, ou règle supplémentaire (distances minimales).</li>
+  <li>+ pas de modèle, pas d'hypothèse, incrémental. − garder la base, prédiction lente, k difficile à régler, pas interprétable.</li>
+  <li><b>TP</b> : + prédit +. <b>FN</b> : + prédit −. <b>FP</b> : − prédit +. <b>TN</b> : − prédit −.</li>
+  <li><b>Accuracy</b> = (TP + TN) / total et <b>taux d'erreur</b> = 1 − accuracy : globales. <b>Précision</b> = TP / (TP + FP), <b>rappel</b> = TP / (TP + FN) : par classe.</li>
+</ol>
+</div>
+
+<div class="sig"><span class="note">Fiche de révision : approches de classification, k-NN et matrice de confusion</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>{const r=Math.round(v*10**d)/10**d;return(Object.is(r,-0)?0:r).toString().replace('.',',');};
+const pct=v=>isFinite(v)?fmt(v*100,1)+' %':'–';
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const R=rng(7);const gauss=()=>{const u=R()||1e-9,v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const cl=v=>Math.min(0.97,Math.max(0.03,v));
+const NAMES=['chat','chien','lapin'],COL=['#e8590c','#1c7ed6','#2b8a3e'],BG=['#ffe8cc','#d0ebff','#d3f9d8'];
+const DATA=[];
+for(let i=0;i<16;i++){const a=gauss(),b=gauss();DATA.push([cl(0.32+0.11*a),cl(0.32+0.1*(0.6*a+0.8*b)),0]);}
+for(let i=0;i<16;i++){const a=gauss(),b=gauss();DATA.push([cl(0.68+0.11*a),cl(0.64+0.11*(0.5*a+0.87*b)),1]);}
+DATA.push([0.72,0.7,0]);
+const RAB=[];for(let i=0;i<12;i++){RAB.push([cl(0.27+0.07*gauss()),cl(0.76+0.06*gauss()),2]);}
+const sx=v=>30+v*400,sy=v=>410-v*400;
+function base(svg){svg.innerHTML='';for(let i=0;i<=10;i++){el('line',{x1:sx(i/10),x2:sx(i/10),y1:sy(0),y2:sy(1),stroke:'#f1f3f5'},svg);el('line',{y1:sy(i/10),y2:sy(i/10),x1:sx(0),x2:sx(1),stroke:'#f1f3f5'},svg);}
+  el('line',{x1:sx(0),x2:sx(1),y1:sy(0),y2:sy(0),stroke:'#adb5bd'},svg);el('line',{x1:sx(0),x2:sx(0),y1:sy(0),y2:sy(1),stroke:'#adb5bd'},svg);
+  el('text',{x:sx(1),y:sy(0)+22,'text-anchor':'end','font-size':12,'font-weight':700,fill:'#5b6475'},svg,'taille →');
+  el('text',{x:12,y:sy(1)+4,'font-size':12,'font-weight':700,fill:'#5b6475',transform:`rotate(-90 12 ${sy(0.5)})`,'text-anchor':'middle'},svg,'');
+  el('text',{x:sx(0)+4,y:sy(1)-2,'font-size':12,'font-weight':700,fill:'#5b6475'},svg,'↑ poids');}
+function star(svg,x,y,r=11){let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*0.45:r;d+=(i?'L':'M')+(sx(x)+rr*Math.cos(a)).toFixed(1)+','+(sy(y)+rr*Math.sin(a)).toFixed(1);}el('path',{d:d+'Z',fill:'#1d2433',stroke:'#fff','stroke-width':2},svg);}
+function pts(svg,D){D.forEach(p=>el('circle',{cx:sx(p[0]),cy:sy(p[1]),r:5.5,fill:COL[p[2]],stroke:'#fff','stroke-width':1.5},svg));}
+function grid(svg,fn,n=50){const c=400/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const k=fn((i+.5)/n,(j+.5)/n);el('rect',{x:sx(i/n),y:sy((j+1)/n),width:c+.5,height:c+.5,fill:k<0?'#e9ecef':BG[k],opacity:.75},svg);}}
+function clickPos(svg,e){const r=svg.getBoundingClientRect();return[cl(((e.clientX-r.left)/r.width*440-30)/400),cl((410-(e.clientY-r.top)/r.height*440)/400)];}
+
+// ===== modèles pour la section 2 =====
+const D2=DATA;
+const G=[0,1].map(c=>{const P=D2.filter(p=>p[2]===c),n=P.length,mx=P.reduce((s,p)=>s+p[0],0)/n,my=P.reduce((s,p)=>s+p[1],0)/n;
+  let a=0,b=0,d=0;P.forEach(p=>{a+=(p[0]-mx)**2;b+=(p[0]-mx)*(p[1]-my);d+=(p[1]-my)**2;});a/=n;b/=n;d/=n;return{m:[mx,my],S:[a,b,d],pri:n/D2.length};});
+const dens=(g,x,y)=>{const[a,b,d]=g.S,det=a*d-b*b,dx=x-g.m[0],dy=y-g.m[1];const q=(d*dx*dx-2*b*dx*dy+a*dy*dy)/det;return Math.exp(-q/2)/(2*Math.PI*Math.sqrt(det));};
+let W=[0,0,0];(function(){for(let it=0;it<4000;it++){let g=[0,0,0];D2.forEach(p=>{const z=W[0]+W[1]*p[0]+W[2]*p[1],s=1/(1+Math.exp(-z)),e=s-(p[2]===1?1:0);g[0]+=e;g[1]+=e*p[0];g[2]+=e*p[1];});for(let k=0;k<3;k++)W[k]-=2*g[k]/D2.length;}})();
+const sig=(x,y)=>1/(1+Math.exp(-(W[0]+W[1]*x+W[2]*y)));
+const dist=(a,b,m)=>m==='m'?Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]):Math.hypot(a[0]-b[0],a[1]-b[1]);
+function knn(D,q,k,m){const s=D.map(p=>({p,d:dist(p,q,m)})).sort((a,b)=>a.d-b.d).slice(0,k);const v=[0,0,0],sd=[0,0,0];s.forEach(o=>{v[o.p[2]]++;sd[o.p[2]]+=o.d;});
+  const mx=Math.max(...v),top=[0,1,2].filter(c=>v[c]===mx);let win=top[0],tie=top.length>1;if(tie){win=top.reduce((b,c)=>sd[c]<sd[b]?c:b,top[0]);}return{s,v,sd,top,win,tie};}
+
+let mode='gen',Q=[0.5,0.48];
+function renderAp(){const s=$('apSvg');base(s);
+  if(mode==='gen'){grid(s,(x,y)=>dens(G[0],x,y)*G[0].pri>=dens(G[1],x,y)*G[1].pri?0:1);
+    G.forEach((g,c)=>{const[a,b,d]=g.S,tr=a+d,dt=a*d-b*b,l1=tr/2+Math.sqrt(tr*tr/4-dt),l2=tr/2-Math.sqrt(tr*tr/4-dt),ang=Math.atan2(l1-a,b)*180/Math.PI;
+      [1,2].forEach(k=>el('ellipse',{cx:sx(g.m[0]),cy:sy(g.m[1]),rx:k*Math.sqrt(l1)*400,ry:k*Math.sqrt(l2)*400,transform:`rotate(${-ang} ${sx(g.m[0])} ${sy(g.m[1])})`,fill:'none',stroke:COL[c],'stroke-width':2,'stroke-dasharray':k===2?'6 4':''},s));});}
+  else if(mode==='dis'){grid(s,(x,y)=>sig(x,y)>=0.5?1:0);const y0=-(W[0]+W[1]*0)/W[2],y1=-(W[0]+W[1]*1)/W[2];el('line',{x1:sx(0),y1:sy(y0),x2:sx(1),y2:sy(y1),stroke:'#c2255c','stroke-width':3.5},s);}
+  else{grid(s,(x,y)=>knn(D2,[x,y],5,'e').win);const r=knn(D2,Q,5,'e');r.s.forEach(o=>el('line',{x1:sx(Q[0]),y1:sy(Q[1]),x2:sx(o.p[0]),y2:sy(o.p[1]),stroke:COL[o.p[2]],'stroke-width':2},s));}
+  pts(s,D2);star(s,...Q);
+  let t,w;
+  if(mode==='gen'){const a=dens(G[0],...Q)*G[0].pri,b=dens(G[1],...Q)*G[1].pri,pc=a/(a+b);
+    t=`<b style="color:#7048e8">« Ressemble-t-elle plus aux chats ou aux chiens ? »</b><br>p(x | chat)·P(chat) ∝ ${fmt(a,2)} ; p(x | chien)·P(chien) ∝ ${fmt(b,2)}<br>→ P(chat | x) = <b>${pct(pc)}</b> → <b style="color:${COL[pc>=.5?0:1]}">${pc>=.5?'chat':'chien'}</b>`;
+    w='<b>Ce que le modèle a appris</b> : une gaussienne par classe (centre + forme = les ellipses). Il sait <b>à quoi ressemble</b> un chat et un chien typiques, et pourrait même en générer de nouveaux. Pour classer, il compare les deux densités (avec Bayes).';}
+  else if(mode==='dis'){const p=sig(...Q);t=`<b style="color:#c2255c">« De quel côté de la frontière ? »</b><br>P(chien | x) = σ(w₀ + w₁·taille + w₂·poids) = <b>${pct(p)}</b> → <b style="color:${COL[p>=.5?1:0]}">${p>=.5?'chien':'chat'}</b>`;
+    w='<b>Ce que le modèle a appris</b> : seulement la <b>frontière</b> (la droite rose, régression logistique). Il ne sait pas à quoi ressemble un chat : il sait juste de quel côté il se trouve.';}
+  else{const r=knn(D2,Q,5,'e');t=`<b style="color:#0c8599">« Quels exemples connus lui ressemblent le plus ? »</b><br>Les 5 plus proches : ${r.v[0]} chat${r.v[0]>1?'s':''}, ${r.v[1]} chien${r.v[1]>1?'s':''} → <b style="color:${COL[r.win]}">${NAMES[r.win]}</b>`;
+    w='<b>Ce que le modèle a appris</b> : rien, il a <b>gardé tous les exemples</b>. À chaque nouvelle observation, il cherche ses voisins et les fait voter.';}
+  $('apLog').innerHTML=t;$('apWhat').innerHTML=w;
+  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('sel',b.dataset.m===mode));}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;renderAp();});
+$('apSvg').addEventListener('click',e=>{Q=clickPos($('apSvg'),e);renderAp();});
+
+// ===== section 4 : k-NN =====
+let K=3,DM='e',NC=2,QK=[0.55,0.52];
+function DK(){return NC===3?DATA.concat(RAB):DATA;}
+function renderKnn(){const D=DK();$('kV').textContent=K;const s=$('knnSvg');base(s);
+  grid(s,(x,y)=>{const r=knn(D,[x,y],K,DM);return r.tie?-1:r.win;},44);
+  const r=knn(D,QK,K,DM);const R0=r.s[r.s.length-1].d;
+  if(DM==='e')el('circle',{cx:sx(QK[0]),cy:sy(QK[1]),r:R0*400,fill:'none',stroke:'#1d2433','stroke-dasharray':'5 4','stroke-width':1.5},s);
+  else el('polygon',{points:[[R0,0],[0,R0],[-R0,0],[0,-R0]].map(p=>sx(QK[0]+p[0])+','+sy(QK[1]+p[1])).join(' '),fill:'none',stroke:'#1d2433','stroke-dasharray':'5 4','stroke-width':1.5},s);
+  r.s.forEach(o=>el('line',{x1:sx(QK[0]),y1:sy(QK[1]),x2:sx(o.p[0]),y2:sy(o.p[1]),stroke:COL[o.p[2]],'stroke-width':2},s));
+  pts(s,D);r.s.forEach(o=>el('circle',{cx:sx(o.p[0]),cy:sy(o.p[1]),r:9,fill:'none',stroke:'#1d2433','stroke-width':2},s));star(s,...QK);
+  const vs=[0,1,2].slice(0,NC).map(c=>`${NAMES[c]} : ${r.v[c]}`).join(', ');
+  $('knnSteps').innerHTML=`<div class="st"><b class="k">1</b><div>Mesurer la similarité entre le vecteur à classer et <b>tous</b> les vecteurs déjà classés : <b>${D.length} distances</b> ${DM==='e'?'euclidiennes':'de Manhattan'} calculées.</div></div>
+   <div class="st"><b class="k">2</b><div>Garder les <b>k = ${K}</b> vecteurs les plus similaires (distance la plus petite) : entourés sur le graphe, jusqu'à d = ${fmt(R0,3)}.</div></div>
+   <div class="st"><b class="k">3</b><div>Classe la plus représentée parmi eux (${vs}) → <b style="color:${COL[r.win]}">${NAMES[r.win]}</b>${r.tie?' <b style="color:#c92a2a">(égalité !)</b>':''}.</div></div>`;
+  let t=`Vote des ${K} plus proches voisins : ${vs}. `;
+  if(r.tie)t+=`<b style="color:#c92a2a">Cas indécidable</b> : ${r.top.map(c=>NAMES[c]).join(' et ')} sont à égalité. Règle supplémentaire des distances minimales : somme des distances ${r.top.map(c=>NAMES[c]+' = '+fmt(r.sd[c],3)).join(', ')} → <b style="color:${COL[r.win]}">${NAMES[r.win]}</b>.`;
+  else t+=`→ <b style="color:${COL[r.win]}">${NAMES[r.win]}</b>.`;
+  if(K===1)t+='<br><span class="note">k = 1 : regarde le chat isolé au milieu des chiens, il se crée sa propre petite zone orange. C\'est la sensibilité au bruit.</span>';
+  if(K>=11)t+='<br><span class="note">k grand : la frontière est lisse, le chat isolé n\'a plus d\'effet, mais les zones de chaque classe débordent.</span>';
+  if(NC===2&&K%2===0)t+='<br><span class="note">Avec 2 classes et k pair, les égalités (zones grises) apparaissent : choisis k impair.</span>';
+  $('knnLog').innerHTML=t;
+  document.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('sel',b.dataset.d===DM));document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('sel',+b.dataset.c===NC));
+  $('rabLeg').style.display=NC===3?'':'none';}
+$('kS').oninput=()=>{K=+$('kS').value;renderKnn();};
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{DM=b.dataset.d;renderKnn();});
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{NC=+b.dataset.c;renderKnn();});
+$('knnSvg').addEventListener('click',e=>{QK=clickPos($('knnSvg'),e);renderKnn();});
+$('tieB').onclick=()=>{if(NC===2&&K%2===1&&false){}
+  if(NC===2){K=K%2?K+1:K;}else{K=3;}$('kS').value=K;const D=DK();let best=null,bd=1e9;
+  for(let i=1;i<80;i++)for(let j=1;j<80;j++){const q=[i/80,j/80],r=knn(D,q,K,DM);if(r.tie){const d=Math.hypot(q[0]-0.45,q[1]-0.55);if(d<bd){bd=d;best=q;}}}
+  if(best)QK=best;renderKnn();};
+
+// ===== section 7 : matrice binaire =====
+const POS=[0.95,0.9,0.85,0.8,0.72,0.66,0.58,0.45,0.38,0.3],NEG=[0.62,0.5,0.42,0.35,0.28,0.22,0.18,0.12,0.08,0.05];
+function renderB(){const th=+$('thr').value;$('thrV').textContent=fmt(th);
+  const TP=POS.filter(v=>v>=th).length,FN=POS.length-TP,FP=NEG.filter(v=>v>=th).length,TN=NEG.length-FP,N=TP+FN+FP+TN;
+  $('cmB').innerHTML=`<tr><th></th><th>prédit +</th><th>prédit −</th></tr>
+   <tr><th>réel +</th><td style="background:#e6f4ea"><b style="color:#2b8a3e">${TP}</b><span style="color:#2b8a3e">TP</span></td><td style="background:#fff4e6"><b style="color:#f08c00">${FN}</b><span style="color:#f08c00">FN</span></td></tr>
+   <tr><th>réel −</th><td style="background:#fdecec"><b style="color:#c92a2a">${FP}</b><span style="color:#c92a2a">FP</span></td><td style="background:#edf2ff"><b style="color:#5c7cfa">${TN}</b><span style="color:#5c7cfa">TN</span></td></tr>`;
+  const s=$('thrSvg');s.innerHTML='';const X=v=>30+v*390;
+  el('rect',{x:X(th),y:10,width:X(1)-X(th),height:130,fill:'#f8f9fa'},s);
+  el('text',{x:X(th)+6,y:24,'font-size':11.5,'font-weight':700,fill:'#5b6475'},s,'prédit +');el('text',{x:X(th)-6,y:24,'text-anchor':'end','font-size':11.5,'font-weight':700,fill:'#5b6475'},s,'prédit −');
+  el('text',{x:4,y:64,'font-size':12,'font-weight':700,fill:'#1d2433'},s,'+');el('text',{x:4,y:114,'font-size':12,'font-weight':700,fill:'#1d2433'},s,'−');
+  el('line',{x1:X(0),x2:X(1),y1:60,y2:60,stroke:'#dee2e6'},s);el('line',{x1:X(0),x2:X(1),y1:110,y2:110,stroke:'#dee2e6'},s);
+  POS.forEach(v=>el('circle',{cx:X(v),cy:60,r:8,fill:v>=th?'#2b8a3e':'#f08c00',stroke:'#fff','stroke-width':1.5},s));
+  NEG.forEach(v=>el('circle',{cx:X(v),cy:110,r:8,fill:v>=th?'#c92a2a':'#5c7cfa',stroke:'#fff','stroke-width':1.5},s));
+  el('line',{x1:X(th),x2:X(th),y1:10,y2:140,stroke:'#1d2433','stroke-width':2.5},s);
+  for(let i=0;i<=10;i+=2)el('text',{x:X(i/10),y:158,'text-anchor':'middle','font-size':11,fill:'#868e96'},s,fmt(i/10,1));
+  el('text',{x:X(1),y:168,'text-anchor':'end','font-size':11,fill:'#868e96'},s,'');
+  const acc=(TP+TN)/N,pr=TP/(TP+FP),rc=TP/(TP+FN),f1=2*pr*rc/(pr+rc);
+  $('metB').innerHTML=[['Accuracy (globale)',pct(acc),`(TP+TN)/N = ${TP+TN}/${N}`],['Taux d\'erreur (global)',pct(1-acc),`(FP+FN)/N = ${FP+FN}/${N}`],['Précision',pct(pr),`TP/(TP+FP) = ${TP}/${TP+FP}`],['Rappel',pct(rc),`TP/(TP+FN) = ${TP}/${TP+FN}`],['Spécificité',pct(TN/(TN+FP)),`TN/(TN+FP) = ${TN}/${TN+FP}`],['F1',pct(f1),'2·P·R/(P+R)']]
+    .map(([k,v,f])=>`<div class="m"><div class="k">${k}</div><div class="v">${v}</div><div class="f">${f}</div></div>`).join('');}
+$('thr').oninput=renderB;
+
+// ===== section 8 : multi-classe =====
+const M=[[40,6,4],[5,45,0],[3,2,25]];let MC=0;
+function renderM(){const c=MC,N=M.flat().reduce((a,b)=>a+b,0),diag=M[0][0]+M[1][1]+M[2][2];
+  let h='<tr><th>réel ↓ / prédit →</th>'+NAMES.map((n,j)=>`<th class="clk" data-h="${j}" style="${j===c?'color:#1d2433':''}">${n}</th>`).join('')+'<th>total</th></tr>';
+  M.forEach((row,i)=>{h+=`<tr><th class="clk" data-h="${i}" style="${i===c?'color:#1d2433':''}">${NAMES[i]}</th>`+row.map((v,j)=>{let bg='',lab='';if(i===c&&j===c){bg='#e6f4ea';lab='<span style="color:#2b8a3e">TP</span>';}else if(i===c){bg='#fff4e6';lab='<span style="color:#f08c00">FN</span>';}else if(j===c){bg='#fdecec';lab='<span style="color:#c92a2a">FP</span>';}else if(i===j){bg='#f8f9fa';}
+    return `<td style="background:${bg}"><b style="font-size:1.1rem">${v}</b>${lab}</td>`;}).join('')+`<td class="note">${row.reduce((a,b)=>a+b,0)}</td></tr>`;});
+  $('cmM').innerHTML=h;$('cmM').querySelectorAll('[data-h]').forEach(e=>e.onclick=()=>{MC=+e.dataset.h;renderM();});
+  const TP=M[c][c],FN=M[c].reduce((a,b)=>a+b,0)-TP,FP=M.reduce((a,r)=>a+r[c],0)-TP,TN=N-TP-FN-FP,pr=TP/(TP+FP),rc=TP/(TP+FN);
+  $('mLog').innerHTML=`Classe étudiée : <b>${NAMES[c]}</b> contre les autres.<br><b style="color:#2b8a3e">TP = ${TP}</b> (diagonale), <b style="color:#f08c00">FN = ${FN}</b> (reste de sa <b>ligne</b> : des ${NAMES[c]}s pris pour autre chose), <b style="color:#c92a2a">FP = ${FP}</b> (reste de sa <b>colonne</b> : d'autres classes prises pour des ${NAMES[c]}s), TN = ${TN}.`;
+  $('metM').innerHTML=[['Accuracy (globale)',pct(diag/N),`diagonale / total = ${diag}/${N}`],['Taux d\'erreur (global)',pct(1-diag/N),`${N-diag}/${N}`],['F1 '+NAMES[c],pct(2*pr*rc/(pr+rc)),'2·P·R/(P+R)'],['Précision '+NAMES[c],pct(pr),`${TP}/(${TP}+${FP})`],['Rappel '+NAMES[c],pct(rc),`${TP}/(${TP}+${FN})`],['Spécificité '+NAMES[c],pct(TN/(TN+FP)),`${TN}/(${TN}+${FP})`]]
+    .map(([k,v,f])=>`<div class="m"><div class="k">${k}</div><div class="v">${v}</div><div class="f">${f}</div></div>`).join('');
+  document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('sel',+b.dataset.k===c));}
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{MC=+b.dataset.k;renderM();});
+
+renderAp();renderKnn();renderB();renderM();
+</script>
+</body>
+</html>

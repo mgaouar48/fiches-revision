@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Régularisation L2 et L1 : weight decay, seuillage doux et sparsité</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff; --hl:#fff3bf;
+  --l1:#e8590c; --l2:#1c7ed6; --gd:#7048e8; --ok:#2b8a3e; --bad:#c92a2a; --dec:#0c8599;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.05rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 22px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:14px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+input[type=range]{flex:1;min-width:130px}
+input[type=number]{width:72px;font:inherit;font-family:"JetBrains Mono",monospace;font-weight:700;padding:4px 6px;border:1px solid var(--line);border-radius:7px;text-align:center}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.96rem;margin:8px 0;min-height:44px}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1.02rem;background:#f4f5f8;border-radius:10px;padding:10px 14px;margin:8px 0;text-align:center;overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.legend b.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:5px}
+table.t{border-collapse:collapse;width:100%;font-size:.93rem}
+table.t th,table.t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font-size:.8rem;color:var(--muted)}
+table.t td{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.steps{display:flex;flex-direction:column;gap:6px}
+.steps .s{display:grid;grid-template-columns:1fr 250px;gap:12px;align-items:center;padding:9px 12px;border-radius:10px;background:#f8f9fa}
+@media(max-width:820px){.steps .s{grid-template-columns:1fr}}
+.steps .eq{font-family:"JetBrains Mono",monospace}
+.steps .why{font-size:.88rem;font-weight:700;color:var(--muted)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.cmp{grid-template-columns:1fr}}
+.cmp .c{border-radius:12px;padding:14px;border:2px solid}
+.cmp .c h3{margin:0 0 6px}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.note{color:var(--muted);font-size:.9rem}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Régularisation L2 et L1 : weight decay, seuillage doux et sparsité</h1>
+<p class="sub">Fiche de révision, méthodes d'optimisation. Comment la descente de gradient change quand on ajoute une pénalité L2 (weight decay) ou L1 (Lasso), et pourquoi seule la L1 met des poids exactement à 0.</p>
+
+<!-- 1 -->
+<h2><span class="n">4</span>La descente de gradient <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Pour minimiser une perte L(w), on avance par <b>petits pas</b> dans le <b>sens opposé au gradient</b> (le gradient pointe vers la montée la plus raide, on va donc à l'inverse) :</p>
+  <div class="formula">w<sub>t+1</sub> = w<sub>t</sub> − η ∇L(w<sub>t</sub>)</div>
+  <p>η est le <b>taux d'apprentissage</b> : la taille du pas. Trop petit, on avance lentement ; trop grand, on saute par-dessus le creux et on peut diverger.</p>
+  <div class="controls"><span class="lbl">η =</span><input type="range" id="eta1" min="0.02" max="0.56" step="0.01" value="0.2"><b class="mono" id="eta1v" style="width:50px"></b><button id="e1a">η = 0,05</button><button id="e1b">η = 0,2</button><button id="e1c">η = 0,45</button><button id="e1d">η = 0,53</button></div>
+  <div class="two">
+    <svg id="gdSvg" viewBox="0 0 440 340"></svg>
+    <div><div class="log" id="gdLog" style="margin-top:0"></div><p class="note">Exemple : L(w) = ½[(w₁ − 3)² + 4(w₂ − 1)²], minimum en (3 ; 1). Départ en (−2 ; 3), 25 pas. Le creux est allongé : la direction w₂ est 4 fois plus raide, c'est elle qui se met à osciller quand η grandit.</p></div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">5</span>Le weight decay (pénalité L2) <span class="tag">calculateur</span></h2>
+<div class="card">
+  <p style="margin-top:0">On minimise la perte <b>plus</b> une pénalité sur la taille des poids :</p>
+  <div class="formula">L<sub>total</sub>(w) = L(w) + (λ/2) ‖w‖₂²</div>
+  <div class="steps">
+    <div class="s"><div class="eq">∇[(λ/2)‖w‖₂²] = ∇[(λ/2)(w₁² + w₂² + …)] = λw</div><div class="why">la dérivée de (λ/2)wᵢ² est λwᵢ : le ½ est là pour simplifier le 2</div></div>
+    <div class="s"><div class="eq">∇L<sub>total</sub> = ∇L + λw</div><div class="why">le gradient d'une somme est la somme des gradients</div></div>
+    <div class="s"><div class="eq">w<sub>t+1</sub> = w<sub>t</sub> − η(∇L(w<sub>t</sub>) + λw<sub>t</sub>)</div><div class="why">on remplace dans la descente de gradient</div></div>
+    <div class="s"><div class="eq">w<sub>t+1</sub> = <b style="color:var(--dec)">(1 − ηλ)w<sub>t</sub></b> <b style="color:var(--gd)">− η∇L(w<sub>t</sub>)</b></div><div class="why">on regroupe les termes en w<sub>t</sub></div></div>
+  </div>
+  <p>À chaque itération, il se passe <b>deux choses</b> : le <b style="color:var(--gd)">gradient réduit l'erreur</b>, et le facteur <b style="color:var(--dec)">(1 − ηλ)</b>, un peu inférieur à 1, <b>rétrécit tous les poids vers 0</b>.</p>
+  <div class="controls">
+    <span class="lbl">w<sub>t</sub> =</span><input type="number" id="w0" value="1.5" step="0.1"><input type="number" id="w1" value="-2" step="0.1">
+    <span class="lbl">∇L =</span><input type="number" id="g0" value="0.4" step="0.1"><input type="number" id="g1" value="-0.8" step="0.1">
+    <span class="lbl">η =</span><input type="number" id="eta" value="0.1" step="0.01"><span class="lbl">λ =</span><input type="number" id="lam" value="0.05" step="0.05">
+    <button id="exC">Exemple du cours</button><button id="exB">λ exagéré (= 2)</button>
+  </div>
+  <div class="two">
+    <div><table class="t" id="wdTab"></table><div class="log" id="wdLog"></div></div>
+    <div><svg id="wdSvg" viewBox="0 0 420 360"></svg>
+      <div class="legend"><span><b class="dot" style="background:#1d2433"></b>w<sub>t</sub></span><span><i style="background:var(--dec)"></i>rétrécissement (1 − ηλ)</span><span><i style="background:var(--gd)"></i>pas de gradient −η∇L</span><span><b class="dot" style="background:var(--ok)"></b>w<sub>t+1</sub></span></div></div>
+  </div>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">6</span>La sparsité et le seuillage doux (pénalité L1) <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0">Un vecteur est <b>sparse</b> (creux) quand la plupart de ses composantes valent <b>exactement 0</b>. Les variables correspondantes sont <b>ignorées</b> par le modèle : il est plus simple, et il <b>sélectionne automatiquement</b> les variables utiles.</p>
+  <p>La pénalité L1 (<b>Lasso</b>) produit cet effet grâce à l'<b>opérateur de seuillage doux</b> :</p>
+  <div class="formula">S<sub>λ</sub>(z) = signe(z) · max(0, |z| − λ)</div>
+  <div class="two">
+    <div>
+      <div class="box" style="margin-bottom:8px"><b>Si |z| ≤ λ</b> → la sortie est <b>0</b> : variable éliminée.<br><b>Sinon</b> → on rapproche z de 0 <b>de λ</b>, en gardant son signe.</div>
+      <svg id="stSvg" viewBox="0 0 420 300"></svg>
+      <div class="legend"><span><i style="background:var(--l1)"></i>S<sub>λ</sub>(z)</span><span><i style="background:#adb5bd"></i>z (sans seuillage)</span><span><b class="dot" style="background:#ffe3e3"></b>zone morte : |z| ≤ λ</span></div>
+    </div>
+    <div>
+      <div class="controls"><span class="lbl">λ =</span><input type="range" id="lst" min="0" max="3.5" step="0.05" value="0.5"><b class="mono" id="lstv" style="width:50px"></b><button id="lst05">λ = 0,5</button></div>
+      <svg id="vecSvg" viewBox="0 0 420 260"></svg>
+      <div class="log" id="stLog"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">7</span>L1 contre L2</h2>
+<div class="card">
+  <div class="cmp">
+    <div class="c" style="border-color:var(--l2);background:#f4f9ff"><h3 style="color:var(--l2)">L2 : weight decay / Ridge</h3>Rétrécit <b>tous</b> les poids <b>un peu</b>, sans presque jamais les annuler. Utilisée couramment pour entraîner des <b>réseaux de neurones</b>.</div>
+    <div class="c" style="border-color:var(--l1);background:#fff7f0"><h3 style="color:var(--l1)">L1 : Lasso</h3>Annule <b>exactement</b> les poids trop petits → <b>sparsité</b>. Utilisée quand on veut <b>peu de variables actives</b>.</div>
+  </div>
+
+  <h3 style="margin-top:18px">Pourquoi cette différence ? La force qui tire vers 0</h3>
+  <div class="two">
+    <div><svg id="pullSvg" viewBox="0 0 420 240"></svg>
+      <div class="legend"><span><i style="background:var(--l2)"></i>L2 : force λ|w|</span><span><i style="background:var(--l1)"></i>L1 : force λ (constante)</span></div></div>
+    <div><p style="margin-top:0">Le gradient de la pénalité est la force qui ramène un poids vers 0.</p>
+      <ul style="margin:0;padding-left:20px"><li><b style="color:var(--l2)">L2</b> : force <b>λw</b>, proportionnelle au poids. Quand w devient petit, la force devient petite aussi : le poids s'approche de 0 sans jamais y arriver.</li>
+      <li><b style="color:var(--l1)">L1</b> : force <b>λ</b>, la même quelle que soit la taille du poids (la dérivée de λ|w| vaut ±λ). Elle pousse encore à fond près de 0 : si le gradient de la perte est plus faible que λ, le poids est <b>bloqué à 0</b>.</li></ul></div>
+  </div>
+
+  <h3 style="margin-top:18px">Le chemin de régularisation <span class="tag">interactif</span></h3>
+  <p style="margin-top:0">Cas simple où la perte est L(w) = ½‖w − z‖², avec z = (3,2 ; −0,4 ; 0,2 ; −1,9) : la meilleure solution sans pénalité est w = z. Avec pénalité, la solution vaut <b style="color:var(--l2)">z / (1 + λ)</b> en L2 (pénalité (λ/2)‖w‖₂²) et <b style="color:var(--l1)">S<sub>λ</sub>(z)</b> en L1 (pénalité λ‖w‖₁). On fait grandir λ :</p>
+  <div class="controls"><span class="lbl">λ =</span><input type="range" id="lp" min="0" max="4" step="0.05" value="0.5"><b class="mono" id="lpv" style="width:50px"></b></div>
+  <div class="two">
+    <div><svg id="pathL2" viewBox="0 0 420 260"></svg></div>
+    <div><svg id="pathL1" viewBox="0 0 420 260"></svg></div>
+  </div>
+  <div class="log" id="pathLog"></div>
+
+  <h3 style="margin-top:18px">La vue géométrique <span class="tag">interactif</span></h3>
+  <div class="two">
+    <div><svg id="geoSvg" viewBox="0 0 400 400" style="max-width:420px"></svg>
+      <div class="controls"><span class="lbl">Position du minimum de L :</span><input type="range" id="ang" min="0" max="360" step="1" value="110"></div></div>
+    <div><p style="margin-top:0">On cherche le point où les <b>ellipses</b> de la perte L (lignes de niveau) touchent pour la première fois la zone autorisée par la pénalité : un <b style="color:var(--l1)">losange</b> pour ‖w‖₁ ≤ 1, un <b style="color:var(--l2)">cercle</b> pour ‖w‖₂ ≤ 1 (ce sont les formes de la fiche sur les normes).</p>
+      <div class="log" id="geoLog"></div>
+      <p class="note">Le losange a des <b>pointes sur les axes</b> : l'ellipse les touche souvent en premier, et une pointe a une coordonnée nulle. Le cercle n'a pas de pointe : le contact tombe presque toujours ailleurs que sur un axe.</p></div>
+  </div>
+</div>
+
+<!-- recap -->
+<h2><span class="n">✓</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>Descente de gradient</b> : w<sub>t+1</sub> = w<sub>t</sub> − η∇L(w<sub>t</sub>), η = taux d'apprentissage (trop grand → oscille ou diverge).</li>
+  <li><b>Weight decay</b> : L + (λ/2)‖w‖₂² → gradient ∇L + λw → <b>w<sub>t+1</sub> = (1 − ηλ)w<sub>t</sub> − η∇L(w<sub>t</sub>)</b>. Tous les poids sont multipliés par (1 − ηλ) : même pourcentage, donc plus de diminution absolue (ηλ|wᵢ|) pour les gros poids.</li>
+  <li><b>Sparse</b> = beaucoup de composantes exactement à 0 = variables éliminées.</li>
+  <li><b>Seuillage doux</b> : S<sub>λ</sub>(z) = signe(z)·max(0, |z| − λ). |z| ≤ λ → 0 ; sinon on retire λ à la valeur absolue.</li>
+  <li><b>L2</b> rétrécit tout sans annuler (force λw qui s'éteint près de 0). <b>L1</b> annule les petits poids (force λ constante, pointes du losange sur les axes).</li>
+</ol>
+</div>
+
+<div class="sig"><span class="note">Fiche de révision : méthodes d'optimisation, régularisation L1 et L2</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>{const r=Math.round(v*10**d)/10**d;return(Object.is(r,-0)?0:r).toString().replace('.',',').replace('-','−');};
+const sgn=x=>x>0?1:x<0?-1:0;
+const S=(z,l)=>sgn(z)*Math.max(0,Math.abs(z)-l);
+function frame(svg,xr,yr,o={}){svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height,pl=o.pl??40,pr=o.pr??12,pt=o.pt??14,pb=o.pb??28;
+  const sx=v=>pl+(v-xr[0])/(xr[1]-xr[0])*(W-pl-pr),sy=v=>H-pb-(v-yr[0])/(yr[1]-yr[0])*(H-pt-pb);
+  const defs=el('defs',{},svg);const id='c'+Math.random().toString(36).slice(2);el('rect',{x:pl,y:pt,width:W-pl-pr,height:H-pt-pb},el('clipPath',{id},defs));
+  if(o.axes!==false){el('line',{x1:pl,x2:W-pr,y1:sy(0),y2:sy(0),stroke:'#adb5bd'},svg);el('line',{x1:sx(0),x2:sx(0),y1:pt,y2:H-pb,stroke:'#adb5bd'},svg);}
+  return{sx,sy,g:el('g',{'clip-path':`url(#${id})`},svg),defs,W,H,pl,pr,pt,pb,svg};}
+function arrowDef(F,id,c){const m=el('marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'},F.defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m);}
+
+// ===== 4 : descente de gradient =====
+const Lg=(a,b)=>0.5*((a-3)**2+4*(b-1)**2),dLg=(a,b)=>[a-3,4*(b-1)];
+function renderGD(){const eta=+$('eta1').value;$('eta1v').textContent=fmt(eta);
+  const F=frame($('gdSvg'),[-3,5],[-1.5,4],{pl:30});
+  [0.25,1,2.5,5,9,15,24,36].forEach(c=>{let d='';for(let k=0;k<=120;k++){const t=k/120*2*Math.PI;const a=3+Math.sqrt(2*c)*Math.cos(t),b=1+Math.sqrt(2*c/4)*Math.sin(t);d+=(k?'L':'M')+F.sx(a).toFixed(1)+','+F.sy(b).toFixed(1);}el('path',{d,fill:'none',stroke:'#ced4da'},F.g);});
+  for(let i=-3;i<=5;i++)el('text',{x:F.sx(i),y:F.H-10,'text-anchor':'middle','font-size':11,fill:'#868e96'},F.svg,i);
+  el('text',{x:F.W-14,y:F.sy(0)-6,'text-anchor':'end','font-size':12,'font-weight':800},F.svg,'w₁');el('text',{x:F.sx(0)+6,y:F.pt+12,'font-size':12,'font-weight':800},F.svg,'w₂');
+  let w=[-2,3];const pts=[w];for(let i=0;i<25;i++){const g=dLg(...w);w=[w[0]-eta*g[0],w[1]-eta*g[1]];pts.push(w);}
+  el('polyline',{points:pts.map(p=>F.sx(p[0]).toFixed(1)+','+F.sy(p[1]).toFixed(1)).join(' '),fill:'none',stroke:'#7048e8','stroke-width':2},F.g);
+  pts.forEach((p,i)=>el('circle',{cx:F.sx(p[0]),cy:F.sy(p[1]),r:i===0?6:3.5,fill:i===0?'#1d2433':'#7048e8'},F.g));
+  el('path',{d:`M${F.sx(3)-7},${F.sy(1)}L${F.sx(3)+7},${F.sy(1)}M${F.sx(3)},${F.sy(1)-7}L${F.sx(3)},${F.sy(1)+7}`,stroke:'#2b8a3e','stroke-width':3},F.g);
+  const last=pts[25],Lv=Lg(...last),r=Math.abs(1-4*eta);
+  let msg;if(r>1)msg=`<b style="color:#c92a2a">Diverge</b> : le pas est trop grand pour la direction raide w₂ (il faut η &lt; 0,5 ici). Chaque pas saute plus loin de l'autre côté.`;
+  else if(r>0.6&&eta>0.25)msg=`<b style="color:#e8590c">Oscille</b> : w₂ saute d'un bord à l'autre du creux, mais finit par converger.`;
+  else if(eta<0.08)msg=`<b style="color:#e8590c">Trop lent</b> : après 25 pas on est encore loin du minimum.`;
+  else msg=`<b style="color:#2b8a3e">Bon pas</b> : on arrive près du minimum en peu d'itérations.`;
+  $('gdLog').innerHTML=`η = ${fmt(eta)} : après 25 pas, w = (${fmt(last[0])} ; ${fmt(last[1])}), L = ${Math.abs(Lv)>1e5?'énorme':fmt(Lv,3)}.<br>${msg}`;}
+$('eta1').oninput=renderGD;[['e1a',0.05],['e1b',0.2],['e1c',0.45],['e1d',0.53]].forEach(([id,v])=>$(id).onclick=()=>{$('eta1').value=v;renderGD();});
+
+// ===== 5 : weight decay =====
+function renderWD(){const w=[+$('w0').value,+$('w1').value],g=[+$('g0').value,+$('g1').value],eta=+$('eta').value,lam=+$('lam').value;
+  const f=1-eta*lam,sh=w.map(x=>f*x),gs=g.map(x=>-eta*x),nw=sh.map((x,i)=>x+gs[i]);const N=v=>Math.hypot(...v);
+  let h=`<tr><th>composante</th><th>w<sub>t</sub></th><th style="color:var(--dec)">(1−ηλ)w<sub>t</sub></th><th style="color:var(--dec)">baisse ηλ|wᵢ|</th><th style="color:var(--dec)">en %</th><th style="color:var(--gd)">−η∇L</th><th style="color:var(--ok)">w<sub>t+1</sub></th></tr>`;
+  [0,1].forEach(i=>{h+=`<tr><td>w${'₁₂'[i]}</td><td>${fmt(w[i],4)}</td><td>${fmt(sh[i],4)}</td><td>${fmt(eta*lam*Math.abs(w[i]),4)}</td><td>${fmt(eta*lam*100,2)} %</td><td>${fmt(gs[i],4)}</td><td><b>${fmt(nw[i],4)}</b></td></tr>`;});
+  h+=`<tr><td>‖·‖₂</td><td>${fmt(N(w),4)}</td><td>${fmt(N(sh),4)}</td><td></td><td></td><td></td><td><b>${fmt(N(nw),4)}</b></td></tr>`;
+  $('wdTab').innerHTML=h;
+  const big=Math.abs(w[0])>=Math.abs(w[1])?0:1;
+  $('wdLog').innerHTML=`Facteur : 1 − ηλ = 1 − ${fmt(eta)}×${fmt(lam)} = <b>${fmt(f,4)}</b>.<br>`+
+   `w<sub>t+1</sub> = ${fmt(f,4)}×(${fmt(w[0])} ; ${fmt(w[1])}) − ${fmt(eta)}×(${fmt(g[0])} ; ${fmt(g[1])}) = <b>(${fmt(nw[0],4)} ; ${fmt(nw[1],4)})</b>, norme ${fmt(N(w),4)} → <b>${fmt(N(nw),4)}</b> (≈ ${fmt(N(nw),2)}).<br>`+
+   `Les deux poids perdent <b>le même pourcentage</b> (${fmt(eta*lam*100,2)} %), donc w${'₁₂'[big]}, le plus grand en valeur absolue, perd le plus en valeur absolue.`+
+   (eta*lam<0.05?`<br><span class="note">Ici le rétrécissement seul ferait passer la norme de ${fmt(N(w),4)} à ${fmt(N(sh),4)} : l'essentiel de la baisse vient du pas de gradient. Le weight decay agit peu à chaque pas, mais il s'accumule sur des milliers d'itérations. Clique « λ exagéré » pour le voir.</span>`:'');
+  // dessin : vue zoomée autour de w_t
+  const pts=[w,sh,nw],cx=(Math.min(...pts.map(p=>p[0]))+Math.max(...pts.map(p=>p[0])))/2,cy=(Math.min(...pts.map(p=>p[1]))+Math.max(...pts.map(p=>p[1])))/2;
+  const span=Math.max(0.12,...pts.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))*1.7;
+  const F=frame($('wdSvg'),[cx-span*1.17,cx+span*1.17],[cy-span,cy+span],{pl:14,pr:14,pt:14,pb:14,axes:false});
+  arrowDef(F,'as','#0c8599');arrowDef(F,'ag','#7048e8');arrowDef(F,'a0','#adb5bd');
+  const nW=Math.hypot(...w),u=[-w[0]/nW,-w[1]/nW];
+  el('line',{x1:F.sx(w[0]-u[0]*span*3),y1:F.sy(w[1]-u[1]*span*3),x2:F.sx(w[0]+u[0]*span*3),y2:F.sy(w[1]+u[1]*span*3),stroke:'#ced4da','stroke-width':1.5,'stroke-dasharray':'6 5'},F.g);
+  const tl=Math.hypot(F.sx(sh[0])-F.sx(w[0]),F.sy(sh[1])-F.sy(w[1]));
+  el('line',{x1:F.sx(w[0]),y1:F.sy(w[1]),x2:F.sx(sh[0]),y2:F.sy(sh[1]),stroke:'#0c8599','stroke-width':4,'marker-end':tl>22?'url(#as)':''},F.g);
+  if(tl<=22)el('text',{x:F.sx(w[0])-12,y:F.sy(w[1])+22,'text-anchor':'end','font-size':11.5,'font-weight':700,fill:'#0c8599'},F.svg,`rétrécissement minuscule : ${fmt(Math.hypot(w[0]-sh[0],w[1]-sh[1]),4)}`);
+  el('line',{x1:F.sx(sh[0]),y1:F.sy(sh[1]),x2:F.sx(nw[0]),y2:F.sy(nw[1]),stroke:'#7048e8','stroke-width':3,'marker-end':'url(#ag)'},F.g);
+  el('circle',{cx:F.sx(w[0]),cy:F.sy(w[1]),r:7,fill:'#1d2433'},F.g);el('circle',{cx:F.sx(sh[0]),cy:F.sy(sh[1]),r:4,fill:'#0c8599'},F.g);el('circle',{cx:F.sx(nw[0]),cy:F.sy(nw[1]),r:7,fill:'#2b8a3e'},F.g);
+  el('text',{x:F.sx(w[0])+10,y:F.sy(w[1])+5,'font-size':13,'font-weight':800},F.svg,`wₜ (${fmt(w[0],2)} ; ${fmt(w[1],2)})`);
+  el('text',{x:F.sx(nw[0])+10,y:F.sy(nw[1])+18,'font-size':13,'font-weight':800,fill:'#2b8a3e'},F.svg,`wₜ₊₁ (${fmt(nw[0],4)} ; ${fmt(nw[1],4)})`);
+  el('text',{x:16,y:F.H-16,'font-size':11.5,fill:'#868e96'},F.svg,'vue zoomée autour de wₜ ; pointillés : la droite qui passe par 0 et wₜ');}
+['w0','w1','g0','g1','eta','lam'].forEach(id=>$(id).oninput=renderWD);
+$('exC').onclick=()=>{[['w0',1.5],['w1',-2],['g0',0.4],['g1',-0.8],['eta',0.1],['lam',0.05]].forEach(([k,v])=>$(k).value=v);renderWD();};
+$('exB').onclick=()=>{$('lam').value=2;renderWD();};
+
+// ===== 6 : seuillage doux =====
+const Z=[3.2,-0.4,0.2,-1.9];
+function renderST(){const l=+$('lst').value;$('lstv').textContent=fmt(l);
+  const F=frame($('stSvg'),[-4,4],[-4,4],{pl:30});
+  el('rect',{x:F.sx(-l),y:F.pt,width:F.sx(l)-F.sx(-l),height:F.H-F.pt-F.pb,fill:'#ffe3e3'},F.g);
+  el('line',{x1:F.sx(-4),y1:F.sy(-4),x2:F.sx(4),y2:F.sy(4),stroke:'#adb5bd','stroke-width':2,'stroke-dasharray':'5 4'},F.g);
+  el('polyline',{points:[[-4,S(-4,l)],[-l,0],[l,0],[4,S(4,l)]].map(p=>F.sx(p[0])+','+F.sy(p[1])).join(' '),fill:'none',stroke:'#e8590c','stroke-width':3.5},F.g);
+  if(l>0.3){arrowDef(F,'al','#c92a2a');el('line',{x1:F.sx(3),y1:F.sy(3),x2:F.sx(3),y2:F.sy(3-l)+4,stroke:'#c92a2a','stroke-width':1.8,'marker-end':'url(#al)'},F.g);el('text',{x:F.sx(3)-6,y:F.sy(3-l/2)+4,'text-anchor':'end','font-size':12,'font-weight':800,fill:'#c92a2a'},F.svg,'−λ');}
+  for(const v of[-3,-2,-1,1,2,3])el('text',{x:F.sx(v),y:F.sy(0)+16,'text-anchor':'middle','font-size':11,fill:'#868e96'},F.svg,fmt(v));
+  el('text',{x:F.W-14,y:F.sy(0)-6,'text-anchor':'end','font-size':12,'font-weight':800},F.svg,'z');el('text',{x:F.sx(0)+6,y:F.pt+12,'font-size':12,'font-weight':800,fill:'#e8590c'},F.svg,'Sλ(z)');
+  Z.forEach(z=>el('circle',{cx:F.sx(z),cy:F.sy(S(z,l)),r:5,fill:Math.abs(z)<=l?'#c92a2a':'#1d2433',stroke:'#fff','stroke-width':1.5},F.g));
+  // barres avant/après
+  const s=$('vecSvg');s.innerHTML='';const x0=210,sc=40,rowH=52;
+  el('line',{x1:x0,x2:x0,y1:10,y2:250,stroke:'#adb5bd'},s);
+  el('rect',{x:x0-l*sc,y:10,width:2*l*sc,height:225,fill:'#ffe3e3',opacity:.7},s);
+  Z.forEach((z,i)=>{const y=22+i*rowH,o=S(z,l),dead=o===0;
+    el('rect',{x:Math.min(x0,x0+z*sc),y,width:Math.abs(z)*sc,height:14,rx:3,fill:'#dee2e6'},s);
+    el('rect',{x:Math.min(x0,x0+o*sc),y:y+17,width:Math.abs(o)*sc,height:14,rx:3,fill:'#e8590c'},s);
+    el('text',{x:10,y:y+12,'font-size':12,'font-family':'JetBrains Mono, monospace'},s,`z${'₁₂₃₄'[i]} = ${fmt(z)}`);
+    el('text',{x:10,y:y+29,'font-size':12,'font-weight':800,'font-family':'JetBrains Mono, monospace',fill:dead?'#c92a2a':'#e8590c'},s,dead?'→ 0 éliminée':`→ ${fmt(o)}`);});
+  el('text',{x:x0,y:252,'text-anchor':'middle','font-size':11,fill:'#868e96'},s,'0');
+  const out=Z.map(z=>S(z,l)),k=out.filter(v=>v===0).length;
+  $('stLog').innerHTML=`λ = ${fmt(l)} : (${Z.map(z=>fmt(z)).join(' ; ')}) → <b>(${out.map(v=>fmt(v)).join(' ; ')})</b>.<br>`+
+   `${k} variable${k>1?'s':''} éliminée${k>1?'s':''} sur 4`+(k?` (${out.map((v,i)=>v===0?i+1:null).filter(x=>x).join(' et ')})`:'')+`. Les autres perdent exactement ${fmt(l)} en valeur absolue.`+(Math.abs(l-0.5)<1e-9?' C\'est l\'exemple du cours : les variables 2 et 3 disparaissent.':'');}
+$('lst').oninput=renderST;$('lst05').onclick=()=>{$('lst').value=0.5;renderST();};
+
+// ===== 7 : force de rappel =====
+(function pull(){const F=frame($('pullSvg'),[0,3],[0,3.2],{pl:36});const lam=1;
+  el('line',{x1:F.sx(0),y1:F.sy(0),x2:F.sx(3),y2:F.sy(3*lam),stroke:'#1c7ed6','stroke-width':3},F.g);
+  el('line',{x1:F.sx(0),y1:F.sy(lam),x2:F.sx(3),y2:F.sy(lam),stroke:'#e8590c','stroke-width':3},F.g);
+  el('circle',{cx:F.sx(0),cy:F.sy(lam),r:5,fill:'#e8590c'},F.g);
+  el('text',{x:F.sx(1.4),y:F.sy(0.72),'font-size':11.5,'font-weight':700,fill:'#e8590c'},F.svg,'L1 : pousse de λ, même près de 0');
+  el('text',{x:F.sx(0.55),y:F.sy(0.25),'font-size':11.5,'font-weight':700,fill:'#1c7ed6'},F.svg,'L2 : force ≈ 0 près de 0');
+  el('text',{x:F.W-14,y:F.H-10,'text-anchor':'end','font-size':12,'font-weight':800},F.svg,'|w|');el('text',{x:F.sx(0)+6,y:F.pt+10,'font-size':12,'font-weight':800},F.svg,'force vers 0');
+  el('text',{x:F.sx(1),y:F.H-10,'text-anchor':'middle','font-size':11,fill:'#868e96'},F.svg,'1');el('text',{x:F.sx(0)-6,y:F.sy(1)+4,'text-anchor':'end','font-size':11,fill:'#868e96'},F.svg,'λ');})();
+
+// ===== 7 : chemins =====
+const PC=['#1d2433','#c2255c','#0c8599','#f08c00'];
+function renderPath(){const l=+$('lp').value;$('lpv').textContent=fmt(l);
+  const draw=(svg,fn,title,col)=>{const F=frame(svg,[0,4],[-2.2,3.4],{pl:36});
+    el('text',{x:F.W-14,y:F.pt+12,'text-anchor':'end','font-size':13,'font-weight':800,fill:col},F.svg,title);
+    Z.forEach((z,i)=>{let d='';for(let k=0;k<=200;k++){const lv=4*k/200;d+=(k?'L':'M')+F.sx(lv).toFixed(1)+','+F.sy(fn(z,lv)).toFixed(1);}el('path',{d,fill:'none',stroke:PC[i],'stroke-width':2.5},F.g);
+      el('circle',{cx:F.sx(l),cy:F.sy(fn(z,l)),r:5,fill:PC[i],stroke:'#fff','stroke-width':1.5},F.g);
+      el('text',{x:F.pl-4,y:F.sy(z)+4,'text-anchor':'end','font-size':10.5,'font-weight':700,fill:PC[i]},F.svg,'w'+'₁₂₃₄'[i]);});
+    el('line',{x1:F.sx(l),x2:F.sx(l),y1:F.pt,y2:F.H-F.pb,stroke:'#868e96','stroke-dasharray':'4 4'},F.g);
+    for(const v of[1,2,3,4])el('text',{x:F.sx(v),y:F.H-10,'text-anchor':'middle','font-size':11,fill:'#868e96'},F.svg,v);
+    el('text',{x:F.W-14,y:F.H-10,'text-anchor':'end','font-size':12,'font-weight':800},F.svg,'λ →');};
+  draw($('pathL2'),(z,lv)=>z/(1+lv),'L2 : w = z / (1 + λ)','#1c7ed6');draw($('pathL1'),(z,lv)=>S(z,lv),'L1 : w = Sλ(z)','#e8590c');
+  const a=Z.map(z=>z/(1+l)),b=Z.map(z=>S(z,l));const k=b.filter(v=>v===0).length;
+  $('pathLog').innerHTML=`λ = ${fmt(l)} : <b style="color:#1c7ed6">L2 → (${a.map(v=>fmt(v)).join(' ; ')})</b> : aucun zéro, tout est divisé par ${fmt(1+l)}.<br><b style="color:#e8590c">L1 → (${b.map(v=>fmt(v)).join(' ; ')})</b> : ${k} poids exactement à 0. En L1, les courbes <b>touchent l'axe et y restent</b> ; en L2, elles s'en approchent sans jamais le toucher.`;}
+$('lp').oninput=renderPath;
+
+// ===== 7 : géométrie =====
+const RT=Math.PI/6,co=Math.cos(RT),si=Math.sin(RT);
+const Aq=(x,y)=>{const u=co*x+si*y,v=-si*x+co*y;return u*u+4*v*v;};
+function renderGeo(){const a=+$('ang').value*Math.PI/180,c=[2.2*Math.cos(a),2.2*Math.sin(a)];
+  const F=frame($('geoSvg'),[-3.2,3.2],[-3.2,3.2],{pl:10,pr:10,pt:10,pb:10});
+  const best=(pts)=>{let b=pts[0],bv=1e9;pts.forEach(p=>{const v=Aq(p[0]-c[0],p[1]-c[1]);if(v<bv){bv=v;b=p;}});return[b,bv];};
+  const circ=[],dia=[];for(let k=0;k<4000;k++){const t=k/4000*2*Math.PI;circ.push([Math.cos(t),Math.sin(t)]);const q=k/1000,seg=Math.floor(q),f=q-seg;const V=[[1,0],[0,1],[-1,0],[0,-1],[1,0]];dia.push([V[seg][0]+(V[seg+1][0]-V[seg][0])*f,V[seg][1]+(V[seg+1][1]-V[seg][1])*f]);}
+  const[p2,v2]=best(circ),[p1,v1]=best(dia);
+  const ell=(lv,col,da)=>{let d='';for(let k=0;k<=120;k++){const t=k/120*2*Math.PI;const u=Math.sqrt(lv)*Math.cos(t),v=Math.sqrt(lv)/2*Math.sin(t);const x=c[0]+co*u-si*v,y=c[1]+si*u+co*v;d+=(k?'L':'M')+F.sx(x).toFixed(1)+','+F.sy(y).toFixed(1);}el('path',{d,fill:'none',stroke:col,'stroke-width':2,'stroke-dasharray':da||''},F.g);};
+  el('circle',{cx:F.sx(0),cy:F.sy(0),r:F.sx(1)-F.sx(0),fill:'#d0ebff',stroke:'#1c7ed6','stroke-width':2.5,opacity:.85},F.g);
+  el('polygon',{points:[[1,0],[0,1],[-1,0],[0,-1]].map(p=>F.sx(p[0])+','+F.sy(p[1])).join(' '),fill:'#ffe8cc',stroke:'#e8590c','stroke-width':2.5,opacity:.9},F.g);
+  ell(v1,'#e8590c');ell(v2,'#1c7ed6','6 4');[0.3,1.2].forEach(f=>ell(Math.min(v1,v2)*f,'#ced4da'));
+  el('circle',{cx:F.sx(c[0]),cy:F.sy(c[1]),r:5,fill:'#1d2433'},F.g);el('text',{x:F.sx(c[0])+8,y:F.sy(c[1])-8,'font-size':12,'font-weight':800},F.svg,'min de L');
+  el('circle',{cx:F.sx(p1[0]),cy:F.sy(p1[1]),r:7,fill:'#e8590c',stroke:'#fff','stroke-width':2},F.g);
+  el('circle',{cx:F.sx(p2[0]),cy:F.sy(p2[1]),r:7,fill:'#1c7ed6',stroke:'#fff','stroke-width':2},F.g);
+  el('text',{x:F.W-14,y:F.sy(0)-6,'text-anchor':'end','font-size':12,'font-weight':800},F.svg,'w₁');el('text',{x:F.sx(0)+6,y:F.pt+12,'font-size':12,'font-weight':800},F.svg,'w₂');
+  const z1=p1.map(v=>Math.abs(v)<1e-3?0:v);const corner=z1.includes(0);
+  $('geoLog').innerHTML=`<b style="color:#e8590c">L1</b> : contact en (${fmt(z1[0])} ; ${fmt(z1[1])}) ${corner?'→ <b>sur une pointe</b> : une coordonnée vaut exactement 0 (sparse).':'→ sur un côté du losange : ici les deux poids restent non nuls.'}<br>`+
+   `<b style="color:#1c7ed6">L2</b> : contact en (${fmt(p2[0])} ; ${fmt(p2[1])}) → ${Math.min(Math.abs(p2[0]),Math.abs(p2[1]))<0.02?'sur un axe (cas rare : le minimum de L est déjà presque sur un axe)':'aucune coordonnée nulle, les deux poids sont juste plus petits'}.`+
+   `<br><span class="note">Fais tourner le minimum de L : le point orange tombe sur une pointe pour une grande partie des positions.</span>`;}
+$('ang').oninput=renderGeo;
+
+renderGD();renderWD();renderST();renderPath();renderGeo();
+</script>
+</body>
+</html>

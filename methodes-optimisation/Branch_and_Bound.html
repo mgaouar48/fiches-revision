@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Branch &amp; Bound pas à pas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#fbfaf7; --card:#fff; --hl:#fff3bf;
+  --c1:#0c8599; --c2:#c2255c; --ok:#2b8a3e; --bad:#c92a2a; --cut:#e8590c; --br:#1c7ed6; --gold:#f08c00;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.05rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 22px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.sel{outline:2px solid var(--ink);outline-offset:1px}
+button.main{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+input[type=range]{flex:1;min-width:140px}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.96rem;margin:8px 0;min-height:44px}
+.formula{font-family:"JetBrains Mono",monospace;font-size:1.02rem;background:#f4f5f8;border-radius:10px;padding:10px 14px;margin:8px 0;text-align:center;overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.legend b.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:5px}
+table.t{border-collapse:collapse;width:100%;font-size:.95rem}
+table.t th,table.t td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cases{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:820px){.cases{grid-template-columns:1fr}}
+.case{border-radius:12px;padding:14px;border:2px solid}
+.case h3{margin:0 0 6px;font-size:1.05rem}
+.case .ex{font-size:.9rem;color:var(--muted);margin-top:8px}
+.recipe ol{margin:0;padding-left:0;list-style:none;counter-reset:r}
+.recipe li{counter-increment:r;display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line)}
+.recipe li:last-child{border-bottom:none}
+.recipe li::before{content:counter(r);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--br);color:#fff;font-weight:800}
+.status{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.status .box{flex:1;min-width:160px;padding:9px 12px}
+.status .k{font-size:.78rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.recap ul{margin:0;padding-left:20px}.recap li{margin:6px 0}
+.note{color:var(--muted);font-size:.9rem}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Branch &amp; Bound pas à pas</h1>
+<p class="sub">Fiche de révision. Résoudre un problème en nombres entiers en relaxant, en branchant et en élaguant, sur un exemple volontairement petit.</p>
+
+<div class="card">
+  <p style="margin:0 0 6px"><b>L'exemple</b> : on fabrique x objets A et y objets B. Ce sont des <b>entiers</b> : on ne fabrique pas 3,75 objets.</p>
+  <div class="formula">Max Z = 5x + 4y<br>x + y ≤ 5 &nbsp;;&nbsp; 10x + 6y ≤ 45 &nbsp;;&nbsp; x, y ≥ 0 et entiers</div>
+</div>
+
+<!-- 0 -->
+<h2><span class="n">0</span>Pourquoi ne pas simplement arrondir ? <span class="tag">clique sur un point</span></h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <svg id="g0" viewBox="0 0 440 440"></svg>
+      <div class="legend"><span><i style="background:var(--c1)"></i>x + y = 5</span><span><i style="background:var(--c2)"></i>10x + 6y = 45</span><span><b class="dot" style="background:var(--ok)"></b>point entier admissible</span><span><b class="dot" style="border:2px solid #adb5bd"></b>non admissible</span></div>
+    </div>
+    <div>
+      <p style="margin-top:0">Si on résout <b>sans</b> l'exigence d'entiers, on trouve l'étoile : <b>x = 3,75 et y = 1,25</b>, avec <b>Z = 23,75</b>. Essayons d'arrondir (les 4 points entiers autour, dans le carré pointillé) :</p>
+      <table class="t">
+        <tr><th>Point</th><th>Contraintes</th><th>Z</th></tr>
+        <tr><td class="mono">(4 ; 1)</td><td>10·4 + 6·1 = 46 &gt; 45 <b style="color:var(--bad)">✗ pas admissible</b></td><td>-</td></tr>
+        <tr><td class="mono">(4 ; 2)</td><td>4 + 2 = 6 &gt; 5 <b style="color:var(--bad)">✗ pas admissible</b></td><td>-</td></tr>
+        <tr><td class="mono">(3 ; 1)</td><td><b style="color:var(--ok)">✓ admissible</b></td><td>19</td></tr>
+        <tr><td class="mono">(3 ; 2)</td><td><b style="color:var(--ok)">✓ admissible</b></td><td><b>23</b></td></tr>
+      </table>
+      <div class="log" id="l0">Clique sur n'importe quel point entier du graphe pour vérifier les contraintes.</div>
+      <p style="margin-bottom:0">Arrondir peut donc donner une solution <b>impossible</b> (4 ; 1), ou <b>très mauvaise</b> (3 ; 1) au lieu de (3 ; 2). C'est pour cela qu'on a besoin d'une vraie méthode.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 1 -->
+<h2><span class="n">1</span>Relaxer : obtenir un « plafond optimiste » <span class="tag">interactif</span></h2>
+<div class="card">
+  <p style="margin-top:0"><b>Relaxer</b> veut dire oublier la contrainte d'entiers et résoudre le problème normalement. Comme on a <b>élargi</b> l'ensemble des solutions permises (toute la zone colorée, pas seulement les points), le résultat est forcément <b>au moins aussi bon</b> que le meilleur résultat entier.</p>
+  <div class="two">
+    <div>
+      <svg id="g1" viewBox="0 0 440 440"></svg>
+      <div class="controls"><span class="lbl">Droite Z = 5x + 4y =</span><input type="range" id="zs" min="0" max="28" step="0.25" value="23.75"><b class="mono" id="zv" style="width:60px"></b></div>
+    </div>
+    <div>
+      <p style="margin-top:0">La droite violette regroupe tous les points qui donnent la même valeur de Z. Plus on la pousse vers le haut à droite, plus Z est grand. Le dernier point de la zone qu'elle touche est l'optimum relaxé : <b>Z = 23,75</b>.</p>
+      <div class="log" id="l1"></div>
+      <div class="box">Ici, <b>23,75 est un plafond</b> : aucune solution entière ne fera mieux que 23,75. Ce plafond s'appelle la <b>borne</b> (pour une minimisation, ce serait un <b>plancher</b>).</div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Brancher : couper le problème en deux <span class="tag">interactif</span></h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <svg id="g2" viewBox="0 0 440 440"></svg>
+      <div class="controls"><button id="b2a">Avant</button><button id="b2b">Après le branchement</button></div>
+    </div>
+    <div>
+      <p style="margin-top:0">La solution relaxée a <b>x = 3,75</b>, qui n'est pas entier. Or <b>aucun entier</b> ne se trouve entre 3 et 4. Donc toute solution entière vérifie :</p>
+      <ul><li><b style="color:var(--br)">soit x ≤ 3</b>,</li><li><b style="color:var(--cut)">soit x ≥ 4</b>.</li></ul>
+      <p>On crée <b>deux sous-problèmes</b>, un pour chaque cas : chacun est le problème de départ avec une contrainte en plus.</p>
+      <div class="log" id="l2"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Élaguer : abandonner les branches inutiles</h2>
+<div class="card">
+  <p style="margin-top:0">On garde en mémoire le <b>record</b> : la meilleure solution entière trouvée jusqu'ici. On <b>arrête d'explorer</b> un sous-problème dans trois cas :</p>
+  <div class="cases">
+    <div class="case" style="border-color:var(--ok);background:#f3faf4"><h3>✓ 1. Solution entière</h3>On la compare au record, et on la garde si elle est meilleure. Inutile de couper plus : on a déjà le meilleur point de cette branche.<div class="ex">Exemple : x ≤ 3 donne (3 ; 2), Z = 23 → record.</div></div>
+    <div class="case" style="border-color:var(--bad);background:#fdf3f3"><h3>✗ 2. Infaisable</h3>Aucune solution n'existe : les contraintes se contredisent, la zone est vide.<div class="ex">Exemple : x ≥ 4 et y ≥ 1 imposent 10x + 6y ≥ 46 &gt; 45.</div></div>
+    <div class="case" style="border-color:var(--cut);background:#fff7f0"><h3>✂ 3. Borne pas meilleure que le record</h3>Même dans le meilleur des cas, il ne fera pas mieux que le record : inutile de chercher dedans.<div class="ex">Exemple : x ≥ 4 et y ≤ 0 donnent une borne de 22,5, alors que le record est 23.</div></div>
+  </div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>La recette en 5 lignes</h2>
+<div class="card recipe">
+<ol>
+  <li><div>Résoudre la <b>relaxation</b> (sans entiers).</div></li>
+  <li><div>Si la solution est <b>entière</b>, c'est fini. Sinon, choisir une variable fractionnaire, par exemple x = 3,75, et créer deux sous-problèmes : <b>x ≤ 3</b> et <b>x ≥ 4</b>.</div></li>
+  <li><div>Résoudre chaque sous-problème <b>de la même façon</b>.</div></li>
+  <li><div><b>Élaguer</b> : solution entière (on met à jour le record), infaisable, ou borne pas meilleure que le record.</div></li>
+  <li><div>Quand il ne reste <b>plus aucun nœud</b> à explorer, le record est la <b>solution optimale</b>.</div></li>
+</ol>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>L'arbre complet, nœud par nœud <span class="tag">pas à pas</span></h2>
+<div class="card">
+  <div class="controls">
+    <button id="prev">◀ Précédent</button><button id="next" class="main">Suivant ▶</button><button id="reset">Recommencer</button>
+    <span class="lbl" style="margin-left:10px">Ordre d'exploration :</span><button id="o1">branche ≤ d'abord</button><button id="o2">branche ≥ d'abord</button>
+    <span class="lbl" id="stepN" style="margin-left:auto"></span>
+  </div>
+  <svg id="tree" viewBox="0 0 680 400"></svg>
+  <div class="two" style="margin-top:10px">
+    <div>
+      <svg id="g5" viewBox="0 0 440 440"></svg>
+      <div class="legend"><span><b class="dot" style="background:#a5d8ff"></b>zone du nœud courant</span><span><i style="background:#7048e8"></i>contraintes de branchement</span><span>★ optimum relaxé</span><span><b class="dot" style="border:3px solid var(--gold)"></b>record</span></div>
+    </div>
+    <div>
+      <div class="log" id="l5" style="margin-top:0"></div>
+      <div class="status">
+        <div class="box"><div class="k">Record</div><div id="recBox"></div></div>
+        <div class="box"><div class="k">Nœuds en attente</div><div id="pendBox"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- recap -->
+<h2><span class="n">✓</span>À relire la veille</h2>
+<div class="card recap">
+<ul>
+  <li><b>Arrondir ne marche pas</b> : on peut tomber hors des contraintes, ou loin de l'optimum.</li>
+  <li><b>Relaxer</b> = enlever « entiers » → on obtient une <b>borne</b> : un plafond en maximisation, un plancher en minimisation. La borne d'un fils n'est jamais meilleure que celle de son père.</li>
+  <li><b>Brancher</b> sur une variable fractionnaire v : <b>v ≤ partie entière</b> et <b>v ≥ partie entière + 1</b>. On ne perd aucune solution entière.</li>
+  <li><b>Élaguer</b> dans 3 cas : solution entière, infaisable, borne ≤ record.</li>
+  <li>L'<b>ordre d'exploration</b> change le nombre de nœuds à résoudre (ici 5 ou 7), <b>pas</b> la solution finale : (3 ; 2), Z = 23.</li>
+</ul>
+</div>
+
+<div class="sig"><span class="note">Fiche de révision : Branch &amp; Bound pas à pas</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>{const r=Math.round(v*10**d)/10**d;return(Object.is(r,-0)?0:r).toString().replace('.',',');};
+const isInt=v=>Math.abs(v-Math.round(v))<1e-7;
+const Zf=(x,y)=>5*x+4*y;
+const adm=(x,y)=>x>=0&&y>=0&&x+y<=5+1e-9&&10*x+6*y<=45+1e-9;
+
+// ===== résolution de la relaxation (2 variables : on teste les sommets) =====
+function solve(b){
+  const cons=[[1,1,5],[10,6,45],[-1,0,-b.xl],[0,-1,-b.yl]];
+  if(b.xh!=null)cons.push([1,0,b.xh]);if(b.yh!=null)cons.push([0,1,b.yh]);
+  const V=[],seen={};
+  for(let i=0;i<cons.length;i++)for(let j=i+1;j<cons.length;j++){const[a1,b1,c1]=cons[i],[a2,b2,c2]=cons[j],D=a1*b2-a2*b1;if(Math.abs(D)<1e-12)continue;
+    const x=(c1*b2-c2*b1)/D,y=(a1*c2-a2*c1)/D;if(cons.every(([a,bb,c])=>a*x+bb*y<=c+1e-9)){const k=x.toFixed(6)+','+y.toFixed(6);if(!seen[k]){seen[k]=1;V.push([x,y]);}}}
+  if(!V.length)return{feas:false};
+  const cx=V.reduce((s,p)=>s+p[0],0)/V.length,cy=V.reduce((s,p)=>s+p[1],0)/V.length;V.sort((p,q)=>Math.atan2(p[1]-cy,p[0]-cx)-Math.atan2(q[1]-cy,q[0]-cx));
+  let best=V[0];V.forEach(p=>{if(Zf(...p)>Zf(...best)+1e-9)best=p;});
+  return{feas:true,x:best[0],y:best[1],z:Zf(...best),poly:V};
+}
+const ROOT={xl:0,xh:null,yl:0,yh:null};
+const R0=solve(ROOT);
+
+// ===== repère commun =====
+const sx=x=>40+x*70,sy=y=>400-y*70;
+function plot(svg,o={}){svg.innerHTML='';const defs=el('defs',{},svg);const cid='cl'+svg.id;el('rect',{x:sx(-0.3),y:sy(5.6),width:sx(5.6)-sx(-0.3),height:sy(-0.3)-sy(5.6)},el('clipPath',{id:cid},defs));
+  const hp=el('pattern',{id:'h'+svg.id,width:8,height:8,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);el('rect',{width:8,height:8,fill:'#fff5f5'},hp);el('line',{x1:0,y1:0,x2:0,y2:8,stroke:'#fa5252','stroke-width':2.5},hp);
+  for(let i=0;i<=5;i++){el('line',{x1:sx(i),x2:sx(i),y1:sy(-0.3),y2:sy(5.6),stroke:'#f1f3f5'},svg);el('line',{y1:sy(i),y2:sy(i),x1:sx(-0.3),x2:sx(5.6),stroke:'#f1f3f5'},svg);
+    el('text',{x:i?sx(i):sx(0)-10,y:sy(0)+18,'text-anchor':i?'middle':'end','font-size':12,fill:'#868e96'},svg,i);if(i)el('text',{x:sx(0)-10,y:sy(i)+4,'text-anchor':'end','font-size':12,fill:'#868e96'},svg,i);}
+  el('line',{x1:sx(-0.3),x2:sx(5.6),y1:sy(0),y2:sy(0),stroke:'#495057','stroke-width':1.3},svg);el('line',{x1:sx(0),x2:sx(0),y1:sy(-0.3),y2:sy(5.6),stroke:'#495057','stroke-width':1.3},svg);
+  el('text',{x:sx(5.6)-4,y:sy(0)-6,'text-anchor':'end','font-size':13,'font-weight':800},svg,'x');el('text',{x:sx(0)+6,y:sy(5.6)+14,'font-size':13,'font-weight':800},svg,'y');
+  const g=el('g',{'clip-path':`url(#${cid})`},svg);
+  if(o.region!==false)el('polygon',{points:R0.poly.map(p=>sx(p[0])+','+sy(p[1])).join(' '),fill:o.regionFill||'#ebfbee',stroke:'none'},g);
+  return{g,svg,hatch:`url(#h${svg.id})`};}
+function lines(P){el('line',{x1:sx(-0.5),y1:sy(5.5),x2:sx(5.5),y2:sy(-0.5),stroke:'#0c8599','stroke-width':2},P.g);el('line',{x1:sx(4.8),y1:sy(-0.5),x2:sx(1.02),y2:sy(5.8),stroke:'#c2255c','stroke-width':2},P.g);}
+function points(P,o={}){for(let x=0;x<=5;x++)for(let y=0;y<=5;y++){const a=adm(x,y);const st=o.style?o.style(x,y,a):null;
+  if(st)el('circle',Object.assign({cx:sx(x),cy:sy(y)},st),P.svg);else if(a)el('circle',{cx:sx(x),cy:sy(y),r:4.5,fill:'#2b8a3e'},P.svg);else el('circle',{cx:sx(x),cy:sy(y),r:3.5,fill:'#fff',stroke:'#adb5bd','stroke-width':1.5},P.svg);}}
+function star(P,x,y,c='#7048e8',r=10){let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*0.45:r;d+=(i?'L':'M')+(sx(x)+rr*Math.cos(a)).toFixed(1)+','+(sy(y)+rr*Math.sin(a)).toFixed(1);}el('path',{d:d+'Z',fill:c,stroke:'#fff','stroke-width':1.5},P.svg);}
+
+// ===== 0 =====
+let sel0=null;
+function render0(){const P=plot($('g0'));lines(P);
+  el('rect',{x:sx(3)-12,y:sy(2)-12,width:sx(4)-sx(3)+24,height:sy(1)-sy(2)+24,fill:'none',stroke:'#7048e8','stroke-dasharray':'5 4','stroke-width':1.5,rx:8},P.svg);
+  points(P);star(P,3.75,1.25);el('text',{x:sx(3.75)+12,y:sy(1.25)-10,'font-size':12,'font-weight':700,fill:'#7048e8'},P.svg,'(3,75 ; 1,25)');
+  if(sel0)el('circle',{cx:sx(sel0[0]),cy:sy(sel0[1]),r:10,fill:'none',stroke:'#1d2433','stroke-width':2.5},P.svg);
+  for(let x=0;x<=5;x++)for(let y=0;y<=5;y++){const h=el('circle',{cx:sx(x),cy:sy(y),r:14,fill:'transparent',style:'cursor:pointer'},P.svg);h.onclick=()=>{sel0=[x,y];render0();info0(x,y);};}}
+function info0(x,y){const s1=x+y,s2=10*x+6*y,a=adm(x,y);
+  $('l0').innerHTML=`<b>(${x} ; ${y})</b> : x + y = ${s1} ${s1<=5?'≤ 5 ✓':'<b style="color:#c92a2a">&gt; 5 ✗</b>'} ; 10x + 6y = ${s2} ${s2<=45?'≤ 45 ✓':'<b style="color:#c92a2a">&gt; 45 ✗</b>'}<br>`+(a?`Admissible, <b>Z = ${Zf(x,y)}</b>`+(Zf(x,y)===23?' : c\'est le meilleur point entier.':' (le meilleur point entier donne 23).'):'<b style="color:#c92a2a">Pas admissible.</b>');}
+render0();
+
+// ===== 1 =====
+function render1(){const Zv=+$('zs').value;$('zv').textContent=fmt(Zv);const P=plot($('g1'));lines(P);
+  // droite 5x + 4y = Z
+  el('line',{x1:sx(-1),y1:sy((Zv+5)/4),x2:sx(7),y2:sy((Zv-35)/4),stroke:'#7048e8','stroke-width':3},P.g);
+  const mx=(Zv/5)/2,my=(Zv/4)/2;if(Zv>2){const d=0.55,n=Math.hypot(5,4);el('line',{x1:sx(Math.min(mx,4.6)),y1:sy((Zv-5*Math.min(mx,4.6))/4),x2:sx(Math.min(mx,4.6)+d*5/n),y2:sy((Zv-5*Math.min(mx,4.6))/4+d*4/n),stroke:'#7048e8','stroke-width':2,'marker-end':'url(#ar1)'},P.svg);}
+  const m=el('marker',{id:'ar1',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:6,markerHeight:6,orient:'auto'},el('defs',{},P.svg));el('path',{d:'M0,0L10,5L0,10z',fill:'#7048e8'},m);
+  let above=[];
+  points(P,{style:(x,y,a)=>{if(a&&Zf(x,y)>=Zv-1e-9){above.push([x,y]);return{r:6,fill:'#f08c00',stroke:'#fff','stroke-width':1.5};}return null;}});
+  star(P,3.75,1.25);
+  let t;
+  if(Zv>23.75+1e-9)t=`Z = ${fmt(Zv)} : la droite ne touche plus la zone. <b>Aucune</b> solution, même non entière, n'atteint cette valeur.`;
+  else if(Math.abs(Zv-23.75)<1e-9)t=`Z = 23,75 : la droite touche la zone en <b>un seul point</b>, l'étoile (3,75 ; 1,25), qui n'est pas entier. Aucun point entier admissible n'atteint 23,75 : c'est le <b>plafond</b>.`;
+  else t=`Z = ${fmt(Zv)} : points entiers admissibles avec Z ≥ ${fmt(Zv)} (en orange) : <b>${above.length}</b>`+(above.length?` → ${above.map(p=>`(${p[0]} ; ${p[1]}) Z = ${Zf(...p)}`).slice(0,4).join(', ')}${above.length>4?'…':''}`:'')+'. Tous restent sous le plafond 23,75.';
+  $('l1').innerHTML=t;}
+$('zs').oninput=render1;render1();
+
+// ===== 2 =====
+let after2=true;
+function render2(){const P=plot($('g2'),{region:!after2});lines(P);
+  if(after2){const A=solve({xl:0,xh:3,yl:0,yh:null}),B=solve({xl:4,xh:null,yl:0,yh:null});
+    el('polygon',{points:A.poly.map(p=>sx(p[0])+','+sy(p[1])).join(' '),fill:'#d0ebff',stroke:'#1c7ed6','stroke-width':2},P.g);
+    el('polygon',{points:B.poly.map(p=>sx(p[0])+','+sy(p[1])).join(' '),fill:'#ffe8cc',stroke:'#e8590c','stroke-width':2},P.g);
+    const band=R0.poly.map(p=>[Math.min(4,Math.max(3,p[0])),p[1]]);const bp=[[3,0],[4,0],[4,0.833333],[3.75,1.25],[3,2]];
+    el('polygon',{points:bp.map(p=>sx(p[0])+','+sy(p[1])).join(' '),fill:P.hatch,stroke:'#fa5252','stroke-width':1.5},P.g);
+    el('line',{x1:sx(3),x2:sx(3),y1:sy(-0.3),y2:sy(5.6),stroke:'#1c7ed6','stroke-dasharray':'5 4','stroke-width':1.5},P.g);el('line',{x1:sx(4),x2:sx(4),y1:sy(-0.3),y2:sy(5.6),stroke:'#e8590c','stroke-dasharray':'5 4','stroke-width':1.5},P.g);
+    el('text',{x:sx(3)-6,y:sy(5.3),'text-anchor':'end','font-size':14,'font-weight':800,fill:'#1c7ed6'},P.svg,'x ≤ 3');el('text',{x:sx(4)+6,y:sy(5.3),'font-size':14,'font-weight':800,fill:'#e8590c'},P.svg,'x ≥ 4');
+    el('text',{x:sx(1.5),y:sy(0.5)+4,'text-anchor':'middle','font-size':13,'font-weight':800,fill:'#1c7ed6'},P.svg,'sous-problème 1');
+    el('text',{x:sx(4.5),y:sy(-0.7)+18,'text-anchor':'middle','font-size':12,'font-weight':800,fill:'#e8590c'},P.svg,'');
+  }
+  points(P);star(P,3.75,1.25,after2?'#adb5bd':'#7048e8');
+  if(after2){el('text',{x:sx(4.15),y:sy(2.55),'font-size':12,'font-weight':800,fill:'#e8590c'},P.svg,'sous-problème 2');el('line',{x1:sx(4.25),y1:sy(2.4),x2:sx(4.15),y2:sy(0.5),stroke:'#e8590c','stroke-width':1.2},P.svg);}
+  $('b2a').classList.toggle('sel',!after2);$('b2b').classList.toggle('sel',after2);
+  $('l2').innerHTML=after2?'On ne perd <b>aucune solution entière</b> : tous les points verts sont dans la zone bleue ou dans la zone orange. On supprime seulement la bande hachurée <b>3 &lt; x &lt; 4</b>, qui contenait le point fractionnaire (l\'étoile grise) et aucun point entier.':'Une seule zone, dont l\'optimum relaxé (3,75 ; 1,25) n\'est pas entier. Clique sur « Après le branchement ».';}
+$('b2a').onclick=()=>{after2=false;render2();};$('b2b').onclick=()=>{after2=true;render2();};render2();
+
+// ===== 5 : Branch & Bound complet =====
+function bb(downFirst){const nodes=[],steps=[];let rec=null;const stack=[];
+  const mk=(b,parent,label)=>{const n={id:nodes.length,b,parent,label,kids:[],depth:parent?parent.depth+1:0,cons:parent?[...parent.cons,label]:[]};nodes.push(n);if(parent)parent.kids.push(n);return n;};
+  stack.push(mk(ROOT,null,''));
+  while(stack.length){const n=stack.pop();const r=solve(n.b);n.r=r;const recBefore=rec;let created=[];
+    if(!r.feas)n.status='inf';
+    else if(rec&&r.z<=rec.z+1e-9)n.status='bound';
+    else if(isInt(r.x)&&isInt(r.y)){n.status='int';rec={x:Math.round(r.x),y:Math.round(r.y),z:r.z,id:n.id};}
+    else{n.status='branch';const v=!isInt(r.x)?'x':'y',val=r[v],lo=Math.floor(val),hi=lo+1;n.bv=v;n.bval=val;
+      const bd=Object.assign({},n.b),bu=Object.assign({},n.b);bd[v+'h']=lo;bu[v+'l']=hi;
+      const d=mk(bd,n,`${v} ≤ ${lo}`),u=mk(bu,n,`${v} ≥ ${hi}`);created=[d.id,u.id];
+      if(downFirst){stack.push(u);stack.push(d);}else{stack.push(d);stack.push(u);}}
+    steps.push({id:n.id,rec:rec&&Object.assign({},rec),recBefore,created,stack:stack.map(s=>s.id).reverse()});}
+  // disposition de l'arbre
+  let leaf=0;const lay=n=>{if(!n.kids.length){n.lx=leaf++;return n.lx;}const xs=n.kids.map(lay);n.lx=(xs[0]+xs[xs.length-1])/2;return n.lx;};lay(nodes[0]);
+  return{nodes,steps,leaves:leaf};}
+const ORD={down:bb(true),up:bb(false)};
+let ok='down',st=0;
+const COL={int:['#e6f4ea','#2b8a3e'],inf:['#fdecec','#c92a2a'],bound:['#fff4e6','#e8590c'],branch:['#e7f5ff','#1c7ed6']};
+function pt(x,y){return `(${fmt(x)} ; ${fmt(y)})`;}
+function render5(){const T=ORD[ok],N=T.steps.length,end=st>=N;
+  const visited=new Set(),created=new Set([0]);for(let i=0;i<Math.min(st+1,N);i++){visited.add(T.steps[i].id);T.steps[i].created.forEach(c=>created.add(c));}
+  const cur=end?null:T.steps[st].id;const S=end?T.steps[N-1]:T.steps[st];const rec=S.rec;
+  // arbre
+  const s=$('tree');s.innerHTML='';const W=680,sp=Math.min(165,(W-20)/T.leaves),bw=150,bh=72;
+  const X=n=>W/2+(n.lx-(T.leaves-1)/2)*sp,Y=n=>12+n.depth*104;const md=Math.max(...T.nodes.map(q=>q.depth));s.setAttribute('viewBox',`0 0 ${W} ${12+md*104+bh+10}`);
+  T.nodes.forEach(n=>{if(!created.has(n.id)||!n.parent)return;const p=n.parent;const x1=X(p),y1=Y(p)+bh,x2=X(n),y2=Y(n);
+    el('line',{x1,y1,x2,y2,stroke:'#868e96','stroke-width':1.8},s);const mx=(x1+x2)/2,my=(y1+y2)/2;el('rect',{x:mx-30,y:my-11,width:60,height:22,rx:6,fill:'#f3f0ff',stroke:'#7048e8'},s);el('text',{x:mx,y:my+5,'text-anchor':'middle','font-size':12.5,'font-weight':800,fill:'#7048e8','font-family':'JetBrains Mono, monospace'},s,n.label);});
+  T.nodes.forEach(n=>{if(!created.has(n.id))return;const x=X(n)-bw/2,y=Y(n),v=visited.has(n.id);const g=el('g',{},s);
+    const [bg,bc]=v?COL[n.status]:['#fff','#adb5bd'];const isOpt=end&&rec&&rec.id===n.id;
+    el('rect',{x,y,width:bw,height:bh,rx:10,fill:bg,stroke:isOpt?'#f08c00':bc,'stroke-width':n.id===cur||isOpt?3.5:1.6,'stroke-dasharray':v?'':'5 4'},g);
+    const tx=(t,dy,o={})=>el('text',Object.assign({x:x+bw/2,y:y+dy,'text-anchor':'middle','font-size':12.5},o),g,t);
+    if(!v){tx('P'+n.id,22,{'font-weight':800});tx('en attente',44,{fill:'#868e96'});return;}
+    const r=n.r;
+    if(!r.feas){tx('P'+n.id,20,{'font-weight':800});tx('zone vide',40);tx('✗ infaisable',61,{'font-weight':800,fill:bc});return;}
+    tx(`P${n.id} · Z = ${fmt(r.z)}`,20,{'font-weight':800});tx(pt(r.x,r.y),39,{'font-family':'JetBrains Mono, monospace','font-size':12});
+    const recAt=T.steps.find(q=>q.id===n.id).recBefore;
+    const lab={int:'✓ entier'+(isOpt?' ★ optimum':''),branch:'→ on branche sur '+n.bv,bound:`✂ ${fmt(r.z)} ≤ record ${recAt?fmt(recAt.z):''}`}[n.status];
+    tx(lab,61,{'font-weight':800,fill:isOpt?'#f08c00':bc});});
+  // graphe du nœud
+  const P=plot($('g5'),{regionFill:'#f1f3f5'});lines(P);
+  const n=end?(rec?T.nodes[rec.id]:T.nodes[0]):T.nodes[cur];
+  if(!end&&n.parent){const b=n.b,x0=b.xl,x1=b.xh??6,y0=b.yl,y1=b.yh??6;el('rect',{x:sx(x0),y:sy(y1),width:Math.max(0,sx(x1)-sx(x0)),height:Math.max(0,sy(y0)-sy(y1)),fill:'#f3f0ff',opacity:.55,stroke:'none'},P.g);
+    if(b.xh!=null)el('line',{x1:sx(b.xh),x2:sx(b.xh),y1:sy(-1),y2:sy(7),stroke:'#7048e8','stroke-width':2,'stroke-dasharray':'6 4'},P.g);
+    if(b.xl>0)el('line',{x1:sx(b.xl),x2:sx(b.xl),y1:sy(-1),y2:sy(7),stroke:'#7048e8','stroke-width':2,'stroke-dasharray':'6 4'},P.g);
+    if(b.yh!=null)el('line',{y1:sy(b.yh),y2:sy(b.yh),x1:sx(-1),x2:sx(7),stroke:'#7048e8','stroke-width':2,'stroke-dasharray':'6 4'},P.g);
+    if(b.yl>0)el('line',{y1:sy(b.yl),y2:sy(b.yl),x1:sx(-1),x2:sx(7),stroke:'#7048e8','stroke-width':2,'stroke-dasharray':'6 4'},P.g);}
+  const r=n.r;
+  if(!end&&r.feas){if(r.poly.length>=3)el('polygon',{points:r.poly.map(p=>sx(p[0])+','+sy(p[1])).join(' '),fill:'#a5d8ff',stroke:'#1c7ed6','stroke-width':2},P.g);
+    else el('polyline',{points:r.poly.map(p=>sx(p[0])+','+sy(p[1])).join(' '),fill:'none',stroke:'#1c7ed6','stroke-width':7,'stroke-linecap':'round'},P.g);}
+  points(P);
+  if(rec)el('circle',{cx:sx(rec.x),cy:sy(rec.y),r:11,fill:'none',stroke:'#f08c00','stroke-width':3.5},P.svg);
+  if(!end&&r.feas)star(P,r.x,r.y,COL[n.status][1],11);
+  const lt=el('text',{x:sx(5.5),y:sy(5.35),'text-anchor':'end','font-size':13,'font-weight':800,fill:'#1d2433'},P.svg,end?'Fin':`P${n.id}`+(n.cons.length?' : '+n.cons.join(', '):' : problème relaxé'));
+  // texte
+  let t='';
+  if(end){t=`<b>Plus aucun nœud en attente</b> → ligne 5 : le record <b>(${rec.x} ; ${rec.y}), Z = ${fmt(rec.z)}</b> est la <b>solution optimale</b>. Nœuds résolus : <b>${N}</b>.`+(ok==='up'?'<br>Même solution qu\'avec l\'autre ordre, mais <b>7 nœuds au lieu de 5</b> : on a perdu du temps dans la branche x ≥ 4 avant d\'avoir un bon record. L\'ordre change le travail, pas le résultat.':'<br>Avec l\'ordre « branche ≥ d\'abord », on trouve la même solution, mais en 7 nœuds : essaie.');}
+  else{const rb=S.recBefore;const where=n.cons.length?`<b>P${n.id}</b> (${n.cons.join(', ')})`:'<b>P0</b>, le problème de départ';
+    if(n.id===0)t=`Ligne 1 : on résout la relaxation de ${where} : <b>${pt(r.x,r.y)}, Z = ${fmt(r.z)}</b>. C'est le plafond : on ne fera jamais mieux que ${fmt(r.z)}.<br>Ligne 2 : x = ${fmt(r.x)} n'est pas entier → on crée <b>P${S.created[0]}</b> (x ≤ 3) et <b>P${S.created[1]}</b> (x ≥ 4).`;
+    else if(n.status==='inf'){const b=n.b,v1=10*b.xl+6*b.yl,v2=b.xl+b.yl;t=`Ligne 3 : on résout ${where}. `+(v1>45?`Avec x ≥ ${b.xl} et y ≥ ${b.yl}, on a 10x + 6y ≥ ${v1} &gt; 45`:`Avec x ≥ ${b.xl} et y ≥ ${b.yl}, on a x + y ≥ ${v2} &gt; 5`)+` : <b>aucune solution</b>.<br>Ligne 4, cas 2 : <b>infaisable → élagué</b>.`;}
+    else if(n.status==='int')t=`Ligne 3 : on résout ${where} : <b>${pt(r.x,r.y)}, Z = ${fmt(r.z)}</b>.<br>Ligne 4, cas 1 : la solution est <b>entière</b>. `+(rb?`${fmt(r.z)} &gt; ancien record ${fmt(rb.z)}`:'Pas encore de record')+` → <b>nouveau record ${fmt(r.z)}</b>. Pas besoin de brancher plus loin.`;
+    else if(n.status==='bound')t=`Ligne 3 : on résout ${where} : ${pt(r.x,r.y)}, Z = ${fmt(r.z)}.<br>Ligne 4, cas 3 : même dans le meilleur des cas, cette branche ne dépasse pas <b>${fmt(r.z)}</b>, et le record vaut <b>${fmt(rb.z)}</b> → <b>élagué</b>, inutile de brancher, même si ${isInt(r.x)?'y':'x'} n'est pas entier.`;
+    else t=`Ligne 3 : on résout ${where} : <b>${pt(r.x,r.y)}, Z = ${fmt(r.z)}</b>. `+(rb?`${fmt(r.z)} &gt; record ${fmt(rb.z)} : cette branche peut encore battre le record.`:'Pas encore de record, donc rien à élaguer.')+`<br>Ligne 2 : ${n.bv} = ${fmt(n.bval)} n'est pas entier → on crée <b>P${S.created[0]}</b> (${T.nodes[S.created[0]].label}) et <b>P${S.created[1]}</b> (${T.nodes[S.created[1]].label}).`;}
+  {const bb=lt.getBBox();const bg=el('rect',{x:bb.x-6,y:bb.y-3,width:bb.width+12,height:bb.height+6,rx:6,fill:'#fff',stroke:'#dee2e6'},P.svg);P.svg.insertBefore(bg,lt);}
+  $('l5').innerHTML=t;
+  $('recBox').innerHTML=rec?`<b class="mono">(${rec.x} ; ${rec.y})</b>, Z = <b>${fmt(rec.z)}</b> <span class="note">(P${rec.id})</span>`:'<span class="note">aucun pour l\'instant</span>';
+  const pend=end?[]:S.stack;$('pendBox').innerHTML=pend.length?pend.map((id,i)=>`<b>P${id}</b> <span class="note">(${T.nodes[id].label})</span>`+(i===0?' <span class="note">← le prochain</span>':'')).join('<br>'):'<span class="note">aucun</span>';
+  $('stepN').textContent=end?`Fin (${N} nœuds résolus)`:`Étape ${st+1} / ${N}`;
+  $('prev').disabled=st===0;$('next').disabled=end;
+  $('o1').classList.toggle('sel',ok==='down');$('o2').classList.toggle('sel',ok==='up');}
+$('next').onclick=()=>{st++;render5();};$('prev').onclick=()=>{st--;render5();};$('reset').onclick=()=>{st=0;render5();};
+$('o1').onclick=()=>{ok='down';st=0;render5();};$('o2').onclick=()=>{ok='up';st=0;render5();};
+render5();
+</script>
+</body>
+</html>
