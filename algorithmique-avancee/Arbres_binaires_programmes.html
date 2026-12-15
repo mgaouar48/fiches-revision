@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arbres binaires : les 6 programmes à connaître</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--mute:#5b6475;--pl:#e3e6ec;--pl2:#f4f5f8;--bg:#fff;--page:#fbfaf7;--y:#ffe066;--b:#1c7ed6;--okc:#2b8a3e;--bad:#c92a2a;--rem:#f08c00;--rec:#7048e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1120px;margin:0 auto;padding:0 20px}
+h1{font-size:2.1rem;line-height:1.12;margin:0 0 8px;font-weight:800}
+h2{font-size:1.4rem;line-height:1.2;margin:0 0 12px;font-weight:800;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:32px;height:30px;padding:0 8px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.06rem;margin:18px 0 6px;font-weight:700}
+p{margin:0 0 10px;max-width:80ch}
+section{padding:12px 0}
+.in{background:var(--bg);border:1px solid var(--pl);border-radius:14px;padding:22px 24px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px;align-items:start}
+.idea{border-left:5px solid var(--b);background:#eef5fd;border-radius:10px;padding:12px 16px;margin:4px 0 12px}
+.idea p:last-child{margin-bottom:0}
+.rem{border:2px dashed var(--rem);border-radius:12px;padding:12px 14px;margin:12px 0;background:#fffaf2}
+.rem .k,.app .k{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--rem);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.app{border:2px solid #8ce99a;border-radius:12px;padding:12px 14px;margin:12px 0;background:#f4fcf5}.app .k{background:var(--okc)}
+.key{background:#fff3bf;border-left:5px solid #f2c200;border-radius:10px;padding:12px 16px;font-weight:600;margin:14px 0}
+pre{font-family:"JetBrains Mono",monospace;font-size:.8rem;background:#1d2433;color:#e9ecef;border-radius:10px;padding:10px 0;margin:0;overflow-x:auto;line-height:1.55}
+pre .l{display:block;padding:0 12px;white-space:pre;border-left:4px solid transparent}
+pre .l.on{background:#5c4a00;border-left-color:var(--y);color:#fff}
+pre .c{color:#8ce99a}
+.mono{font-family:"JetBrains Mono",monospace;font-size:.9em}
+button{font:inherit;font-size:15px;font-weight:600;min-height:38px;padding:0 12px;border:1px solid var(--pl);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.lbl{font-size:.85rem;color:var(--mute);font-weight:700;margin-right:2px}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--pl2);border-radius:12px;padding:8px 10px;margin:10px 0}
+.player input[type=range]{flex:1;min-width:140px;accent-color:var(--ink)}
+.player .cnt{font-family:"JetBrains Mono",monospace;font-size:.85rem;color:var(--mute);min-width:96px;text-align:right}
+.tgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.tgrid{grid-template-columns:minmax(0,1fr)}}
+.fig{background:var(--pl2);border-radius:12px;padding:10px}
+svg{display:block;width:100%;height:auto}svg text{font-family:"Source Sans 3",sans-serif}
+.msg{background:#fff3bf;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:.98rem;min-height:64px}
+.msg.fin{background:#d3f9d8}
+.stack{margin-top:8px;font-size:.85rem;color:var(--mute)}
+.stack .ch{display:inline-block;font-family:"JetBrains Mono",monospace;font-size:.78rem;background:#d0ebff;color:#1d2433;border-radius:6px;padding:1px 6px;margin:2px 2px 0 0}
+.stack .ch.top{background:var(--y);font-weight:700}
+.extra{margin-top:8px;font-size:.92rem}
+.extra .bag{font-family:"JetBrains Mono",monospace;background:#f3f0ff;border:1px solid #d0bfff;border-radius:6px;padding:1px 7px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);vertical-align:-1px;margin-right:4px}
+table{border-collapse:collapse;margin:8px 0;font-size:.95rem}td,th{padding:6px 10px;border-bottom:1px solid var(--pl);text-align:left;vertical-align:top}th{font-weight:700}
+.scroll{overflow-x:auto}
+.mut{color:var(--mute);font-size:.92rem}
+.sig{margin-top:26px;padding-top:14px;border-top:1px solid var(--pl);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.toc a{flex:1 1 150px;display:block;background:#fff;color:var(--ink);text-decoration:none;padding:10px 12px;border:1px solid var(--pl);border-radius:12px;border-top:5px solid var(--b);font-size:.9rem}
+.toc a b{display:block;font-size:1rem}
+.toc a:hover{border-color:var(--ink)}
+</style>
+</head>
+<body>
+<header style="padding:34px 0 10px"><div class="w">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+<h1>Arbres binaires : les programmes à connaître</h1>
+<p class="mut" style="font-size:17px">Algorithmique avancée. Pour chaque programme : l'idée en une phrase, puis le programme qui <b>s'exécute pas à pas</b> sur un arbre. Tu vois le nœud en cours, la pile des appels, la ligne de code exécutée et les valeurs qui remontent vers la racine.</p>
+<nav class="toc">
+<a href="#s0">Le moule<b>Noeud et récursion</b></a>
+<a href="#s1">1<b>Max / min</b></a>
+<a href="#s2">2<b>Somme d'un niveau</b></a>
+<a href="#s3">3<b>Premier niveau de E</b></a>
+<a href="#s4">4<b>Dernier niveau de E</b></a>
+<a href="#s5">5<b>sumTree</b></a>
+<a href="#s6">6<b>Plus courte branche</b></a>
+</nav>
+</div></header>
+
+<!-- 0 -->
+<section id="s0"><div class="w"><div class="in">
+<h2><span class="n">0</span>La classe Noeud et le moule de tous les programmes</h2>
+<div class="g2">
+<div>
+<pre><span class="l">class Noeud:</span><span class="l">    def __init__(self, valeur, fg=None, fd=None):</span><span class="l">        self.valeur = valeur</span><span class="l">        self.fils_gauche = fg</span><span class="l">        self.fils_droit = fd</span></pre>
+<p style="margin-top:10px">L'arbre utilisé dans les exemples (sauf sumTree) :</p>
+<pre><span class="l">R = Noeud(5,</span><span class="l">      Noeud(3, Noeud(7, Noeud(3)), Noeud(2)),</span><span class="l">      Noeud(8, Noeud(9, None, Noeud(1)), Noeud(3)))</span></pre>
+</div>
+<div class="fig"><svg id="t0" viewBox="0 0 520 300"></svg>
+<p class="mut" style="margin:4px 0 0">Les petits cercles ∅ sont les <b>None</b> : un fils absent. Les programmes les appellent aussi, et c'est là que la récursion s'arrête.</p></div>
+</div>
+<h3>Le moule : chaque nœud est un chef d'équipe</h3>
+<div class="g2">
+<pre><span class="l">def f(R, ...):</span><span class="l">    if R is None:              <span class="c"># 1. arbre vide : réponse de base</span></span><span class="l">        return VALEUR_NEUTRE</span><span class="l">    g = f(R.fils_gauche, ...)  <span class="c"># 2. je demande à gauche</span></span><span class="l">    d = f(R.fils_droit, ...)   <span class="c"># 3. je demande à droite</span></span><span class="l">    return COMBINER(R.valeur, g, d)  <span class="c"># 4. je décide</span></span></pre>
+<div class="idea"><p>Un nœud ne voit pas tout l'arbre. Il demande la réponse à son fils gauche, puis à son fils droit, et il <b>combine</b> les deux réponses avec sa propre valeur. Il renvoie le résultat à son parent. Les réponses <b>remontent</b> des feuilles vers la racine.</p><p>Pour retenir un programme, il suffit de savoir 3 choses : <b>ce que répond None</b>, <b>quand on s'arrête avant de descendre</b>, et <b>comment on combine</b>.</p></div>
+</div>
+<div class="scroll"><table>
+<tr><th>Programme</th><th>None répond</th><th>On s'arrête avant de descendre si…</th><th>On combine avec…</th></tr>
+<tr><td>1. maxValue / minValue</td><td>−1 000 000 / 1 000 000</td><td>jamais</td><td>max (ou min) de (valeur, g, d)</td></tr>
+<tr><td>2. sommeNiveau</td><td>0</td><td>H == 1 → valeur</td><td>g + d, en descendant avec H − 1</td></tr>
+<tr><td>3. premierNiveau</td><td>−1 (pas trouvé)</td><td>valeur == E → 1</td><td>1 + min des niveaux trouvés</td></tr>
+<tr><td>4. dernierNiveau</td><td>−1 (pas trouvé)</td><td>jamais (on fouille d'abord les fils)</td><td>1 + max des niveaux trouvés, sinon 1 si valeur == E</td></tr>
+<tr><td>5. sumTree_opt</td><td>0</td><td>feuille → valeur</td><td>−1 si erreur, sinon g + d + valeur</td></tr>
+<tr><td>6. PCB_correct</td><td>None</td><td>valeur == E → chemin + [E]</td><td>la plus courte des listes qui ne sont pas None</td></tr>
+</table></div>
+</div></div></section>
+
+<!-- 1 -->
+<section id="s1"><div class="w"><div class="in">
+<h2><span class="n">1</span>Trouver le maximum (minimum) dans un arbre binaire</h2>
+<div class="idea"><p>Chaque nœud demande « quel est ton max ? » à son fils gauche et à son fils droit, puis renvoie le plus grand des <b>trois</b> nombres : sa valeur, la réponse de gauche et la réponse de droite. Le max <b>remonte</b> comme une bulle jusqu'à la racine.</p>
+<p>Un sous-arbre vide répond <b>−1 000 000</b> : un nombre tellement petit qu'il ne gagne jamais le max. Il ne change donc pas le résultat. Pour le min, c'est l'inverse : <b>+1 000 000</b>, qui ne gagne jamais le min.</p></div>
+<div id="w1"></div>
+<p class="mut">Complexité : chaque nœud est visité une fois → O(n).</p>
+</div></div></section>
+
+<!-- 2 -->
+<section id="s2"><div class="w"><div class="in">
+<h2><span class="n">2</span>Somme de tous les éléments à un niveau L</h2>
+<div class="idea"><p>On descend en <b>décomptant H</b> : la racine est au niveau 1, et à chaque étage H diminue de 1 (le violet « H = … » à côté des nœuds). Quand <b>H vaut 1</b>, on est pile sur l'étage cherché : le nœud renvoie sa valeur et on ne descend plus. Les valeurs remontent et s'additionnent. Un None, ou H == 0, répond 0.</p></div>
+<div id="w2"></div>
+<p class="mut">Complexité : on ne visite que les niveaux 1 à L, au plus n nœuds → O(n).</p>
+</div></div></section>
+
+<!-- 3 -->
+<section id="s3"><div class="w"><div class="in">
+<h2><span class="n">3</span>Trouver le premier niveau où se trouve un élément</h2>
+<div class="idea"><p>La réponse d'un nœud est un niveau <b>relatif</b> : « E se trouve à combien d'étages, en me comptant moi ? ». Le nœud qui contient E répond 1, son parent répond 2, le grand-parent 3… : <b>chaque étage ajoute 1 en remontant</b>.</p>
+<p>−1 veut dire « pas trouvé ». Il faut l'écarter avant de prendre le min (sinon −1 gagnerait toujours), d'où les 4 cas : rien trouvé, seulement à droite, seulement à gauche, des deux côtés (le min).</p>
+<p>Le nœud se teste <b>avant</b> de descendre : s'il contient E, inutile de fouiller en dessous, ce serait forcément plus profond.</p></div>
+<div id="w3"></div>
+</div></div></section>
+
+<!-- 4 -->
+<section id="s4"><div class="w"><div class="in">
+<h2><span class="n">4</span>Trouver le dernier niveau où se trouve un élément</h2>
+<div class="idea"><p>Même principe, mais on veut l'occurrence la plus <b>profonde</b>. On fouille donc les fils <b>d'abord</b>. Le nœud ne se propose lui-même (réponse 1) que si <b>aucun fils</b> n'a trouvé E en dessous de lui, car une occurrence plus bas est toujours plus profonde. Et on prend le <b>max</b> au lieu du min.</p></div>
+<div id="w4"></div>
+<div class="scroll"><table>
+<tr><th></th><th>premierNiveau</th><th>dernierNiveau</th></tr>
+<tr><td>Quand le nœud se teste</td><td><b>avant</b> les fils : s'il contient E → 1, on s'arrête</td><td><b>après</b> les fils : 1 seulement si rien n'a été trouvé plus bas</td></tr>
+<tr><td>Deux côtés trouvés</td><td>1 + <b>min</b></td><td>1 + <b>max</b></td></tr>
+<tr><td>E = 3 dans l'arbre</td><td>2 (le 3 sous la racine)</td><td>4 (le 3 tout en bas à gauche)</td></tr>
+</table></div>
+</div></div></section>
+
+<!-- 5 -->
+<section id="s5"><div class="w"><div class="in">
+<h2><span class="n">5</span>Vérifier que chaque nœud vaut la somme de ses descendants (sumTree)</h2>
+<div class="g2">
+<div class="idea" style="margin:0"><p><b>Version naïve</b> : chaque nœud vérifie sa propre condition en <b>recalculant toute la somme</b> de ses descendants avec somme(), puis demande à ses fils de se vérifier. Les nœuds du bas sont additionnés encore et encore : regarde les compteurs rouges « ×k » (nombre de visites).</p></div>
+<div class="idea" style="margin:0"><p><b>Version optimisée</b> : un seul passage du bas vers le haut. Chaque sous-arbre renvoie <b>la somme de tout le sous-arbre</b> (lui compris) si tout va bien, ou <b>−1</b> comme alarme. Le parent vérifie repG + repD == valeur, puis remonte repG + repD + valeur. Une alarme −1 remonte jusqu'à la racine.</p></div>
+</div>
+<div id="w5"></div>
+<div class="scroll"><table>
+<tr><th></th><th>sumTree_naive</th><th>sumTree_opt</th></tr>
+<tr><td>Renvoie</td><td>True / False</td><td>la somme du sous-arbre, ou −1 si erreur</td></tr>
+<tr><td>Visites d'un nœud</td><td>plusieurs fois (une fois par ancêtre qui appelle somme)</td><td>une seule fois</td></tr>
+<tr><td>Complexité</td><td>O(n²) dans le pire cas (arbre en ligne)</td><td>O(n)</td></tr>
+<tr><td>Réponse finale</td><td>le booléen renvoyé</td><td>sumTree_opt(R) != −1</td></tr>
+</table></div>
+<p class="mut">Pourquoi un nœud valide renvoie 2 × valeur : il vaut la somme de ses descendants, donc sous-arbre = valeur + descendants = valeur + valeur. Exemple : le 10 renvoie 4 + 6 + 10 = 20.</p>
+</div></div></section>
+
+<!-- 6 -->
+<section id="s6"><div class="w"><div class="in">
+<h2><span class="n">6</span>Trouver la plus courte branche qui mène à un élément E</h2>
+<div class="idea"><p>On descend en portant un <b>sac</b> (la liste chemin) dans lequel on note chaque valeur traversée. Si on tombe sur E, on ajoute E et on renvoie le sac : c'est la branche. Chaque nœud reçoit la branche trouvée à gauche et celle trouvée à droite, et garde <b>la plus courte</b> (None = rien trouvé de ce côté).</p></div>
+<div class="g2">
+<div class="rem" style="margin:0"><span class="k">PCB : le bug</span><br>Il n'existe <b>qu'un seul sac</b> en mémoire, passé à tout le monde. Quand on revient de la gauche, le sac contient encore les nœuds visités à gauche, et la droite écrit par-dessus. Et cg et cd sont <b>la même liste</b>, donc la comparaison des longueurs ne veut plus rien dire.</div>
+<div class="app" style="margin:0"><span class="k">PCB_correct : la correction</span><br>Chaque fils reçoit une <b>photocopie</b> du sac (<span class="mono">chemin.copy()</span>). Ce que la gauche ajoute ne salit pas le sac de la droite : chaque appel a son propre chemin, celui qui va de la racine jusqu'à lui.</div>
+</div>
+<div id="w6"></div>
+<p class="mut">Mets E = 3 et compare les deux versions : PCB renvoie tout le parcours, PCB_correct renvoie [5, 3].</p>
+</div></div></section>
+
+<section><div class="w"><div class="in">
+<h2><span class="n">✓</span>À relire la veille</h2>
+<ol style="margin:0;padding-left:22px">
+<li style="margin:6px 0"><b>Le moule</b> : si None → réponse de base ; demander à gauche ; demander à droite ; combiner avec la valeur.</li>
+<li style="margin:6px 0"><b>Max / min</b> : None → −10⁶ / +10⁶ (ne gagne jamais) ; max(valeur, g, d).</li>
+<li style="margin:6px 0"><b>Somme d'un niveau</b> : H diminue de 1 en descendant ; H == 1 → valeur ; sinon g + d.</li>
+<li style="margin:6px 0"><b>Premier niveau</b> : se tester avant les fils (trouvé → 1) ; écarter les −1 ; 1 + min.</li>
+<li style="margin:6px 0"><b>Dernier niveau</b> : fils d'abord ; 1 + max ; se proposer (1) seulement si rien plus bas.</li>
+<li style="margin:6px 0"><b>sumTree</b> : naïf = recalculer somme() partout, O(n²) ; optimisé = remonter la somme ou −1, O(n).</li>
+<li style="margin:6px 0"><b>PCB</b> : sac des valeurs traversées ; garder la plus courte ; donner une copie du sac à chaque fils.</li>
+</ol>
+</div>
+<div class="sig"><span class="mut">Fiche de révision : Algorithmique avancée, arbres binaires</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div></section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* ---------- arbres ---------- */
+function mkTree(spec){
+  let c=0;const nodes=[],ghosts=[],G={};let x=0,maxD=1;
+  const b=(s,d)=>{if(!s)return null;const n={id:'n'+(c++),v:s[0],d};n.l=b(s[1],d+1);n.r=b(s[2],d+1);return n};
+  const root=b(spec,1);
+  const lay=(n,d,p,side)=>{maxD=Math.max(maxD,d);
+    if(!n){const g={id:p.id+side,d,x:x+0.3,p};ghosts.push(g);G[g.id]=g;x+=0.6;return}
+    lay(n.l,d+1,n,'L');n.x=x+0.5;x+=1;nodes.push(n);lay(n.r,d+1,n,'R')};
+  lay(root,1,null,'');
+  return {root,nodes,ghosts,G,W:x,maxD};
+}
+const TA=[5,[3,[7,[3],null],[2]],[8,[9,null,[1]],[3]]];
+const TB=[26,[10,[4],[6]],[3,null,[3]]];
+const TBf=[27,[10,[3],[8]],[3,null,[3]]];
+
+const F=v=>v===null||v===undefined?'None':v===true?'True':v===false?'False':Array.isArray(v)?'['+v.join(', ')+']':v===-1000000?'−10⁶':v===1000000?'10⁶':String(v).replace('-','−');
+
+/* ---------- dessin ---------- */
+function draw(svg,T,st){
+  const W=720,ux=(W-70)/(T.W),X=x=>60+x*ux,Y=d=>34+(d-1)*68,H=Y(T.maxD)+44;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let h='';
+  if(st&&st.band){const y=Y(st.band);h+=`<rect x="4" y="${y-26}" width="${W-8}" height="52" rx="10" fill="#fff3bf"/>`}
+  for(let d=1;d<=T.maxD;d++)if(T.nodes.some(n=>n.d===d))h+=`<text x="8" y="${Y(d)+5}" font-size="12" fill="#5b6475" font-weight="700">niv. ${d}</text>`;
+  for(const n of T.nodes)for(const [k,side] of [[n.l,'L'],[n.r,'R']]){
+    if(k)h+=`<line x1="${X(n.x)}" y1="${Y(n.d)}" x2="${X(k.x)}" y2="${Y(k.d)}" stroke="#1d2433" stroke-width="1.8"/>`;
+    else{const g=T.G[n.id+side];h+=`<line x1="${X(n.x)}" y1="${Y(n.d)}" x2="${X(g.x)}" y2="${Y(g.d)-8}" stroke="#adb5bd" stroke-width="1.2" stroke-dasharray="3 3" opacity="${st&&st.vis[g.id]?1:.45}"/>`}}
+  for(const g of T.ghosts){const cur=st&&st.cur===g.id,vis=st&&st.vis[g.id];
+    h+=`<circle cx="${X(g.x)}" cy="${Y(g.d)}" r="9" fill="${cur?'#ffe066':'#fff'}" stroke="#868e96" stroke-dasharray="2 2" opacity="${vis||cur?1:.4}"/><text x="${X(g.x)}" y="${Y(g.d)+4}" text-anchor="middle" font-size="11" fill="#868e96" opacity="${vis||cur?1:.4}">∅</text>`;
+    if(st&&st.badge[g.id]!==undefined)h+=badge(X(g.x),Y(g.d)+13,st.badge[g.id],st,true)}
+  for(const n of T.nodes){const id=n.id,cx=X(n.x),cy=Y(n.d);
+    const fill=!st?'#fff':st.cur===id?'#ffe066':st.act.has(id)?'#d0ebff':st.done.has(id)?'#e6fcf5':'#fff';
+    h+=`<circle cx="${cx}" cy="${cy}" r="17" fill="${fill}" stroke="#1d2433" stroke-width="${st&&st.cur===id?3:2}"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="17" font-weight="800" fill="#1d2433">${n.v}</text>`;
+    if(!st)continue;
+    if(st.tag[id])h+=`<text x="${cx-21}" y="${cy-14}" text-anchor="end" font-size="12" font-weight="800" fill="#7048e8">${st.tag[id]}</text>`;
+    if((st.vis[id]||0)>1)h+=`<text x="${cx+20}" y="${cy-12}" font-size="12" font-weight="800" fill="#c92a2a">×${st.vis[id]}</text>`;
+    if(st.sub[id]!==undefined){const t='Σ '+F(st.sub[id]);h+=`<rect x="${cx+20}" y="${cy-2}" width="${t.length*6.6+10}" height="17" rx="5" fill="#e9ecef" stroke="#adb5bd"/><text x="${cx+25}" y="${cy+11}" font-size="12" font-weight="700" fill="#495057">${t}</text>`}
+    if(st.badge[id]!==undefined)h+=badge(cx,cy+21,st.badge[id],st,false)}
+  svg.innerHTML=h;
+}
+function badge(cx,y,v,st,small){
+  const t=v==='SHARED'?F(st.shared):F(v),w=t.length*(small?6:7)+12,bad=v===-1||v===false||v===null||v===-1000000||v===1000000;
+  const col=v==='SHARED'?'#7048e8':bad?'#868e96':'#1c7ed6';
+  return `<rect x="${cx-w/2}" y="${y}" width="${w}" height="${small?15:18}" rx="5" fill="${col}"/><text x="${cx}" y="${y+(small?11:13.5)}" text-anchor="middle" font-size="${small?10.5:12.5}" font-weight="700" fill="#fff">${esc(t)}</text>`;
+}
+draw($('t0'),mkTree(TA),null);
+
+/* ---------- moteur pas à pas ---------- */
+function widget(el,cfg){
+  const o={};cfg.opts.forEach(p=>o[p.name]=p.init);
+  el.innerHTML=cfg.opts.map(p=>`<div class="row" data-opt="${p.name}"><span class="lbl">${p.label}</span>${p.choices.map(([v,l])=>`<button data-v="${v}" aria-pressed="${v==p.init}">${l}</button>`).join('')}</div>`).join('')+
+  `<div class="player"><button data-a="first" title="Début">⏮</button><button data-a="prev">◀ Précédent</button><button data-a="next">Suivant ▶</button><button data-a="play">▶▶ Auto</button><input type="range" min="0" value="0" aria-label="Étape"><span class="cnt"></span></div>
+  <div class="tgrid"><div class="fig"><svg></svg><div class="legend"><span><i style="background:#ffe066"></i>nœud en cours</span><span><i style="background:#d0ebff"></i>en attente (dans la pile)</span><span><i style="background:#e6fcf5"></i>a déjà répondu</span><span><b style="color:#1c7ed6">■</b> valeur renvoyée</span></div></div>
+  <div><pre class="code"></pre><div class="msg"></div><div class="stack"></div><div class="extra"></div></div></div>`;
+  const svg=el.querySelector('svg'),pre=el.querySelector('pre'),msg=el.querySelector('.msg'),stk=el.querySelector('.stack'),ext=el.querySelector('.extra'),rng=el.querySelector('input[type=range]'),cnt=el.querySelector('.cnt'),pb=el.querySelector('[data-a=play]');
+  let T,E,code,k=0,timer=null;
+  function build(){
+    const r=cfg.build(o);T=r.tree;code=r.code;
+    const ev=[];const it=r.run();for(const e of it)ev.push(e);E=ev;
+    pre.innerHTML=code.map(l=>`<span class="l">${esc(l).replace(/(#.*)$/,'<span class="c">$1</span>')}</span>`).join('');
+    rng.max=E.length-1;k=0;render();
+  }
+  function render(){
+    const st={act:new Set(),done:new Set(),badge:{},sub:{},vis:{},tag:{},band:cfg.band?cfg.band(o):0};
+    const stack=[];
+    for(let i=0;i<=k;i++){const e=E[i];
+      if(e.t==='call'){stack.push(e);st.vis[e.id]=(st.vis[e.id]||0)+1;if(e.tag)st.tag[e.id]=e.tag}
+      if(e.t==='ret'){stack.pop();(e.sub?st.sub:st.badge)[e.id]=e.val;st.done.add(e.id)}}
+    stack.forEach(e=>st.act.add(e.id));
+    const c=E[k];st.cur=c.fin?null:c.id;st.shared=c.sh;
+    draw(svg,T,st);
+    [...pre.children].forEach((s,i)=>s.classList.toggle('on',Array.isArray(c.line)?i>=c.line[0]&&i<=c.line[1]:i===c.line));
+    const on=pre.querySelector('.on');if(on){const top=on.offsetTop-pre.clientHeight/2;pre.scrollTop=Math.max(0,top)}
+    msg.innerHTML=c.msg;msg.classList.toggle('fin',!!c.fin);
+    stk.innerHTML=stack.length?'Pile des appels : '+stack.map((e,i)=>`<span class="ch${i===stack.length-1?' top':''}">${esc(e.lab)}</span>`).join(' → '):'Pile des appels : vide';
+    ext.innerHTML=cfg.extra?cfg.extra(c,o):'';
+    rng.value=k;cnt.textContent=`étape ${k+1} / ${E.length}`;
+  }
+  function stop(){clearInterval(timer);timer=null;pb.textContent='▶▶ Auto'}
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    const row=b.closest('[data-opt]');
+    if(row){stop();const nm=row.dataset.opt,p=cfg.opts.find(q=>q.name===nm);o[nm]=typeof p.init==='number'?+b.dataset.v:b.dataset.v;
+      row.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));build();return}
+    const a=b.dataset.a;
+    if(a==='first'){stop();k=0}else if(a==='prev'){stop();k=Math.max(0,k-1)}else if(a==='next'){stop();k=Math.min(E.length-1,k+1)}
+    else if(a==='play'){if(timer){stop();return}if(k>=E.length-1)k=0;pb.textContent='⏸ Pause';timer=setInterval(()=>{if(k>=E.length-1){stop();return}k++;render()},750)}
+    render()});
+  rng.addEventListener('input',()=>{stop();k=+rng.value;render()});
+  build();
+}
+const lineOf=(code,s,from=0)=>{for(let i=from;i<code.length;i++)if(code[i].includes(s))return i;throw new Error('ligne introuvable : '+s)};
+const nm=(R,g)=>R?R.id:g;
+const vv=R=>R?R.v:'None';
+
+/* ---------- 1. max / min ---------- */
+const CMAX=['def maxValue(R):','    if R is None:','        return -1000000','    else:','        return max(R.valeur,','                   maxValue(R.fils_gauche),','                   maxValue(R.fils_droit))'];
+const CMIN=['def minValue(R):','    if R is None:','        return 1000000','    else:','        return min(R.valeur,','                   minValue(R.fils_gauche),','                   minValue(R.fils_droit))'];
+function* gMax(R,g,mn){
+  const id=nm(R,g),f=mn?'minValue':'maxValue',lab=`${f}(${vv(R)})`;
+  yield {t:'call',id,lab,line:0,msg:`Appel <b>${lab}</b>.`};
+  if(!R){const v=mn?1000000:-1000000;yield {t:'ret',id,line:2,val:v,msg:`R est None : on renvoie <b>${F(v)}</b>, une valeur qui ne peut jamais gagner le ${mn?'min':'max'}.`};return v}
+  const a=yield* gMax(R.l,R.id+'L',mn);
+  const b=yield* gMax(R.r,R.id+'R',mn);
+  const v=mn?Math.min(R.v,a,b):Math.max(R.v,a,b);
+  yield {t:'ret',id,line:[4,6],val:v,msg:`Le nœud ${R.v} a reçu ${F(a)} de gauche et ${F(b)} de droite : ${mn?'min':'max'}(${R.v}, ${F(a)}, ${F(b)}) = <b>${F(v)}</b>. Il remonte ${F(v)} à son parent.`};
+  return v;
+}
+widget($('w1'),{opts:[{name:'f',label:'Programme :',init:'max',choices:[['max','maxValue'],['min','minValue']]}],
+  build:o=>{const T=mkTree(TA),mn=o.f==='min';return {tree:T,code:mn?CMIN:CMAX,run:function*(){const v=yield* gMax(T.root,'',mn);yield {t:'info',fin:true,id:T.root.id,line:-1,msg:`<b>Résultat : ${F(v)}</b> est le ${mn?'minimum':'maximum'} de l'arbre.`}}}}});
+
+/* ---------- 2. somme d'un niveau ---------- */
+const CSN=['def sommeNiveau(R, H):','    if R is None or H == 0:','        return 0','    elif H == 1:','        return R.valeur','    else:','        return (sommeNiveau(R.fils_gauche, H-1)','              + sommeNiveau(R.fils_droit, H-1))'];
+function* gSN(R,g,H){
+  const id=nm(R,g),lab=`sommeNiveau(${vv(R)}, ${H})`;
+  yield {t:'call',id,lab,tag:'H='+H,line:0,msg:`Appel <b>${lab}</b> : il reste à descendre jusqu'à l'étage n° ${H} en comptant ce nœud comme 1.`};
+  if(!R||H===0){yield {t:'ret',id,line:[1,2],val:0,msg:!R?'R est None : il n\'y a rien ici, on renvoie <b>0</b>.':'H = 0 : on renvoie <b>0</b>.'};return 0}
+  if(H===1){yield {t:'ret',id,line:[3,4],val:R.v,msg:`H = 1 : le nœud ${R.v} est pile au niveau cherché. Il renvoie sa valeur <b>${R.v}</b>, et on ne descend pas plus bas.`};return R.v}
+  const a=yield* gSN(R.l,R.id+'L',H-1),b=yield* gSN(R.r,R.id+'R',H-1);
+  yield {t:'ret',id,line:[6,7],val:a+b,msg:`Le niveau cherché est sous le nœud ${R.v} : ${a} (gauche) + ${b} (droite) = <b>${a+b}</b>.`};return a+b;
+}
+widget($('w2'),{opts:[{name:'L',label:'Niveau L =',init:3,choices:[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']]}],band:o=>o.L,
+  build:o=>{const T=mkTree(TA);return {tree:T,code:CSN,run:function*(){const v=yield* gSN(T.root,'',o.L);yield {t:'info',fin:true,id:T.root.id,line:-1,msg:`<b>Résultat : somme du niveau ${o.L} = ${v}</b> (la bande jaune).`}}}}});
+
+/* ---------- 3. premier niveau ---------- */
+const CPN=['def premierNiveau(R, E):','    if R is None:','        return -1','    if R.valeur == E:','        return 1','    nivG = premierNiveau(R.fils_gauche, E)','    nivD = premierNiveau(R.fils_droit, E)','    if nivG == -1 and nivD == -1:','        return -1','    elif nivG == -1:','        return 1 + nivD','    elif nivD == -1:','        return 1 + nivG','    else:','        return 1 + min(nivG, nivD)'];
+const CDN=['def dernierNiveau(R, E):','    if R is None:','        return -1','    nivG = dernierNiveau(R.fils_gauche, E)','    nivD = dernierNiveau(R.fils_droit, E)','    if nivG == -1 and nivD == -1:','        return 1 if R.valeur == E else -1','    elif nivG == -1:','        return 1 + nivD','    elif nivD == -1:','        return 1 + nivG','    else:','        return 1 + max(nivG, nivD)'];
+function comb(R,id,a,b,mx,C){
+  const op=mx?'max':'min';
+  if(a===-1&&b===-1)return null;
+  if(a===-1)return {t:'ret',id,line:lineOf(C,'1 + nivD'),val:1+b,msg:`Trouvé seulement à droite (nivD = ${b}) : le nœud ${R.v} est un étage au-dessus, il renvoie 1 + ${b} = <b>${1+b}</b>.`};
+  if(b===-1)return {t:'ret',id,line:lineOf(C,'1 + nivG'),val:1+a,msg:`Trouvé seulement à gauche (nivG = ${a}) : il renvoie 1 + ${a} = <b>${1+a}</b>.`};
+  const v=1+(mx?Math.max(a,b):Math.min(a,b));
+  return {t:'ret',id,line:lineOf(C,'1 + '+op),val:v,msg:`Trouvé des deux côtés (nivG = ${a}, nivD = ${b}) : on garde le plus ${mx?'profond':'haut'}, 1 + ${op}(${a}, ${b}) = <b>${v}</b>.`};
+}
+function* gPN(R,g,E){
+  const id=nm(R,g),lab=`premierNiveau(${vv(R)})`;
+  yield {t:'call',id,lab,line:0,msg:`Appel <b>${lab}</b> : à quel étage (relatif) se trouve le premier ${E} ici ?`};
+  if(!R){yield {t:'ret',id,line:[1,2],val:-1,msg:`None : ${E} n'est pas ici, on renvoie <b>−1</b> (pas trouvé).`};return -1}
+  if(R.v===E){yield {t:'ret',id,line:[3,4],val:1,msg:`<b>Trouvé !</b> Le nœud vaut ${E} : il répond <b>1</b> (« c'est moi, l'étage 1 de mon sous-arbre »). Inutile de fouiller en dessous, ce serait plus profond.`};return 1}
+  yield {t:'info',id,line:3,msg:`${R.v} ≠ ${E} : on cherche dans les deux fils.`};
+  const a=yield* gPN(R.l,R.id+'L',E),b=yield* gPN(R.r,R.id+'R',E);
+  const r=comb(R,id,a,b,false,CPN)||{t:'ret',id,line:[7,8],val:-1,msg:`Ni à gauche ni à droite (nivG = nivD = −1) : le nœud ${R.v} renvoie <b>−1</b>.`};
+  yield r;return r.val;
+}
+function* gDN(R,g,E){
+  const id=nm(R,g),lab=`dernierNiveau(${vv(R)})`;
+  yield {t:'call',id,lab,line:0,msg:R?`Appel <b>${lab}</b> : on fouille d'abord les fils, sans se tester soi-même.`:`Appel <b>${lab}</b>.`};
+  if(!R){yield {t:'ret',id,line:[1,2],val:-1,msg:`None : on renvoie <b>−1</b> (pas trouvé).`};return -1}
+  const a=yield* gDN(R.l,R.id+'L',E),b=yield* gDN(R.r,R.id+'R',E);
+  let r=comb(R,id,a,b,true,CDN);
+  if(!r)r=R.v===E?{t:'ret',id,line:[5,6],val:1,msg:`Rien trouvé plus bas, mais le nœud vaut ${E} : il se propose lui-même, <b>1</b>.`}:{t:'ret',id,line:[5,6],val:-1,msg:`Rien trouvé plus bas et ${R.v} ≠ ${E} : <b>−1</b>.`};
+  yield r;return r.val;
+}
+const optE={name:'E',label:'Élément E =',init:3,choices:[[3,'3'],[9,'9'],[1,'1'],[4,'4 (absent)']]};
+const finN=(v,E,w)=>v===-1?`<b>Résultat : −1</b>, ${E} n'est pas dans l'arbre.`:`<b>Résultat : le ${w} niveau où se trouve ${E} est ${v}.</b> La racine a ajouté le dernier « 1 + ».`;
+widget($('w3'),{opts:[optE],build:o=>{const T=mkTree(TA);return {tree:T,code:CPN,run:function*(){const v=yield* gPN(T.root,'',o.E);yield {t:'info',fin:true,id:T.root.id,line:-1,msg:finN(v,o.E,'premier')}}}}});
+widget($('w4'),{opts:[optE],build:o=>{const T=mkTree(TA);return {tree:T,code:CDN,run:function*(){const v=yield* gDN(T.root,'',o.E);yield {t:'info',fin:true,id:T.root.id,line:-1,msg:finN(v,o.E,'dernier')}}}}});
+
+/* ---------- 5. sumTree ---------- */
+const CNA=['def somme(R):','    if R is None:','        return 0','    return (R.valeur + somme(R.fils_gauche)','            + somme(R.fils_droit))','','def sumTree_naive(R):','    if R is None or (R.fils_gauche is None','                     and R.fils_droit is None):','        return True','    elif (somme(R.fils_gauche)','          + somme(R.fils_droit)) != R.valeur:','        return False','    else:','        return (sumTree_naive(R.fils_gauche)','                and sumTree_naive(R.fils_droit))'];
+const COP=['def sumTree_opt(R):','    if R is None:','        return 0','    if R.fils_gauche is None and R.fils_droit is None:','        return R.valeur','    repG = sumTree_opt(R.fils_gauche)','    repD = sumTree_opt(R.fils_droit)','    if (repG == -1 or repD == -1','            or repG + repD != R.valeur):','        return -1','    else:','        return repG + repD + R.valeur'];
+function* gS(R,g){
+  const id=nm(R,g),lab=`somme(${vv(R)})`;
+  yield {t:'call',id,lab,line:0,msg:`Appel <b>${lab}</b> : on additionne tout le sous-arbre.`};
+  if(!R){yield {t:'ret',sub:true,id,line:[1,2],val:0,msg:'None : somme = <b>0</b>.'};return 0}
+  const a=yield* gS(R.l,R.id+'L'),b=yield* gS(R.r,R.id+'R');
+  yield {t:'ret',sub:true,id,line:[3,4],val:R.v+a+b,msg:`somme(${R.v}) = ${R.v} + ${a} + ${b} = <b>${R.v+a+b}</b> (en gris : Σ).`};return R.v+a+b;
+}
+function* gNa(R,g){
+  const id=nm(R,g),lab=`sumTree_naive(${vv(R)})`;
+  yield {t:'call',id,lab,line:6,msg:`Appel <b>${lab}</b>.`};
+  if(!R||(!R.l&&!R.r)){yield {t:'ret',id,line:[7,9],val:true,msg:`${R?'Le nœud '+R.v+' est une feuille':'None'} : rien à vérifier, <b>True</b>.`};return true}
+  yield {t:'info',id,line:[10,11],msg:`Le nœud ${R.v} recalcule la somme de tous ses descendants avec somme(), à gauche puis à droite.`};
+  const a=yield* gS(R.l,R.id+'L'),b=yield* gS(R.r,R.id+'R');
+  if(a+b!==R.v){yield {t:'ret',id,line:[10,12],val:false,msg:`${a} + ${b} = ${a+b} ≠ ${R.v} : <b>False</b>. Le nœud ${R.v} n'est pas la somme de ses descendants.`};return false}
+  yield {t:'info',id,line:[13,15],msg:`${a} + ${b} = ${R.v} ✓ : le nœud ${R.v} est bon. On vérifie maintenant ses fils (et ils vont tout réadditionner…).`};
+  const l=yield* gNa(R.l,R.id+'L');
+  if(!l){yield {t:'ret',id,line:[14,15],val:false,msg:`Le fils gauche a renvoyé False : <b>and</b> s'arrête, on ne regarde même pas la droite. <b>False</b>.`};return false}
+  const r=yield* gNa(R.r,R.id+'R');
+  yield {t:'ret',id,line:[14,15],val:r,msg:`True and ${F(r)} = <b>${F(r)}</b>.`};return r;
+}
+function* gOp(R,g){
+  const id=nm(R,g),lab=`sumTree_opt(${vv(R)})`;
+  yield {t:'call',id,lab,line:0,msg:`Appel <b>${lab}</b>.`};
+  if(!R){yield {t:'ret',id,line:[1,2],val:0,msg:'None : somme vide, <b>0</b>.'};return 0}
+  if(!R.l&&!R.r){yield {t:'ret',id,line:[3,4],val:R.v,msg:`Feuille : rien à vérifier, elle renvoie sa somme, <b>${R.v}</b>.`};return R.v}
+  const a=yield* gOp(R.l,R.id+'L'),b=yield* gOp(R.r,R.id+'R');
+  if(a===-1||b===-1){yield {t:'ret',id,line:[7,9],val:-1,msg:`Un fils a renvoyé l'alarme −1 : on la fait remonter, <b>−1</b>.`};return -1}
+  if(a+b!==R.v){yield {t:'ret',id,line:[7,9],val:-1,msg:`repG + repD = ${a} + ${b} = ${a+b} ≠ ${R.v} : erreur, alarme <b>−1</b>.`};return -1}
+  const v=a+b+R.v;
+  yield {t:'ret',id,line:[10,11],val:v,msg:`${a} + ${b} = ${R.v} ✓. Le nœud remonte la somme de tout son sous-arbre : ${a} + ${b} + ${R.v} = <b>${v}</b>.`};return v;
+}
+widget($('w5'),{opts:[{name:'v',label:'Version :',init:'na',choices:[['na','sumTree_naive'],['op','sumTree_opt']]},{name:'a',label:'Arbre :',init:'ok',choices:[['ok','valide (26)'],['ko','faux (27, le 10 est faux)']]}],
+  build:o=>{const T=mkTree(o.a==='ok'?TB:TBf);
+    return {tree:T,code:o.v==='na'?CNA:COP,run:function*(){
+      let calls=0,sc=0;const wrap=function*(gen){let r;while(true){const n=gen.next(r===undefined?undefined:r);if(n.done)return n.value;if(n.value.t==='call'){calls++;if(n.value.lab.startsWith('somme'))sc++}r=yield n.value}};
+      const v=yield* wrap(o.v==='na'?gNa(T.root,''):gOp(T.root,''));
+      const ok=o.v==='na'?v:v!==-1;
+      yield {t:'info',fin:true,id:T.root.id,line:-1,msg:`<b>Résultat : ${o.v==='na'?F(v):F(v)+(v===-1?' (alarme)':' ≠ −1')} → ${ok?'c\'est bien un sumTree ✓':'ce n\'est pas un sumTree ✗'}</b><br>Nombre d'appels : <b>${calls}</b>${o.v==='na'?` (dont ${sc} appels à somme)`:''}. Compare avec l'autre version.`}}}}});
+
+/* ---------- 6. PCB ---------- */
+const CPB=['def PCB(R, E, chemin=list()):','    if R is None: return None','    if R.valeur == E:','        chemin.append(R.valeur)','        return chemin','    chemin.append(R.valeur)','    cg = PCB(R.fils_gauche, E, chemin)','    cd = PCB(R.fils_droit, E, chemin)','    if cg is None:','        return cd','    elif cd is None:','        return cg','    elif len(cg) < len(cd):','        return cg','    else:','        return cd'];
+const CPC=['def PCB_correct(R, E, chemin=list()):','    if R is None: return None','    if R.valeur == E:','        chemin.append(R.valeur)','        return chemin','    chemin.append(R.valeur)','    cg = PCB_correct(R.fils_gauche, E, chemin.copy())','    cd = PCB_correct(R.fils_droit, E, chemin.copy())','    if cg is None:','        return cd','    elif cd is None:','        return cg','    elif len(cg) < len(cd):','        return cg','    else:','        return cd'];
+function* gPB(R,g,E,ch,cp,S){
+  const id=nm(R,g),f=cp?'PCB_correct':'PCB',lab=`${f}(${vv(R)})`;
+  const sh=()=>cp?null:S.slice(),out=x=>x===null?null:(!cp&&x===S?'SHARED':x.slice());
+  yield {t:'call',id,lab,line:0,ch:ch.slice(),sh:sh(),msg:`Appel <b>${lab}</b>. Il reçoit le chemin ${F(ch)}.`};
+  if(!R){yield {t:'ret',id,line:1,val:null,ch:ch.slice(),sh:sh(),msg:'None : pas de branche par ici, on renvoie <b>None</b>.'};return null}
+  if(R.v===E){ch.push(R.v);yield {t:'ret',id,line:[2,4],val:out(ch),ch:ch.slice(),sh:sh(),msg:`<b>Trouvé !</b> On ajoute ${E} au chemin et on le renvoie : <b>${F(ch)}</b>.`};return ch}
+  ch.push(R.v);
+  yield {t:'info',id,line:5,ch:ch.slice(),sh:sh(),msg:`${R.v} ≠ ${E} : on note ${R.v} dans le chemin, qui devient ${F(ch)}, puis on descend.${cp?' Chaque fils recevra une <b>copie</b>.':' Les deux fils vont recevoir <b>la même liste</b>.'}`};
+  const cg=yield* gPB(R.l,R.id+'L',E,cp?ch.slice():ch,cp,S);
+  if(!cp)yield {t:'info',id,line:7,ch:ch.slice(),sh:sh(),msg:`Retour au nœud ${R.v}, on part à droite. Mais la liste partagée contient encore ce que la gauche y a écrit : ${F(S)}.`};
+  const cd=yield* gPB(R.r,R.id+'R',E,cp?ch.slice():ch,cp,S);
+  let r,line,m;
+  if(cg===null){r=cd;line=[8,9];m=`Rien à gauche : on renvoie ce que donne la droite, <b>${cd===null?'None':F(cd)}</b>.`}
+  else if(cd===null){r=cg;line=[10,11];m=`Rien à droite : on renvoie la branche de gauche, <b>${F(cg)}</b>.`}
+  else if(cg===cd){r=cd;line=[14,15];m=`<b>Attention :</b> cg et cd sont <b>la même liste</b> (le sac partagé) ! len(cg) == len(cd), donc on renvoie cd = ${F(cd)}, et elle contient tout le parcours.`}
+  else if(cg.length<cd.length){r=cg;line=[12,13];m=`Les deux côtés ont trouvé : len(${F(cg)}) = ${cg.length} &lt; len(${F(cd)}) = ${cd.length}, on garde la gauche, <b>${F(cg)}</b>.`}
+  else{r=cd;line=[14,15];m=`Les deux côtés ont trouvé : len(gauche) = ${cg.length} ≥ len(droite) = ${cd.length}, on garde la droite, <b>${F(cd)}</b>.`}
+  yield {t:'ret',id,line,val:out(r),ch:ch.slice(),sh:sh(),msg:m};return r;
+}
+widget($('w6'),{opts:[{name:'v',label:'Version :',init:'na',choices:[['na','PCB (un seul sac)'],['cp','PCB_correct (copies)']]},{name:'E',label:'Élément E =',init:3,choices:[[3,'3'],[1,'1'],[9,'9'],[2,'2']]}],
+  extra:(c,o)=>c.fin?'':(o.v==='na'?`Le sac unique en mémoire : <span class="bag">${F(c.sh)}</span> <span class="mut">(les badges violets montrent ce sac, il change en direct)</span>`:`Chemin de l'appel en cours : <span class="bag">${F(c.ch)}</span> <span class="mut">(sa propre copie)</span>`),
+  build:o=>{const T=mkTree(TA),S=[],cp=o.v==='cp';return {tree:T,code:cp?CPC:CPB,run:function*(){const v=yield* gPB(T.root,'',o.E,S,cp,S);
+    yield {t:'info',fin:true,id:T.root.id,line:-1,sh:S.slice(),msg:`<b>Résultat : ${F(v)}</b>${cp?' : la plus courte branche de la racine jusqu\'à '+o.E+'.':' : ce n\'est pas une branche, c\'est la liste de tous les nœuds visités, à cause du sac partagé.'}`}}}}});
+}
+</script>
+</body>
+</html>

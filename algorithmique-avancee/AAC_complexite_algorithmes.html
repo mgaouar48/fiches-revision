@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAC : complexité des algorithmes, les 8 cas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#e3e6ec;--bg:#fbfaf7;--card:#fff;--hl:#fff3bf;--loop:#1c7ed6;--rec:#7048e8;--ok:#2b8a3e;--bad:#c92a2a;--rem:#f08c00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.05rem;line-height:1.15;margin:0 0 6px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 22px}
+h2{font-size:1.35rem;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.05rem;margin:14px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.mono{font-family:"JetBrains Mono",monospace}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef1fb;color:#3b5bdb;margin-left:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:820px){.three{grid-template-columns:minmax(0,1fr)}}
+svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.lbl{font-size:.85rem;color:var(--muted);font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+input[type=range]{flex:1;min-width:130px}
+.box{border-radius:12px;padding:12px 14px;background:#f4f5f8}
+.log{background:var(--hl);border-radius:10px;padding:10px 14px;font-size:.96rem;margin:8px 0}
+.rem{border:2px dashed var(--rem);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fffaf2}
+.rem .k{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--rem);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.steps{display:flex;flex-direction:column;gap:6px}
+.steps .st{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;background:#f4f5f8}
+.steps .st b.k{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--ink);color:#fff}
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.cases{grid-template-columns:minmax(0,1fr)}}
+.case{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;border-top:5px solid}
+.case h3{margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.case h3 .o{font-family:"JetBrains Mono",monospace;font-size:1rem;padding:1px 8px;border-radius:7px;background:#fff3bf;white-space:nowrap}
+pre{font-family:"JetBrains Mono",monospace;font-size:.86rem;background:#1d2433;color:#e9ecef;border-radius:10px;padding:10px 12px;margin:6px 0;overflow-x:auto;line-height:1.45}
+pre .c{color:#8ce99a}
+.cnt{font-family:"JetBrains Mono",monospace;font-size:.88rem;background:#f4f5f8;border-radius:8px;padding:7px 10px;margin-top:6px}
+.why{font-size:.92rem;margin-top:4px}
+.recap ol{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.note{color:var(--muted);font-size:.9rem}
+.sig{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+.fam{font-size:.8rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+.fam::before{content:"";width:14px;height:14px;border-radius:4px;background:currentColor}
+.f{font-family:"JetBrains Mono",monospace;font-size:.95rem;font-weight:700}
+.case h3.fh{display:block}.case h3.fh .o{float:right;margin-left:8px}
+.cnt .ok{color:var(--ok);font-weight:800}
+.reflex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:820px){.reflex{grid-template-columns:minmax(0,1fr)}}
+.reflex div{background:#f4f5f8;border-radius:10px;padding:9px 12px;border-left:5px solid}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+
+<h1>AAC : complexité des algorithmes</h1>
+<p class="sub">Fiche de révision. Ce qui coûte 1, le coût d'une boucle, la démarche en 3 questions, les 8 cas classiques (boucles et récursions) avec un compteur d'opérations, les remarques du cours, et les rappels mathématiques (sommes et logs) avec le programme qui correspond à chaque formule.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>Ce qui coûte 1, et le coût d'une boucle</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <h3 style="margin-top:0">Coût égal à 1 (coût constant)</h3>
+      <ul style="margin:0;padding-left:20px"><li><b>Instruction basique</b> : affectation <span class="mono">=</span>, opération <span class="mono">+</span>, comparaison <span class="mono">&lt;</span>, <span class="mono">&amp;&amp;</span>, <span class="mono">||</span>, <span class="mono">return</span>…</li><li><b>Accès à la valeur</b> d'un objet, d'un élément de tableau ou de liste : <span class="mono">t[i]</span>.</li><li><b>Définition d'une variable</b> de type simple, d'une référence ou d'un pointeur.</li></ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Coût d'une boucle</h3>
+      <div class="box" style="text-align:center"><span class="mono" style="font-size:1.05rem;font-weight:700">coût de la boucle = coût du bloc × nombre d'itérations</span></div>
+      <pre>for i in range(n):   <span class="c"># n itérations</span>
+    s = s + t[i]     <span class="c"># bloc : 1 accès + 1 addition + 1 affectation</span></pre>
+      <p class="note" style="margin:0">→ 3 × n opérations, soit O(n) : on garde l'ordre de grandeur, les constantes disparaissent.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>La démarche en 3 questions</h2>
+<div class="card">
+  <div class="two">
+    <div class="steps">
+      <div class="st"><b class="k">1</b><div><b>Combien de fois ça s'exécute ?</b><br>Le nombre de tours de boucle, ou le nombre d'appels récursifs.</div></div>
+      <div class="st"><b class="k">2</b><div><b>Combien ça coûte chaque fois ?</b><br>Le coût d'un tour, ou d'un appel (sans compter les sous-appels).</div></div>
+      <div class="st"><b class="k">3</b><div><b>Comment combiner ?</b><br><b style="color:var(--loop)">On multiplie</b> si c'est imbriqué et que le coût est constant.<br><b style="color:var(--rec)">On additionne</b> si ça se suit, ou si le coût change à chaque fois.</div></div>
+    </div>
+    <div>
+      <div class="box"><b>Multiplier</b> : boucle de n tours, chaque tour coûte m (constant) → n × m.<br><br><b>Additionner (ça se suit)</b> : une boucle de n puis une boucle de m → n + m.<br><br><b>Additionner (le coût change)</b> : le tour i coûte i → 1 + 2 + … + n = n(n + 1)/2 (on ne peut pas faire n × n puisque chaque tour coûte un montant différent).</div>
+    </div>
+  </div>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Les 8 cas <span class="tag">compteur d'opérations</span></h2>
+<div class="card">
+  <div class="controls"><span class="lbl">Taille de l'entrée n =</span><input type="range" id="nS" min="2" max="64" step="1" value="16"><b class="mono" id="nV" style="width:30px"></b><span class="lbl" style="margin-left:8px">m =</span><input type="range" id="mS" min="1" max="32" step="1" value="8" style="flex:0 0 120px"><b class="mono" id="mV" style="width:24px"></b></div>
+  <p class="note" style="margin-top:0">Chaque compteur exécute vraiment le code (ou compte les appels) pour la valeur de n choisie, puis pour 2n : regarde comment le nombre d'opérations réagit quand l'entrée double. C'est la meilleure façon de reconnaître une complexité.</p>
+  <h3>Boucles</h3>
+  <div class="cases">
+    <div class="case" style="border-top-color:var(--loop)"><h3>1. Boucles simples et successives <span class="o">O(n)</span></h3>
+<pre>for i in range(n): op()   <span class="c"># n</span>
+for j in range(n): op()   <span class="c"># + n, ça se suit</span></pre>
+      <div class="why">Une boucle de n tours : n. Deux boucles qui se suivent : on additionne, n + n = 2n → O(n). Avec n puis m : O(n + m).</div><div class="cnt" id="c1"></div></div>
+    <div class="case" style="border-top-color:var(--loop)"><h3>1 bis. Boucles imbriquées indépendantes <span class="o">O(n·m)</span></h3>
+<pre>for i in range(n):
+    for j in range(m):    <span class="c"># m ne dépend pas de i</span>
+        op()</pre>
+      <div class="why">Imbriqué et coût constant (m à chaque tour) : on multiplie, n × m. Si m = n : O(n²).</div><div class="cnt" id="c1b"></div></div>
+    <div class="case" style="border-top-color:var(--loop)"><h3>2. Boucle interne qui dépend de i <span class="o">O(n²)</span></h3>
+<pre>for i in range(n):
+    for j in range(i):    <span class="c"># i tours : 0, 1, 2, …</span>
+        op()</pre>
+      <div class="why">Le coût change à chaque tour : on additionne, 0 + 1 + … + (n − 1) = n(n − 1)/2. C'est une <b>suite arithmétique</b> → O(n²).</div><div class="cnt" id="c2"></div></div>
+    <div class="case" style="border-top-color:var(--loop)"><h3>3. Indice multiplié ou divisé par 2 <span class="o">O(log n)</span></h3>
+<pre>i = 1
+while i &lt; n:
+    i = i * 2             <span class="c"># ou n = n // 2</span></pre>
+      <div class="why">i vaut 1, 2, 4, 8… : il atteint n après log₂ n tours. Coût constant par tour → O(log n).</div><div class="cnt" id="c3"></div></div>
+  </div>
+  <h3>Récursions</h3>
+  <div class="cases">
+    <div class="case" style="border-top-color:var(--rec)"><h3>4. Diminue de 1, coût O(1) par appel <span class="o">O(n)</span></h3>
+<pre>def f(n):
+    if n == 0: return
+    f(n - 1)</pre>
+      <div class="why">n + 1 appels (n, n − 1, …, 0), chacun coûte 1 → O(n). T(n) = T(n − 1) + 1.</div><div class="cnt" id="c4"></div></div>
+    <div class="case" style="border-top-color:var(--rec)"><h3>5. Diminue de 1, boucle dans chaque appel <span class="o">O(n²)</span></h3>
+<pre>def f(n):
+    if n == 0: return
+    for i in range(n): op()
+    f(n - 1)</pre>
+      <div class="why">Les appels coûtent n, n − 1, …, 1 : on additionne, n(n + 1)/2 → O(n²). T(n) = T(n − 1) + n.</div><div class="cnt" id="c5"></div></div>
+    <div class="case" style="border-top-color:var(--rec)"><h3>6. Divise par 2, boucle dans chaque appel <span class="o">O(n)</span></h3>
+<pre>def f(n):
+    if n &lt;= 1: return
+    for i in range(n): op()
+    f(n // 2)</pre>
+      <div class="why">Les appels coûtent n, n/2, n/4, … : <b>suite géométrique</b>, la somme vaut moins de 2n → O(n), pas O(log n) ni O(n log n). T(n) = T(n/2) + n.</div><div class="cnt" id="c6"></div></div>
+    <div class="case" style="border-top-color:var(--rec)"><h3>7. Divise par 2, coût O(1) <span class="o">O(log n)</span></h3>
+<pre>def f(n):
+    if n &lt;= 1: return
+    f(n // 2)</pre>
+      <div class="why">n, n/2, n/4, …, 1 : log₂ n appels, chacun coûte 1 → O(log n). T(n) = T(n/2) + 1 (comme la recherche dichotomique).</div><div class="cnt" id="c7"></div></div>
+    <div class="case" style="border-top-color:var(--bad)"><h3>8. Deux appels récursifs <span class="o">O(2ⁿ)</span></h3>
+<pre>def f(n):
+    if n == 0: return
+    f(n - 1)
+    f(n - 1)</pre>
+      <div class="why">Chaque appel en lance 2 : 1, 2, 4, …, 2ⁿ appels par niveau, sur n niveaux → 2ⁿ⁺¹ − 1 → O(2ⁿ). T(n) = 2T(n − 1) + 1 (tours de Hanoï, Fibonacci naïf).</div><div class="cnt" id="c8"></div></div>
+  </div>
+</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>Remarques du cours</h2>
+<div class="card">
+  <div class="two">
+    <div>
+      <ul style="margin:0;padding-left:20px">
+        <li>Un algorithme est <b>praticable</b> si sa complexité est <b>polynomiale</b> (n, n², n³…).</li>
+        <li>Un algorithme est <b>optimal</b> s'il n'existe pas d'autre algorithme de complexité plus petite pour le même problème.</li>
+        <li>Un problème est <b>linéaire</b> (de forme a·n + b) si tous les algorithmes qui le résolvent sont au moins linéaires et que le meilleur l'est ; pareil pour les autres classes (polynomiale…).</li>
+        <li>La complexité <b>exponentielle</b> dépasse toute complexité <b>polynomiale</b> pour des données grandes (voir le graphe).</li>
+        <li>La complexité <b>temporelle</b> et la complexité <b>spatiale</b> sont liées : un algorithme ne peut pas utiliser plus de cases mémoire qu'il ne fait d'opérations, donc espace ≤ temps.</li>
+        <li>Pour un problème qui n'admet pas d'algorithme praticable, on cherche une <b>solution approximative polynomiale</b> (heuristique).</li>
+      </ul>
+    </div>
+    <div>
+      <svg id="grSvg" viewBox="0 0 440 290"></svg>
+      <div class="controls"><span class="lbl">n jusqu'à</span><input type="range" id="gN" min="10" max="40" step="1" value="20"><b class="mono" id="gV" style="width:30px"></b></div>
+      <div class="log" id="grLog"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>Rappels mathématiques : reconnaître la formule dans un programme</h2>
+<div class="card">
+  <p style="margin-top:0">Quand on additionne les coûts des tours (étape 3 de la démarche), on tombe toujours sur une de ces sommes. L'astuce : <b>regarder comment le coût d'un tour change d'un tour au suivant</b>.</p>
+  <div class="reflex">
+    <div style="border-left-color:var(--ok)"><b>Le coût augmente de +1 (ou +constante)</b> à chaque tour → <b>suite arithmétique</b>.<br>Somme = nombre de termes × (premier + dernier) / 2.</div>
+    <div style="border-left-color:var(--rec)"><b>Le coût est multiplié ou divisé par 2</b> à chaque tour → <b>suite géométrique</b>.<br>C'est le plus gros terme qui compte (le dernier si ×2, le premier si ÷2).</div>
+    <div style="border-left-color:var(--loop)"><b>Le compteur est multiplié ou divisé</b> (<span class="mono">i = i*2</span>, <span class="mono">n = n//2</span>) → <b>log</b>.<br>Et k appels sur n/k donnent k<sup>log<sub>k</sub> n</sup> = n feuilles.</div>
+    <div style="border-left-color:var(--rem)"><b>Une boucle de N tours</b> dont le tour i coûte log i → somme de logs → <b>N log N</b>.</div>
+  </div>
+  <div class="controls" style="margin-top:14px"><span class="lbl">N =</span><input type="range" id="rN" min="2" max="20" step="1" value="8"><b class="mono" id="rNV" style="width:26px"></b><span class="lbl" style="margin-left:8px">M =</span><input type="range" id="rM" min="1" max="12" step="1" value="4" style="flex:0 0 120px"><b class="mono" id="rMV" style="width:24px"></b></div>
+  <p class="note" style="margin-top:0">Chaque compteur exécute le programme et compte les <span class="mono">op()</span>, puis le compare à la formule.</p>
+
+  <div class="fam" style="color:var(--ok)">Suites arithmétiques</div>
+  <div class="cases">
+    <div class="case" style="border-top-color:var(--ok)"><h3 class="fh"><span class="o">O(N²)</span><span class="f">1 + 2 + … + N = N(N + 1)/2</span></h3>
+<pre>for i in range(1, N + 1):
+    for j in range(i):    <span class="c"># le tour i coûte i</span>
+        op()</pre>
+      <div class="why"><b>Comment on reconnaît :</b> la boucle interne s'arrête à <b>i</b>, et i va de 1 à N : chaque tour coûte <b>1 de plus</b> que le précédent. N termes, premier 1, dernier N → N × (1 + N)/2.</div><div class="cnt" id="ra1"></div></div>
+    <div class="case" style="border-top-color:var(--ok)"><h3 class="fh"><span class="o">O(N²)</span><span class="f">2 + 3 + … + N = (N − 1)(N + 2)/2</span></h3>
+<pre>for i in range(2, N + 1): <span class="c"># commence à 2</span>
+    for j in range(i):
+        op()</pre>
+      <div class="why"><b>Comment on reconnaît :</b> pareil, mais i <b>commence à 2</b> : on a juste enlevé le premier terme. N − 1 termes, premier 2, dernier N → (N − 1)(N + 2)/2. Ça ne change pas l'ordre : toujours O(N²).</div><div class="cnt" id="ra2"></div></div>
+    <div class="case" style="border-top-color:var(--ok)"><h3 class="fh"><span class="o">O(M² + M·N)</span><span class="f">N + (N + 1) + … + (N + M) = (M + 1)(2N + M)/2</span></h3>
+<pre>for i in range(N, N + M + 1):  <span class="c"># M + 1 tours</span>
+    for j in range(i):         <span class="c"># coûte N, N+1, …</span>
+        op()</pre>
+      <div class="why"><b>Comment on reconnaît :</b> le tour coûte i, qui part de <b>N</b> (pas de 1) et monte de +1 pendant <b>M + 1</b> tours. M + 1 termes, premier N, dernier N + M → (M + 1)(2N + M)/2. En développant : M²/2 + M·N + … → O(M² + M·N).</div><div class="cnt" id="ra3"></div></div>
+  </div>
+
+  <div class="fam" style="color:var(--rec)">Suites géométriques</div>
+  <div class="cases">
+    <div class="case" style="border-top-color:var(--rec)"><h3 class="fh"><span class="o">O(2ᴺ)</span><span class="f">2¹ + 2² + … + 2ᴺ = 2ᴺ⁺¹ − 2</span></h3>
+<pre>for i in range(1, N + 1):
+    for j in range(2 ** i): <span class="c"># 2, 4, 8, …</span>
+        op()</pre>
+      <div class="why"><b>Comment on reconnaît :</b> le coût d'un tour est <b>multiplié par 2</b> à chaque tour (et non +1). Le dernier terme 2ᴺ pèse autant que tous les autres réunis : la somme fait environ 2 × 2ᴺ → O(2ᴺ).</div><div class="cnt" id="rg1"></div></div>
+    <div class="case" style="border-top-color:var(--rec)"><h3 class="fh"><span class="o">O(2ᴺ)</span><span class="f">2⁰ + 2¹ + … + 2ᴺ = 2ᴺ⁺¹ − 1</span></h3>
+<pre>def f(n):                 <span class="c"># cas 8</span>
+    op()
+    if n == 0: return
+    f(n - 1); f(n - 1)</pre>
+      <div class="why"><b>Comment on reconnaît :</b> chaque appel en lance <b>2</b> : au niveau 0 il y a 1 appel, puis 2, 4, …, 2ᴺ au niveau N. On additionne les niveaux : 2⁰ + … + 2ᴺ = 2ᴺ⁺¹ − 1 → O(2ᴺ).</div><div class="cnt" id="rg2"></div></div>
+    <div class="case" style="border-top-color:var(--rec)"><h3 class="fh"><span class="o">O(N)</span><span class="f">N + N/2 + N/4 + … = 2N</span></h3>
+<pre>k = N
+while k &gt;= 1:
+    for j in range(k): op()  <span class="c"># N, N/2, N/4…</span>
+    k = k // 2</pre>
+      <div class="why"><b>Comment on reconnaît :</b> le coût d'un tour est <b>divisé par 2</b> à chaque tour (cas 6). C'est le premier terme N qui domine : N/2 + N/4 + … ne dépasse jamais N (comme une moitié de gâteau, puis un quart, puis un huitième… on n'atteint jamais le 2e gâteau). Total &lt; 2N → O(N).</div><div class="cnt" id="rg3"></div></div>
+  </div>
+
+  <div class="fam" style="color:var(--loop)">Propriétés logarithmiques</div>
+  <div class="cases">
+    <div class="case" style="border-top-color:var(--loop)"><h3 class="fh"><span class="o">O(log(N·M))</span><span class="f">log N + log M = log(N·M)</span></h3>
+<pre>i = 1
+while i &lt; N: i = i * 2   <span class="c"># log N tours</span>
+j = 1
+while j &lt; M: j = j * 2   <span class="c"># puis log M tours</span></pre>
+      <div class="why"><b>Comment on reconnaît :</b> deux boucles <b>log qui se suivent</b> : on additionne, log N + log M. C'est le même coût qu'une seule dichotomie sur un tableau de N·M cases (par exemple une matrice N × M) : log(N·M).</div><div class="cnt" id="rl1"></div></div>
+    <div class="case" style="border-top-color:var(--loop)"><h3 class="fh"><span class="o">O(N)</span><span class="f">2<sup>log₂ N</sup> = N</span></h3>
+<pre>def f(n):
+    if n &lt;= 1: op(); return    <span class="c"># une feuille</span>
+    f(n // 2); f(n - n // 2)  <span class="c"># 2 moitiés</span></pre>
+      <div class="why"><b>Comment on reconnaît :</b> <b>2 appels sur n/2</b> : on divise log₂ N fois par 2 (la profondeur), et à chaque niveau le nombre d'appels double. Au fond il y a 2<sup>log₂ N</sup> = N feuilles → O(N), et <b>pas</b> O(2ᴺ) (c'est le découpage du tri fusion).</div><div class="cnt" id="rl2"></div></div>
+    <div class="case" style="border-top-color:var(--loop)"><h3 class="fh"><span class="o">O(N)</span><span class="f">3<sup>log₃ N</sup> = N</span></h3>
+<pre>def f(n):
+    if n &lt;= 1: op(); return
+    f(n/3); f(n/3); f(n/3)    <span class="c"># 3 tiers</span></pre>
+      <div class="why"><b>Comment on reconnaît :</b> même idée avec <b>3 appels sur n/3</b> : profondeur log₃ N, le nombre d'appels triple à chaque niveau → 3<sup>log₃ N</sup> = N feuilles. Règle : <b>k appels sur n/k → N feuilles</b>.</div><div class="cnt" id="rl3"></div></div>
+    <div class="case" style="border-top-color:var(--loop)"><h3 class="fh"><span class="o">O(log N)</span><span class="f">log(N²) = 2·log N</span></h3>
+<pre>i = 1
+while i &lt; N * N:   <span class="c"># dichotomie sur N² cases</span>
+    i = i * 2</pre>
+      <div class="why"><b>Comment on reconnaît :</b> le compteur double, mais jusqu'à <b>N²</b> au lieu de N. Le carré sort du log comme un facteur 2 : 2·log N tours. Le 2 est une constante → O(log N). Exemple : dichotomie dans une matrice N × N triée.</div><div class="cnt" id="rl4"></div></div>
+  </div>
+
+  <div class="fam" style="color:var(--rem)">Autres</div>
+  <div class="cases">
+    <div class="case" style="border-top-color:var(--rem)"><h3 class="fh"><span class="o">O(2ᴺ)</span><span class="f">2¹ + 2³ + 2⁵ + … + 2ᴺ</span></h3>
+<pre>for i in range(1, N + 1, 2):  <span class="c"># i = 1, 3, 5…</span>
+    for j in range(2 ** i):
+        op()</pre>
+      <div class="why"><b>Comment on reconnaît :</b> on saute un terme sur deux, mais ça reste une suite géométrique (×4 à chaque tour). Le <b>dernier terme</b> domine toujours : somme ≈ 4/3 × 2ᴺ → O(2ᴺ).</div><div class="cnt" id="ro1"></div></div>
+    <div class="case" style="border-top-color:var(--rem)"><h3 class="fh"><span class="o">O(N·log N)</span><span class="f">log 1 + log 2 + … + log N = log(N!)</span></h3>
+<pre>for i in range(1, N + 1):
+    k = 1
+    while k &lt; i:          <span class="c"># log i tours</span>
+        k = k * 2</pre>
+      <div class="why"><b>Comment on reconnaît :</b> boucle externe de <b>N tours</b>, boucle interne <b>log de i</b> (le compteur double jusqu'à i). Somme des log i = log(N!). Au plus N × log N, et la moitié des tours (i ≥ N/2) coûtent déjà log(N/2) chacun → O(N·log N). Exemple : insérer N éléments un par un dans un tas.</div><div class="cnt" id="ro2"></div></div>
+  </div>
+</div>
+
+<!-- recap -->
+<h2><span class="n">✓</span>À relire la veille</h2>
+<div class="card recap">
+<ol>
+  <li><b>Coût 1</b> : instruction basique, accès à une valeur, déclaration simple.</li>
+  <li><b>Boucle</b> = coût du bloc × nombre d'itérations.</li>
+  <li><b>3 questions</b> : combien de fois ? combien chaque fois ? multiplier (imbriqué, coût constant) ou additionner (successif, ou coût qui change) ?</li>
+  <li><b>Boucles</b> : simple ou successives O(n) (ou O(n + m)) ; imbriquées indépendantes O(n·m) ; interne qui dépend de i O(n²) (arithmétique) ; indice × ou ÷ 2 O(log n).</li>
+  <li><b>Récursions</b> : −1 et coût 1 → O(n) ; −1 et boucle → O(n²) ; ÷2 et boucle → O(n) (géométrique) ; ÷2 et coût 1 → O(log n) ; deux appels sur n − 1 → O(2ⁿ).</li>
+  <li><b>Test rapide</b> : quand n double, O(log n) fait +1, O(n) ×2, O(n²) ×4, O(2ⁿ) passe au carré.</li>
+  <li><b>Rappels maths</b> : coût +1 à chaque tour → arithmétique → O(dernier × nombre de tours) ; coût ×2 → le dernier terme domine → O(2ᴺ) ; coût ÷2 → le premier domine → O(N) ; compteur ×2 → log ; k appels sur n/k → N feuilles ; log(N²) = 2 log N = O(log N) ; Σ log i = log(N!) = O(N log N).</li>
+  <li>Praticable = polynomial ; exponentiel ≫ polynomial ; sinon, solution approchée polynomiale.</li>
+</ol>
+</div>
+
+<div class="sig"><span class="note">Fiche de révision : AAC, complexité des algorithmes</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+const fmt=v=>{if(v>=1e7)return v.toExponential(2).replace('.',',').replace('e+',' × 10^');return Math.round(v).toLocaleString('fr-FR');};
+// compteurs (exécution réelle)
+const K={
+ c1:(n)=>{let c=0;for(let i=0;i<n;i++)c++;for(let j=0;j<n;j++)c++;return c;},
+ c1b:(n,m)=>{let c=0;for(let i=0;i<n;i++)for(let j=0;j<m;j++)c++;return c;},
+ c2:(n)=>{let c=0;for(let i=0;i<n;i++)for(let j=0;j<i;j++)c++;return c;},
+ c3:(n)=>{let c=0,i=1;while(i<n){i*=2;c++;}return c;},
+ c4:(n)=>{let c=0;const f=k=>{c++;if(k===0)return;f(k-1);};f(n);return c;},
+ c5:(n)=>{let c=0;const f=k=>{if(k===0)return;for(let i=0;i<k;i++)c++;f(k-1);};f(n);return c;},
+ c6:(n)=>{let c=0;const f=k=>{if(k<=1)return;for(let i=0;i<k;i++)c++;f(Math.floor(k/2));};f(n);return c;},
+ c7:(n)=>{let c=0;const f=k=>{c++;if(k<=1)return;f(Math.floor(k/2));};f(n);return c;},
+ c8:(n)=>2**(n+1)-1};
+const TXT={c1:(a,b)=>`2n`,c1b:()=>`n × m`,c2:()=>`n(n − 1)/2`,c3:()=>`⌈log₂ n⌉`,c4:()=>`n + 1 appels`,c5:()=>`n(n + 1)/2`,c6:()=>`n + n/2 + n/4 + … < 2n`,c7:()=>`⌊log₂ n⌋ + 1 appels`,c8:()=>`2ⁿ⁺¹ − 1 appels`};
+const EFFECT={c1:'×2 : linéaire',c1b:'×2 (m fixe) : linéaire en n',c2:'≈ ×4 : quadratique',c3:'+1 : logarithmique',c4:'≈ ×2 : linéaire',c5:'≈ ×4 : quadratique',c6:'≈ ×2 : linéaire',c7:'+1 : logarithmique',c8:'mis au carré (≈) : exponentiel'};
+function renderCases(){const n=+$('nS').value,m=+$('mS').value;$('nV').textContent=n;$('mV').textContent=m;
+  Object.keys(K).forEach(k=>{const a=K[k](n,m),b=K[k](2*n,m);const diff=k==='c3'||k==='c7';
+    $(k).innerHTML=`n = ${n} : <b>${fmt(a)}</b> opérations (${TXT[k]()})<br>n = ${2*n} : <b>${fmt(b)}</b> → ${diff?`+${fmt(b-a)}`:`×${(b/a).toFixed(1).replace('.',',')}`} (${EFFECT[k]})`;});}
+$('nS').oninput=renderCases;$('mS').oninput=renderCases;
+// graphe de croissance
+const FN=[['log₂ n',n=>Math.log2(n),'#2b8a3e'],['n',n=>n,'#1c7ed6'],['n log₂ n',n=>n*Math.log2(n),'#0c8599'],['n²',n=>n*n,'#7048e8'],['2ⁿ',n=>2**n,'#c92a2a']];
+function renderGr(){const N=+$('gN').value;$('gV').textContent=N;const s=$('grSvg');s.innerHTML='';const W=440,H=290,pl=46,pr=70,pt=12,pb=30,ymax=N*N*1.5;
+  const X=v=>pl+(v-1)/(N-1)*(W-pl-pr),Y=v=>H-pb-Math.min(v,ymax)/ymax*(H-pt-pb);
+  el('line',{x1:pl,x2:W-pr,y1:H-pb,y2:H-pb,stroke:'#adb5bd'},s);el('line',{x1:pl,x2:pl,y1:pt,y2:H-pb,stroke:'#adb5bd'},s);
+  [0,0.5,1].forEach(f=>el('text',{x:pl-6,y:Y(ymax*f)+4,'text-anchor':'end','font-size':11,fill:'#868e96'},s,fmt(ymax*f)));
+  [1,Math.round(N/2),N].forEach(v=>el('text',{x:X(v),y:H-12,'text-anchor':'middle','font-size':11,fill:'#868e96'},s,v));
+  const OFF={'log₂ n':10,'n':-6,'n log₂ n':0,'n²':0,'2ⁿ':0};
+  FN.forEach(([nm,f,c])=>{let d='',last=1;for(let v=1;v<=N;v+=0.05){if(f(v)>ymax)break;d+=(d?'L':'M')+X(v).toFixed(1)+','+Y(f(v)).toFixed(1);last=v;}el('path',{d,fill:'none',stroke:c,'stroke-width':2.6},s);
+    const out=f(N)>ymax;el('text',{x:out?X(last)+6:X(N)+6,y:(out?pt+10:Y(f(N))+4)+OFF[nm],'font-size':12,'font-weight':800,fill:c},s,nm+(out?' ↑':''));});
+  $('grLog').innerHTML=`Pour n = ${N} : log₂ n ≈ ${Math.log2(N).toFixed(1).replace('.',',')} ; n² = ${fmt(N*N)} ; 2ⁿ = <b style="color:#c92a2a">${fmt(2**N)}</b>.<br>La courbe 2ⁿ sort du cadre dès que n dépasse quelques unités : c'est pour ça qu'un algorithme exponentiel n'est pas praticable.`;}
+$('gN').oninput=renderGr;
+renderCases();renderGr();
+
+// ===== Rappels mathématiques =====
+(function(){
+  const fmt=x=>Number.isInteger(x)?x.toLocaleString('fr-FR'):x.toLocaleString('fr-FR',{maximumFractionDigits:1});
+  const L2=Math.log2;
+  function upd(){
+    const N=+$('rN').value,M=+$('rM').value;$('rNV').textContent=N;$('rMV').textContent=M;
+    let c;
+    const eq=(a,b)=>a===b?' <span class="ok">✓ égal</span>':'';
+    c=0;for(let i=1;i<=N;i++)for(let j=0;j<i;j++)c++;
+    $('ra1').innerHTML=`programme : ${fmt(c)} op. · formule N(N+1)/2 = ${fmt(N*(N+1)/2)}`+eq(c,N*(N+1)/2);
+    c=0;for(let i=2;i<=N;i++)for(let j=0;j<i;j++)c++;
+    $('ra2').innerHTML=`programme : ${fmt(c)} op. · formule (N−1)(N+2)/2 = ${fmt((N-1)*(N+2)/2)}`+eq(c,(N-1)*(N+2)/2);
+    c=0;for(let i=N;i<=N+M;i++)for(let j=0;j<i;j++)c++;
+    $('ra3').innerHTML=`programme : ${fmt(c)} op. · formule (M+1)(2N+M)/2 = ${fmt((M+1)*(2*N+M)/2)}`+eq(c,(M+1)*(2*N+M)/2);
+    c=0;for(let i=1;i<=N;i++){const t=2**i;for(let j=0;j<t;j++)c++;}
+    $('rg1').innerHTML=`programme : ${fmt(c)} op. · formule 2ᴺ⁺¹ − 2 = ${fmt(2**(N+1)-2)}`+eq(c,2**(N+1)-2)+` · dernier terme 2ᴺ = ${fmt(2**N)}`;
+    c=0;(function f(n){c++;if(n===0)return;f(n-1);f(n-1);})(N);
+    $('rg2').innerHTML=`programme : ${fmt(c)} appels · formule 2ᴺ⁺¹ − 1 = ${fmt(2**(N+1)-1)}`+eq(c,2**(N+1)-1);
+    c=0;let parts=[];for(let k=N;k>=1;k=Math.floor(k/2)){parts.push(k);for(let j=0;j<k;j++)c++;}
+    $('rg3').innerHTML=`programme : ${parts.join(' + ')} = ${fmt(c)} op. · 2N = ${2*N} <span class="ok">✓ toujours &lt; 2N</span>`;
+    let a=0,b=0;for(let i=1;i<N;i*=2)a++;for(let j=1;j<M;j*=2)b++;
+    $('rl1').innerHTML=`programme : ${a} + ${b} = ${a+b} tours · log₂ N + log₂ M = log₂(N·M) = log₂ ${N*M} ≈ ${fmt(L2(N*M))}`;
+    c=0;(function f(n){if(n<=1){c++;return;}const h=Math.floor(n/2);f(h);f(n-h);})(N);
+    $('rl2').innerHTML=`programme : ${c} feuilles pour N = ${N}, profondeur ≈ log₂ N ≈ ${fmt(L2(N))}`+eq(c,N);
+    c=0;(function f(n){if(n<=1){if(n===1)c++;return;}const a=Math.floor(n/3),b=Math.floor((n+1)/3);f(a);f(b);f(n-a-b);})(N);
+    $('rl3').innerHTML=`programme : ${c} feuilles pour N = ${N}, profondeur ≈ log₃ N ≈ ${fmt(Math.log(N)/Math.log(3))}`+eq(c,N);
+    c=0;for(let i=1;i<N*N;i*=2)c++;
+    $('rl4').innerHTML=`programme : ${c} tours · 2·log₂ N ≈ ${fmt(2*L2(N))} · log₂ N ≈ ${fmt(L2(N))} · (et N = ${N} : rien à voir)`;
+    c=0;let last=0;for(let i=1;i<=N;i+=2){last=i;const t=2**i;for(let j=0;j<t;j++)c++;}
+    $('ro1').innerHTML=`programme : ${fmt(c)} op. · dernier terme 2^${last} = ${fmt(2**last)} · rapport ≈ ${fmt(c/2**last)} (≈ 4/3)`;
+    c=0;for(let i=1;i<=N;i++){for(let k=1;k<i;k*=2)c++;}
+    let lf=0;for(let i=2;i<=N;i++)lf+=L2(i);
+    $('ro2').innerHTML=`programme : ${c} tours · log₂(N!) ≈ ${fmt(lf)} · N·log₂ N ≈ ${fmt(N*L2(N))}`;
+  }
+  $('rN').addEventListener('input',upd);$('rM').addEventListener('input',upd);upd();
+})();
+</script>
+</body>
+</html>
