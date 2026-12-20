@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le test du khi-deux (χ²) d'indépendance</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--mute:#5b6475;--pl:#e3e6ec;--pl2:#f4f5f8;--page:#fbfaf7;--b:#1c7ed6;--ok:#2b8a3e;--bad:#e03131;--or:#f08c00;--c:#9c36b5;--cafe:#8d5a3b;--the:#2f9e44}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1100px;margin:0 auto;padding:0 20px}
+section{padding:16px 0}
+.in{background:#fff;border:1px solid var(--pl);border-radius:18px;padding:26px 28px}
+.kick{font-size:.78rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--c);margin:0 0 2px}
+h1{font-size:2.5rem;line-height:1.05;margin:0 0 10px;font-weight:900}
+h2{font-size:1.6rem;line-height:1.15;margin:0 0 6px;font-weight:900}
+h3{font-size:1.08rem;margin:0 0 6px;font-weight:900}
+.lead{font-size:1.04rem;color:#343a40;max-width:70ch;margin:0 0 14px}
+p{margin:0 0 8px;max-width:72ch}
+.mut{color:var(--mute);font-size:.92rem}
+.f{font-family:"JetBrains Mono",monospace;font-size:.9em;background:#f1f3f5;border-radius:6px;padding:1px 6px}
+.big{font-family:"JetBrains Mono",monospace;font-size:1.02rem;font-weight:700;background:#f8f0fc;border:2px solid #e599f7;border-radius:12px;padding:8px 14px;display:inline-block;margin:4px 0 10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:880px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;align-items:stretch}
+.stage{background:linear-gradient(180deg,#f8f9fb,#eef1f6);border-radius:16px;padding:12px}
+svg{display:block;width:100%;height:auto}svg text{font-family:"Source Sans 3",sans-serif}
+.tile{border-radius:16px;padding:14px 16px;background:var(--pl2)}
+.tile p{font-size:.95rem;margin:0}
+button{font:inherit;font-size:14.5px;font-weight:700;min-height:36px;padding:0 12px;border:1.5px solid var(--pl);border-radius:20px;background:#fff;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.go{background:var(--c);border-color:var(--c);color:#fff}
+button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.lbl{font-size:.78rem;color:var(--mute);font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+.say{background:#fff9db;border-radius:14px;padding:12px 16px;font-size:.98rem;line-height:1.6}
+.say.ok{background:#d3f9d8}.say.no{background:#ffe3e3}
+table.ct{border-collapse:separate;border-spacing:5px;margin:0 auto}
+table.ct th{font-size:.9rem;font-weight:900;padding:4px 8px}
+@media(max-width:600px){table.ct td{min-width:64px!important;padding:6px!important}}
+table.ct td{text-align:center;border-radius:12px;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:1.05rem;padding:8px 10px;min-width:92px;background:#fff;border:2px solid var(--pl)}
+table.ct td.tot{background:var(--pl2);border-color:transparent;color:var(--mute);font-size:.95rem}
+.ed{display:inline-flex;align-items:center;gap:6px}
+.ed button{min-height:26px;width:26px;padding:0;border-radius:50%;font-size:15px;line-height:1}
+.cafe{color:var(--cafe)}.the{color:var(--the)}
+.sign{font-size:1.8rem;font-weight:900;font-family:"Source Sans 3",sans-serif}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.toc a{text-decoration:none;color:var(--ink);background:#fff;border:1.5px solid var(--pl);border-radius:20px;padding:6px 14px;font-weight:700;font-size:.92rem}
+.toc a:hover{border-color:var(--ink)}
+.dock{position:sticky;top:0;z-index:5;background:rgba(251,250,247,.94);backdrop-filter:blur(4px);border-bottom:1px solid var(--pl);padding:8px 0}
+.dock .w{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.92rem}
+.pill{border-radius:20px;padding:4px 12px;font-weight:800;background:#fff;border:1.5px solid var(--pl)}
+.sig{margin-top:26px;padding-top:14px;border-top:1px solid var(--pl);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<header style="padding:36px 0 6px"><div class="w">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+<p class="kick">Statistiques</p>
+<h1>Le test du khi-deux (χ²)</h1>
+<p class="lead">Deux variables <b>qualitatives</b> sont-elles liées ? On compare ce qu'on <b>observe</b> à ce qu'on <b>attendrait</b> si elles étaient indépendantes. Plus l'écart est grand, plus le χ² est grand.</p>
+<nav class="toc"><a href="#s1">Pourquoi</a><a href="#s2">Attendus</a><a href="#s3">Calcul</a><a href="#s4">Conditions</a><a href="#s5">Décision</a><a href="#s6">Signes</a><a href="#s7">Pièges</a></nav>
+</div></header>
+<div class="dock"><div class="w"><span class="lbl">Exemple en cours</span><span class="pill" id="dN"></span><span class="pill" id="dX"></span><span class="pill" id="dV"></span>
+<span style="flex:1"></span><button data-pre="base">Exemple (N=100)</button><button data-pre="n40">Mêmes proportions, N=40</button><button data-pre="ind">Indépendance parfaite</button><button data-pre="small">Petit échantillon</button></div></div>
+
+<!-- 1 -->
+<section id="s1"><div class="w"><div class="in">
+<p class="kick">1 · Pourquoi le khi-deux ?</p>
+<h2>Des catégories, pas des nombres</h2>
+<div class="cols" style="margin-top:10px">
+<div class="tile"><svg viewBox="0 0 260 120"><line x1="20" y1="105" x2="245" y2="105" stroke="#868e96"/><line x1="20" y1="10" x2="20" y2="105" stroke="#868e96"/>
+<g fill="#1c7ed6"><circle cx="40" cy="92" r="5"/><circle cx="65" cy="85" r="5"/><circle cx="90" cy="78" r="5"/><circle cx="115" cy="66" r="5"/><circle cx="140" cy="62" r="5"/><circle cx="165" cy="48" r="5"/><circle cx="190" cy="40" r="5"/><circle cx="215" cy="28" r="5"/></g>
+<text x="130" y="119" text-anchor="middle" font-size="11" fill="#5b6475">taille (cm)</text></svg>
+<h3>Quantitatives → corrélation</h3><p>Taille et poids : des nombres, on trace un nuage et on calcule r.</p></div>
+<div class="tile" style="background:#f8f0fc"><svg viewBox="0 0 260 120"><g font-size="13" font-weight="800" text-anchor="middle"><text x="150" y="20" fill="#8d5a3b">Café</text><text x="215" y="20" fill="#2f9e44">Thé</text><text x="60" y="55">Homme</text><text x="60" y="95">Femme</text></g>
+<g font-family="JetBrains Mono" font-size="16" font-weight="700" text-anchor="middle"><rect x="120" y="32" width="60" height="34" rx="8" fill="#fff" stroke="#dee2e6"/><text x="150" y="55">30</text><rect x="185" y="32" width="60" height="34" rx="8" fill="#fff" stroke="#dee2e6"/><text x="215" y="55">20</text><rect x="120" y="72" width="60" height="34" rx="8" fill="#fff" stroke="#dee2e6"/><text x="150" y="95">15</text><rect x="185" y="72" width="60" height="34" rx="8" fill="#fff" stroke="#dee2e6"/><text x="215" y="95">35</text></g></svg>
+<h3>Qualitatives → khi-deux</h3><p>Sexe et boisson préférée : des <b>catégories</b>. On ne peut que <b>compter</b> → tableau de contingence.</p></div>
+</div>
+<div class="say" style="margin-top:12px"><b>La question</b> : le sexe et la boisson préférée sont-ils <b>indépendants</b> ? Autrement dit, les hommes et les femmes ont-ils les mêmes goûts ?</div>
+</div></div></section>
+
+<!-- 2 -->
+<section id="s2"><div class="w"><div class="in">
+<p class="kick">2 · Le tableau des effectifs théoriques</p>
+<h2>« Si les variables étaient indépendantes, combien en aurait-on ? »</h2>
+<div class="big">théorique = (total de la ligne × total de la colonne) / N</div>
+<div class="grid2">
+<div>
+<p class="lbl">Observé (modifie avec + et −)</p>
+<div style="overflow-x:auto"><table class="ct" id="tObs"></table></div>
+<p class="lbl" style="margin-top:14px">Théorique (attendu si indépendance)</p>
+<div style="overflow-x:auto"><table class="ct" id="tExp"></table></div>
+</div>
+<div>
+<div class="stage"><svg id="bars" viewBox="0 0 420 220"></svg></div>
+<div class="say" id="expO" style="margin-top:10px"></div>
+</div>
+</div>
+</div></div></section>
+
+<!-- 3 -->
+<section id="s3"><div class="w"><div class="in">
+<p class="kick">3 · Le calcul</p>
+<h2>Additionner les écarts, case par case</h2>
+<div class="big">χ² = Σ (observé − théorique)² / théorique</div>
+<div class="grid2">
+<div class="stage"><svg id="heat" viewBox="0 0 440 250"></svg></div>
+<div class="say" id="calcO"></div>
+</div>
+<p class="mut" style="margin-top:8px">Pourquoi au carré ? Pour que les écarts positifs et négatifs ne s'annulent pas. Pourquoi diviser par le théorique ? Un écart de 7 sur 10 attendus est énorme, sur 1 000 il est insignifiant.</p>
+</div></div></section>
+
+<!-- 4 -->
+<section id="s4"><div class="w"><div class="in">
+<p class="kick">4 · Conditions de validité</p>
+<h2>Avant de croire le résultat, trois vérifications</h2>
+<div class="cols">
+<div class="tile" id="c1"><h3>① Effectifs attendus suffisants</h3><svg id="valid" viewBox="0 0 260 110"></svg><p>Aucun théorique &lt; 1, et au plus <b>20 %</b> des cases avec un théorique &lt; 5. Idéalement, tous ≥ 5.</p><p class="mut" style="margin-top:6px" id="validO"></p></div>
+<div class="tile"><h3>② Observations indépendantes</h3><svg viewBox="0 0 260 110"><g font-size="12" font-weight="800" text-anchor="middle"><rect x="20" y="20" width="100" height="70" rx="10" fill="#fff" stroke="#8d5a3b" stroke-width="2.5"/><text x="70" y="40" fill="#8d5a3b">Café</text><rect x="140" y="20" width="100" height="70" rx="10" fill="#fff" stroke="#2f9e44" stroke-width="2.5"/><text x="190" y="40" fill="#2f9e44">Thé</text></g>
+<circle cx="70" cy="66" r="13" fill="#ffd43b" stroke="#1d2433" stroke-width="2"/><text x="70" y="71" text-anchor="middle" font-size="11" font-weight="900">Ali</text><circle cx="190" cy="66" r="13" fill="#ffd43b" stroke="#1d2433" stroke-width="2"/><text x="190" y="71" text-anchor="middle" font-size="11" font-weight="900">Ali</text><path d="M85 66 L175 66" stroke="#e03131" stroke-width="3"/><text x="130" y="60" text-anchor="middle" font-size="18" font-weight="900" fill="#e03131">✗</text></svg><p>Chaque individu dans <b>une seule</b> case. Ali ne peut pas être compté en « café » <b>et</b> en « thé ».</p></div>
+<div class="tile"><h3>③ Échantillon aléatoire</h3><svg viewBox="0 0 260 110"><g></g><circle cx="40" cy="30" r="7" fill="#adb5bd"/><circle cx="70" cy="70" r="7" fill="#c92a2a"/><circle cx="100" cy="40" r="7" fill="#adb5bd"/><circle cx="130" cy="85" r="7" fill="#c92a2a"/><circle cx="160" cy="25" r="7" fill="#c92a2a"/><circle cx="190" cy="60" r="7" fill="#adb5bd"/><circle cx="220" cy="35" r="7" fill="#c92a2a"/><circle cx="215" cy="88" r="7" fill="#adb5bd"/><circle cx="60" cy="80" r="7" fill="#adb5bd"/><text x="130" y="108" text-anchor="middle" font-size="11" font-weight="800" fill="#c92a2a">tirés au hasard dans toute la population</text></svg><p>Pas seulement les clients d'un même café : sinon l'échantillon est biaisé dès le départ.</p></div>
+</div>
+</div></div></section>
+
+<!-- 5 -->
+<section id="s5"><div class="w"><div class="in">
+<p class="kick">5 · Décider</p>
+<h2>Comparer à la valeur de la table</h2>
+<div class="cols" style="margin-bottom:12px">
+<div class="tile"><h3>Degrés de liberté</h3><div class="big" style="margin:4px 0">ddl = (lignes − 1) × (colonnes − 1)</div><p>Ici (2 − 1) × (2 − 1) = <b>1</b>. Un tableau 3 × 4 aurait 2 × 3 = 6 ddl.</p></div>
+<div class="tile"><h3>La table, au seuil de 0,05</h3><p style="font-family:'JetBrains Mono',monospace;font-size:.9rem">ddl 1 → <b style="color:#9c36b5">3,841</b> · ddl 2 → 5,991<br>ddl 3 → 7,815 · ddl 4 → 9,488<br>ddl 5 → 11,070 · ddl 6 → 12,592</p><p class="mut" style="margin-top:4px">0,05 = 5 chances sur 100 de se tromper en concluant à une liaison.</p></div>
+</div>
+<div class="grid2">
+<div class="stage"><svg id="dist" viewBox="0 0 560 260"></svg></div>
+<div class="say" id="decO"></div>
+</div>
+</div></div></section>
+
+<!-- 6 -->
+<section id="s6"><div class="w"><div class="in">
+<p class="kick">6 · Le tableau des signes</p>
+<h2>Le sens de la liaison</h2>
+<p class="lead">Quand le χ² est significatif, on regarde le signe de <b>observé − théorique</b> dans chaque case : qui « attire » qui.</p>
+<div class="grid2">
+<div style="overflow-x:auto"><table class="ct" id="tSign"></table></div>
+<div>
+<div class="say" id="signO"></div>
+<div class="cols" style="margin-top:10px;gap:8px">
+<div class="tile" style="padding:10px 12px;background:#d3f9d8"><b class="sign" style="color:#2b8a3e">+</b><p><b>attraction</b> : plus que prévu</p></div>
+<div class="tile" style="padding:10px 12px;background:#ffe3e3"><b class="sign" style="color:#e03131">−</b><p><b>répulsion</b> : moins que prévu</p></div>
+<div class="tile" style="padding:10px 12px"><b class="sign" style="color:#868e96">0</b><p>exactement comme prévu : <b>ni attraction ni répulsion</b></p></div>
+</div>
+</div>
+</div>
+</div></div></section>
+
+<!-- 7 -->
+<section id="s7"><div class="w"><div class="in">
+<p class="kick">7 · Les pièges</p>
+<h2>Quatre erreurs à ne jamais faire</h2>
+<div class="cols">
+<div class="tile"><h3>✗ Calculer avec des %</h3><p id="pPct"></p><div class="bar"><button id="bPct">Montrer</button></div></div>
+<div class="tile"><h3>✗ Oublier que N compte</h3><p id="pN"></p><div class="bar"><button id="bX2" class="go">Doubler les effectifs ×2</button><button id="bD2">÷2</button></div></div>
+<div class="tile"><h3>✗ Lire le χ² comme une force</h3><p>Le χ² (et sa probabilité) dit seulement si l'écart peut venir du <b>hasard</b>. Un énorme échantillon rend significative une toute petite différence. Ce n'est <b>pas</b> un indicateur de force.</p></div>
+<div class="tile"><h3>✗ « Non significatif = indépendants »</h3><p>Avec N = 40, le même tableau (mêmes proportions) donne χ² = 3,64 &lt; 3,841. Avec N = 100, il donne 9,09. On dit seulement : <b>pas de liaison statistiquement significative</b>.</p><div class="bar"><button data-pre="n40">Voir N = 40</button><button data-pre="base">Voir N = 100</button></div></div>
+</div>
+<div class="sig"><span class="mut">Fiche de révision : Test du khi-deux</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div></div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=2)=>(Math.abs(x)<1e-9?0:x).toFixed(d).replace('.',',');
+const RW=['Homme','Femme'],CL=['Café','Thé'],CC=['cafe','the'];
+const PRE={base:[[30,20],[15,35]],n40:[[12,8],[6,14]],ind:[[25,25],[25,25]],small:[[6,4],[3,7]]};
+let O=PRE.base.map(r=>r.slice()),pct=false;
+const CRIT=3.841;
+function stats(T=O){const rs=T.map(r=>r[0]+r[1]),cs=[T[0][0]+T[1][0],T[0][1]+T[1][1]],N=rs[0]+rs[1];
+  const E=T.map((r,i)=>r.map((_,j)=>N?rs[i]*cs[j]/N:0));let X=0;const Ct=T.map((r,i)=>r.map((o,j)=>{const c=E[i][j]?((o-E[i][j])**2)/E[i][j]:0;X+=c;return c}));return{rs,cs,N,E,Ct,X}}
+// p-value ddl 1
+const erf=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y};
+const pval=X=>1-erf(Math.sqrt(X/2));
+function render(){
+  const S=stats(),{rs,cs,N,E,Ct,X}=S,sig=X>CRIT;
+  // dock
+  $('dN').textContent=`N = ${N}`;$('dX').innerHTML=`χ² = <b>${f(X)}</b>`;$('dV').innerHTML=sig?'<span style="color:#2b8a3e">liaison significative</span>':'<span style="color:#e03131">non significatif</span>';
+  // observed table
+  let h=`<tr><th></th>${CL.map((c,j)=>`<th class="${CC[j]}">${c}</th>`).join('')}<th class="mut">Total</th></tr>`;
+  O.forEach((r,i)=>{h+=`<tr><th>${RW[i]}</th>${r.map((o,j)=>`<td><span class="ed"><button data-d="${i}${j}-">−</button><span style="min-width:28px">${o}</span><button data-d="${i}${j}+">+</button></span></td>`).join('')}<td class="tot">${rs[i]}</td></tr>`});
+  h+=`<tr><th class="mut">Total</th>${cs.map(c=>`<td class="tot">${c}</td>`).join('')}<td class="tot"><b>${N}</b></td></tr>`;$('tObs').innerHTML=h;
+  h=`<tr><th></th>${CL.map((c,j)=>`<th class="${CC[j]}">${c}</th>`).join('')}</tr>`;
+  E.forEach((r,i)=>{h+=`<tr><th>${RW[i]}</th>${r.map((e,j)=>`<td style="border-color:${e<5?'#e03131':'#e599f7'};background:${e<5?'#fff5f5':'#f8f0fc'}">${f(e,1)}<div style="font-size:.7rem;color:#868e96;font-weight:400">${rs[i]}×${cs[j]}/${N}</div></td>`).join('')}</tr>`});$('tExp').innerHTML=h;
+  // bars
+  let b='';const pc=N?cs[0]/N:0;
+  [['Hommes (observé)',O[0]],['Femmes (observé)',O[1]],['Si indépendance',[cs[0],cs[1]]]].forEach(([l,r],k)=>{const t=r[0]+r[1],p=t?r[0]/t:0,y=24+k*66;
+    b+=`<text x="10" y="${y}" font-size="13" font-weight="800">${l}</text><rect x="10" y="${y+8}" width="${400*p}" height="30" fill="#8d5a3b" rx="6"/><rect x="${10+400*p}" y="${y+8}" width="${400*(1-p)}" height="30" fill="#2f9e44" rx="6"/>`;
+    if(p>.08)b+=`<text x="${10+200*p}" y="${y+28}" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">${Math.round(p*100)} % café</text>`;
+    if(p<.92)b+=`<text x="${10+400*p+200*(1-p)}" y="${y+28}" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">${Math.round((1-p)*100)} % thé</text>`});
+  b+=`<line x1="${10+400*pc}" y1="28" x2="${10+400*pc}" y2="218" stroke="#9c36b5" stroke-width="2.5" stroke-dasharray="5 4"/>`;
+  $('bars').innerHTML=b;
+  $('expO').innerHTML=`Au total, <b>${N?Math.round(pc*100):0} %</b> des gens préfèrent le café. Si le sexe n'y changeait rien, ce serait <b>${N?Math.round(pc*100):0} % chez les hommes comme chez les femmes</b> : ${rs[0]} × ${Math.round(pc*100)} % ≈ <b>${f(E[0][0],1)}</b> hommes café attendus. Les barres observées s'écartent de la ligne violette : c'est cet écart que mesure le χ².`;
+  // heat
+  const mx=Math.max(...Ct.flat(),.001);let hh='';
+  CL.forEach((c,j)=>hh+=`<text x="${210+j*140}" y="22" text-anchor="middle" font-size="14" font-weight="900" fill="${j?'#2f9e44':'#8d5a3b'}">${c}</text>`);
+  O.forEach((r,i)=>{hh+=`<text x="70" y="${85+i*110}" text-anchor="middle" font-size="14" font-weight="900">${RW[i]}</text>`;r.forEach((o,j)=>{const c=Ct[i][j],x=145+j*140,y=34+i*110,a=.15+.85*c/mx;
+    hh+=`<rect x="${x}" y="${y}" width="130" height="100" rx="14" fill="rgba(156,54,181,${a})"/><text x="${x+65}" y="${y+30}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${a>.55?'#fff':'#1d2433'}">(${o} − ${f(E[i][j],1)})² / ${f(E[i][j],1)}</text><text x="${x+65}" y="${y+68}" text-anchor="middle" font-size="24" font-weight="900" fill="${a>.55?'#fff':'#1d2433'}">${f(c)}</text>`})});
+  $('heat').innerHTML=hh;
+  $('calcO').innerHTML=`χ² = ${Ct.flat().map(c=>f(c)).join(' + ')} = <b style="font-size:1.2rem">${f(X)}</b><br><span class="mut">Plus une case est foncée, plus elle pèse dans le χ². ${X<1e-9?'Ici aucun écart : χ² = 0, l\'indépendance parfaite.':''}</span>`;
+  // validity
+  const flat=E.flat(),lt5=flat.filter(e=>e<5).length,lt1=flat.filter(e=>e<1).length,ok=lt1===0&&lt5/4<=.2;
+  let v='';flat.forEach((e,k)=>{const x=20+k*60;v+=`<rect x="${x}" y="22" width="50" height="50" rx="10" fill="${e<5?'#ffe3e3':'#d3f9d8'}" stroke="${e<5?'#e03131':'#2b8a3e'}" stroke-width="2.5"/><text x="${x+25}" y="53" text-anchor="middle" font-size="14" font-weight="900" font-family="JetBrains Mono">${f(e,1)}</text>`});
+  v+=`<text x="130" y="96" text-anchor="middle" font-size="13" font-weight="900" fill="${ok?'#2b8a3e':'#e03131'}">${ok?'✓ condition respectée':'✗ condition violée'}</text>`;$('valid').innerHTML=v;
+  $('validO').innerHTML=`Ici : ${lt5} case${lt5>1?'s':''} sur 4 (${lt5*25} %) avec un théorique &lt; 5.${ok?'':' <b style="color:#e03131">Le test n\'est pas fiable</b> : il faut plus de données.'}`;
+  $('c1').style.outline=ok?'':'3px solid #e03131';
+  // distribution ddl1
+  const Xp=x=>50+x/14*490,Yp=y=>220-Math.min(y,.19)*900;let d='',dd='';
+  for(let x=.05;x<=14;x+=.05){const y=Math.exp(-x/2)/Math.sqrt(2*Math.PI*x);d+=(d?'L':'M')+Xp(x)+' '+Yp(y)}
+  for(let x=CRIT;x<=14;x+=.05){const y=Math.exp(-x/2)/Math.sqrt(2*Math.PI*x);dd+=(dd?'L':'M')+Xp(x)+' '+Yp(y)}
+  let g=`<path d="M${Xp(CRIT)} 220 ${dd.replace('M','L')} L${Xp(14)} 220 Z" fill="#ffc9c9"/><line x1="50" y1="220" x2="545" y2="220" stroke="#868e96" stroke-width="2"/><path d="${d}" fill="none" stroke="#1d2433" stroke-width="2.5"/>`;
+  [0,2,4,6,8,10,12,14].forEach(t=>g+=`<text x="${Xp(t)}" y="238" text-anchor="middle" font-size="11" fill="#5b6475">${t}</text>`);
+  g+=`<line x1="${Xp(CRIT)}" y1="40" x2="${Xp(CRIT)}" y2="220" stroke="#e03131" stroke-width="2.5" stroke-dasharray="6 4"/><text x="${Xp(CRIT)+6}" y="52" font-size="12.5" font-weight="900" fill="#e03131">3,841 (seuil)</text><text x="${Xp(10.5)}" y="190" font-size="12.5" font-weight="800" fill="#c92a2a">zone de rejet : 5 %</text><path d="M${Xp(10.5)} 196 Q ${Xp(6)} 200 ${Xp(4.6)} 210" fill="none" stroke="#c92a2a" stroke-width="1.5"/>`;
+  g+=`<text x="${Xp(0.3)}" y="185" font-size="12.5" font-weight="800" fill="#2b8a3e">écart explicable par le hasard</text>`;
+  const xm=Math.min(X,13.6);g+=`<circle cx="${Xp(xm)}" cy="220" r="10" fill="${sig?'#2b8a3e':'#868e96'}" stroke="#fff" stroke-width="3"/><path d="M${Xp(xm)} 208 L${Xp(xm)} 80" stroke="${sig?'#2b8a3e':'#868e96'}" stroke-width="3"/><rect x="${Xp(xm)-48}" y="58" width="96" height="24" rx="12" fill="${sig?'#2b8a3e':'#868e96'}"/><text x="${Xp(xm)}" y="75" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">χ² = ${f(X)}</text>`;
+  g+=`<text x="295" y="256" text-anchor="middle" font-size="11.5" fill="#5b6475">valeurs du χ² sous l'hypothèse d'indépendance (ddl = 1)</text>`;$('dist').innerHTML=g;
+  $('decO').className='say '+(sig?'ok':'no');
+  $('decO').innerHTML=sig?`χ² = <b>${f(X)}</b> &gt; 3,841 : <b>liaison statistiquement significative</b> entre le sexe et la boisson.<br><span class="mut">Un écart aussi grand n'arriverait par hasard que ${f(pval(X)*100,1)} fois sur 100.</span>`:`χ² = <b>${f(X)}</b> ≤ 3,841 : <b>pas de liaison statistiquement significative</b>.<br><span class="mut">Un tel écart arrive ${f(pval(X)*100,0)} fois sur 100 par simple hasard${N&&X>0?'':''}.</span>`;
+  // signs
+  h=`<tr><th></th>${CL.map((c,j)=>`<th class="${CC[j]}">${c}</th>`).join('')}</tr>`;
+  O.forEach((r,i)=>{h+=`<tr><th>${RW[i]}</th>${r.map((o,j)=>{const d=o-E[i][j],s=Math.abs(d)<1e-9?'0':d>0?'+':'−';return`<td style="background:${s==='+'?'#d3f9d8':s==='−'?'#ffe3e3':'#f1f3f5'};border-color:transparent"><span class="sign" style="color:${s==='+'?'#2b8a3e':s==='−'?'#e03131':'#868e96'}">${s}</span><div style="font-size:.75rem;color:#5b6475">${o} − ${f(E[i][j],1)}</div></td>`}).join('')}</tr>`});$('tSign').innerHTML=h;
+  const d00=O[0][0]-E[0][0];
+  $('signO').innerHTML=X<1e-9?'Tous les signes sont <b>0</b> : chaque case est exactement comme prévu. Aucune liaison, rien à interpréter.':
+   `${!sig?'<b>Attention</b> : ici le χ² n\'est pas significatif, on ne devrait pas interpréter les signes.<br>':''}Lecture : les <b>hommes</b> sont ${d00>0?'attirés par le <b>café</b> (+) et repoussés par le thé (−)':'attirés par le <b>thé</b> (+) et repoussés par le café (−)'}, et les femmes l'inverse.`;
+  // pièges
+  const T100=O.map(r=>r.map(o=>N?o*100/N:0)),X100=stats(T100).X;
+  $('pPct').innerHTML=pct?`Avec les % (sur 100 au lieu de ${N}), on trouve χ² = <b>${f(X100)}</b> au lieu de ${f(X)} : ${N<100?'gonflé':N>100?'écrasé':'identique ici, par hasard (N = 100)'}. Toujours les <b>effectifs réels</b>.`:`Les pourcentages font comme si N = 100. Avec moins de 100 personnes, ils <b>gonflent</b> le χ² ; avec plus, ils l'écrasent.`;
+  $('pN').innerHTML=`Mêmes proportions, effectifs ×2 → χ² ×2. Actuellement N = ${N}, χ² = <b>${f(X)}</b>.`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.d){const [i,j]=[+b.dataset.d[0],+b.dataset.d[1]],s=b.dataset.d[2];O[i][j]=Math.max(0,O[i][j]+(s==='+'?1:-1));render();return}
+  if(b.dataset.pre){O=PRE[b.dataset.pre].map(r=>r.slice());render();return}
+  if(b.id==='bX2'){O=O.map(r=>r.map(o=>o*2));render();return}
+  if(b.id==='bD2'){O=O.map(r=>r.map(o=>Math.round(o/2)));render();return}
+  if(b.id==='bPct'){pct=!pct;b.textContent=pct?'Cacher':'Montrer';render()}});
+render();
+}
+</script>
+</body>
+</html>

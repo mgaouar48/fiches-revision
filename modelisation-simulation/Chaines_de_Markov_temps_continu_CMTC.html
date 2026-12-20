@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chaînes de Markov à temps continu (CMTC)</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--mute:#5b6475;--pl:#e3e6ec;--pl2:#f4f5f8;--page:#fbfaf7;--b:#1c7ed6;--ok:#2b8a3e;--bad:#e03131;--or:#f08c00;--c:#5f3dc4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1100px;margin:0 auto;padding:0 20px}
+section{padding:16px 0}
+.in{background:#fff;border:1px solid var(--pl);border-radius:18px;padding:26px 28px}
+@media(max-width:600px){.in{padding:18px 14px}h1{font-size:2rem!important}}
+.kick{font-size:.78rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--c);margin:0 0 2px}
+h1{font-size:2.5rem;line-height:1.05;margin:0 0 10px;font-weight:900}
+h2{font-size:1.6rem;line-height:1.15;margin:0 0 8px;font-weight:900}
+h3{font-size:1.05rem;margin:0 0 6px;font-weight:900}
+p{margin:0 0 8px;max-width:72ch}
+.mut{color:var(--mute);font-size:.92rem}
+.f{font-family:"JetBrains Mono",monospace;font-size:.9em;background:#f1f3f5;border-radius:6px;padding:1px 6px;white-space:nowrap}
+svg{display:block;width:100%;height:auto}svg text{font-family:"Source Sans 3",sans-serif}
+button{font:inherit;font-size:14.5px;font-weight:700;min-height:36px;padding:0 14px;border:1.5px solid var(--pl);border-radius:20px;background:#fff;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.idea{font-size:1.35rem;font-weight:800;line-height:1.35;background:#f3f0ff;border-radius:16px;padding:16px 20px;max-width:none;border-left:6px solid var(--c)}
+.idea b{color:var(--c)}
+/* stepper */
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.dots button{min-height:32px;padding:0 10px;font-size:13px;border-radius:16px}
+.dots button[aria-current=true]{background:var(--c);border-color:var(--c);color:#fff}
+.dots button.done{border-color:#b197fc;color:var(--c)}
+.prog{height:6px;background:var(--pl2);border-radius:3px;overflow:hidden;margin-bottom:14px}.prog i{display:block;height:100%;background:var(--c);transition:width .3s}
+.panel{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:880px){.panel{grid-template-columns:minmax(0,1fr)}}
+.stage{background:linear-gradient(180deg,#f8f9fb,#eef1f6);border-radius:16px;padding:12px;min-height:200px}
+.txt .num{font-family:"JetBrains Mono",monospace;font-size:.8rem;font-weight:700;color:var(--c)}
+.me{background:#fff9db;border-radius:14px;padding:12px 16px;font-size:1.02rem;margin:8px 0 10px;position:relative}
+.me::before{content:"Ce que j'ai compris";display:block;font-size:.7rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#e67700;margin-bottom:2px}
+.fx{font-family:"JetBrains Mono",monospace;font-size:1rem;font-weight:700;background:#f3f0ff;border:2px solid #b197fc;border-radius:12px;padding:8px 14px;margin:0 0 10px;line-height:1.8}
+.fx::before{content:"Formule";display:block;font-family:"Source Sans 3";font-size:.7rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--c)}
+.ex{background:var(--pl2);border-radius:14px;padding:10px 16px;font-size:.97rem;line-height:1.65}
+.ex::before{content:"Sur l'exemple";display:block;font-size:.7rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+.nav button.nx{background:var(--c);border-color:var(--c);color:#fff}
+.cmp{display:grid;grid-template-columns:auto 1fr 1fr;border:1px solid var(--pl);border-radius:12px;overflow:hidden;font-size:.92rem;background:#fff}
+.cmp>div{padding:6px 10px;border-bottom:1px solid var(--pl)}
+.cmp>.h{font-weight:900;background:var(--pl2)}
+.cmp .k{font-weight:900;color:var(--mute);font-size:.8rem;text-transform:uppercase}
+.traps{display:grid;gap:10px}
+.trap{border-radius:14px;padding:12px 14px;background:#fff;border:1.5px solid var(--pl)}
+.trap p{margin:2px 0;font-size:.95rem}
+.x{color:var(--bad);font-weight:900}.v{color:var(--ok);font-weight:900}
+/* recap */
+.rc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.card{border-radius:16px;padding:14px;background:var(--pl2)}
+.card h3 span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font-size:.8rem;margin-right:6px}
+.card p{font-size:.94rem;margin:0 0 4px}
+.sig{margin-top:26px;padding-top:14px;border-top:1px solid var(--pl);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<header style="padding:36px 0 6px"><div class="w">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+<p class="kick">Processus stochastiques · ma fiche</p>
+<h1>Chaîne de Markov à temps continu</h1>
+<p class="idea">💡 Un système <b>saute</b> d'un état à un autre <b>à n'importe quel instant</b>, et le futur ne dépend que de l'état <b>présent</b>.</p>
+<p class="mut" style="margin-top:12px">Le fil rouge : <b>une machine</b> qui tombe en panne (λ = 0,1 /h) et qu'on répare (μ = 0,5 /h). On déroule tout étape par étape, puis les <b>équations de flux</b>, et on <b>rejoue le même défilement</b> sur un guichet de poste.</p>
+</div></header>
+
+<section><div class="w"><div class="in">
+<p class="kick">Le défilement · la machine</p>
+<div class="stp" id="M"></div>
+</div></div></section>
+
+<section><div class="w"><div class="in">
+<p class="kick">À retenir · les équations de flux</p>
+<h2 style="margin-bottom:2px">Équations de flux</h2>
+<p class="mut">L'outil pour trouver l'équilibre à la main. Exemple : deux salles, on passe de A à B au taux 0,2 et de B à A au taux 0,3.</p>
+<div class="stp" id="F"></div>
+</div></div></section>
+
+<section><div class="w"><div class="in">
+<p class="kick">Exemple applicatif · on rejoue le même défilement</p>
+<h2 style="margin-bottom:2px">Le guichet de la poste</h2>
+<p class="mut">Un guichet + <b>une</b> chaise d'attente. Clients : λ = 3 /h. Service : μ = 4 /h. S'il y a déjà 2 clients, le nouveau repart.</p>
+<div class="stp" id="G"></div>
+</div></div></section>
+
+<section><div class="w"><div class="in">
+<p class="kick">Pour réviser en 1 minute</p>
+<h2>Ma fiche en une page</h2>
+<div class="rc">
+<div class="card"><h3><span>1</span>Taux ≠ probabilité</h3><p>Une <b>vitesse</b> de changement, peut dépasser 1.</p><p><span class="f">T ~ Exp(λ)</span> <span class="f">E(T) = 1/λ</span></p><p class="mut">λ grand → on quitte vite.</p></div>
+<div class="card"><h3><span>2</span>Matrice Q</h3><p>Hors diagonale : <span class="f">q<sub>ij</sub> ≥ 0</span> (taux i → j)</p><p>Diagonale : <span class="f">q<sub>ii</sub> = −Σ q<sub>ij</sub></span></p><p class="mut">Chaque ligne somme à 0.</p></div>
+<div class="card"><h3><span>3</span>Évolution</h3><p><span class="f">dΠ(t)/dt = Π(t) Q</span></p><p class="mut">Π(t) glisse vers l'équilibre.</p></div>
+<div class="card"><h3><span>4</span>Équilibre</h3><p><span class="f">Π*Q = 0</span> et <span class="f">ΣΠ*<sub>i</sub> = 1</span></p><p class="mut">Flux qui entre = flux qui sort.</p></div>
+<div class="card" style="background:#ebfbee"><h3>🧩 Deux états</h3><p><span class="f">Q = [−λ λ ; μ −μ]</span></p><p><span class="f">Π* = (μ/(λ+μ), λ/(λ+μ))</span></p><p class="mut">λ = 0,1, μ = 0,5 → (5/6, 1/6) : 83 %.</p></div>
+<div class="card" style="background:#fff4e6"><h3>⚖️ Équations de flux</h3><p><span class="f">Flux(i→j) = Π<sub>i</sub> × q<sub>ij</sub></span></p><p>Pour chaque état : <b>entrant = sortant</b>.</p><p class="mut">Dessiner → entrant = sortant → un seul Π → ΣΠ = 1.</p></div>
+<div class="card" style="background:#fff5f5"><h3>⚠️ Pièges</h3><p>Taux ≠ probabilité.</p><p>Ligne de Q = 0, pas 1.</p><p>Ne pas oublier ΣΠ<sub>i</sub> = 1.</p><p>Entrant : Π de l'état <b>d'où on vient</b>.</p></div>
+</div>
+<div class="sig"><span class="mut">Fiche de révision : Chaînes de Markov à temps continu</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div></div></section>
+
+<script>
+{
+const GN='#2b8a3e',RD='#e03131',PU='#5f3dc4',BL='#1c7ed6',GR='#868e96',OR='#f08c00';
+const fr=(x,d=2)=>x.toFixed(d).replace('.',',');
+let uid=0;
+const mk=(col)=>{const id='a'+(uid++);return[id,`<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker>`]};
+const sub=t=>String(t).replace(/Π_([A-Za-zij][₀-₉]?)/g,'Π<tspan dy="4" font-size="75%">$1</tspan><tspan dy="-4">\u200b</tspan>');
+const T=(x,y,t0,o={})=>{const t=sub(t0);return `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||14}" font-weight="${o.w||800}" fill="${o.c||'#1d2433'}"${o.ff?' font-family="JetBrains Mono"':''}>${t}</text>`};
+const node=(x,y,r,lab,col,on,sub)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${on?col:'#fff'}" stroke="${col}" stroke-width="3.5"/>`+T(x,y+(sub?0:6),lab,{s:r>40?19:15,w:900,c:on?'#fff':col})+(sub?T(x,y+20,sub,{s:12,w:600,c:on?'#fff':'#5b6475'}):'');
+const people=(x,y,k,col)=>{let s='';for(let i=0;i<k;i++)s+=`<g transform="translate(${x-((k-1)*13)+i*26} ${y})"><circle cx="0" cy="-9" r="6" fill="${col}"/><path d="M-9 8Q0-6 9 8Z" fill="${col}"/></g>`;return s};
+function twoNodes(o={}){const [a,ma]=mk(RD),[b,mb]=mk(GN);const y=o.y||150,x0=o.x0||150,x1=o.x1||450,r=o.r||58,ra=o.r0||r,rb=o.r1||r;
+  return `<defs>${ma}${mb}</defs><path d="M${x0+ra*.8} ${y-ra*.6} Q${(x0+x1)/2} ${y-r*1.9} ${x1-rb*.8-4} ${y-rb*.6-3}" fill="none" stroke="${RD}" stroke-width="${o.w1||3}" marker-end="url(#${a})"/><path d="M${x1-rb*.8} ${y+rb*.6} Q${(x0+x1)/2} ${y+r*1.9} ${x0+ra*.8+4} ${y+ra*.6+3}" fill="none" stroke="${GN}" stroke-width="${o.w2||3}" marker-end="url(#${b})"/>`+node(x0,y,o.r0||r,'Marche',GN,o.on===0,o.sub0)+node(x1,y,o.r1||r,'Panne',RD,o.on===1,o.sub1)+T((x0+x1)/2,y-r*1.55,o.l1||'λ = 0,1',{s:16,w:900,c:RD})+T((x0+x1)/2,y+r*1.55+14,o.l2||'μ = 0,5',{s:16,w:900,c:GN})}
+const curve=(f,X,Y,a,b,n=150)=>{let d='';for(let i=0;i<=n;i++){const t=a+(b-a)*i/n;d+=(i?'L':'M')+X(t).toFixed(1)+' '+Y(f(t)).toFixed(1)}return d};
+const L=0.1,MU=0.5,S=L+MU,p1=t=>L/S*(1-Math.exp(-S*t));
+
+/* ================= MACHINE ================= */
+const SEG=[[0,11,0],[11,13.5,1],[13.5,29,0],[29,30.2,1],[30.2,47,0],[47,50,1],[50,60,0]];
+const M=[
+{t:"L'idée",me:"Un système <b>saute</b> d'un état à un autre à <b>n'importe quel instant</b>, et le futur ne dépend que de l'état <b>présent</b>.",
+ fx:null,ex:"La machine marche, tombe en panne à t = 11 h, repart à 13,5 h… Les sauts n'arrivent pas à des heures fixes.<br>Pour prédire la suite, seul compte : <b>marche-t-elle maintenant ?</b>",
+ anim:(svg,ph)=>{const p=(ph%1)*60,X=t=>50+t/60*520,LY=[140,215];let h='';const cur=SEG.find(s=>p>=s[0]&&p<s[1])||SEG[6];
+  h+=node(220,52,28,'M',GN,cur[2]===0)+node(380,52,28,'P',RD,cur[2]===1)+T(300,58,'⇄',{s:20,c:GR});
+  h+=T(44,LY[0]+5,'Marche',{a:'end',s:12,c:GN})+T(44,LY[1]+5,'Panne',{a:'end',s:12,c:RD});
+  SEG.forEach(([a,b,s],i)=>{const past=a<p,x0=X(a),x1=X(Math.min(b,Math.max(a,p)));
+    h+=`<line x1="${X(a)}" y1="${LY[s]}" x2="${X(b)}" y2="${LY[s]}" stroke="#ced4da" stroke-width="4" stroke-dasharray="6 6"/>`;
+    if(past)h+=`<line x1="${x0}" y1="${LY[s]}" x2="${x1}" y2="${LY[s]}" stroke="${s?RD:GN}" stroke-width="6" stroke-linecap="round" opacity=".45"/>`;
+    if(i&&a<=p)h+=`<line x1="${X(a)}" y1="${LY[0]}" x2="${X(a)}" y2="${LY[1]}" stroke="#adb5bd" stroke-dasharray="3 3"/>`});
+  h+=`<rect x="${X(p)}" y="100" width="${570-X(p)}" height="140" fill="#fff" opacity=".35"/>`;
+  h+=`<line x1="${X(p)}" y1="95" x2="${X(p)}" y2="250" stroke="${PU}" stroke-width="3"/><circle cx="${X(p)}" cy="${LY[cur[2]]}" r="9" fill="${cur[2]?RD:GN}" stroke="#fff" stroke-width="3"/>`+T(X(p),88,'présent',{s:13,c:PU,w:900});
+  h+=`<line x1="50" y1="262" x2="570" y2="262" stroke="#adb5bd"/>`;for(let t=0;t<=60;t+=10)h+=T(X(t),280,t+' h',{s:11,w:600,c:GR});
+  h+=T(Math.max(110,X(p)/2+25),312,'passé : oublié',{s:13,c:GR})+T(Math.min(500,(X(p)+570)/2),312,'futur : ?',{s:13,c:PU});
+  svg.innerHTML=h},dur:9},
+{t:"Les états et les taux",me:"Un <b>taux</b> est une <b>vitesse</b> de changement (≠ probabilité) et peut dépasser 1.",
+ fx:"λ = taux Marche → Panne<br>μ = taux Panne → Marche",ex:"λ = 0,1 par heure → environ <b>1 panne toutes les 10 h</b>.<br>μ = 0,5 par heure → environ <b>1 réparation toutes les 2 h</b>.<br><span class='mut'>Un guichet qui sert 4 clients/h a un taux de 4 : aucun souci.</span>",
+ svg:()=>twoNodes({sub0:'état 0',sub1:'état 1'})+T(300,312,'taux = nombre de sauts par heure',{s:14,c:'#5b6475',w:700})},
+{t:"Temps passé dans un état",me:"Le temps passé dans un état suit une <b>loi exponentielle</b>. Plus λ est grand, plus on quitte l'état <b>vite</b>.",
+ fx:"T ~ Exp(λ)<br>E(T) = 1/λ",ex:"En Marche : E(T) = 1/0,1 = <b>10 h</b>.<br>En Panne : E(T) = 1/0,5 = <b>2 h</b>.<br>μ est plus grand que λ, donc on sort de la panne plus vite.",
+ svg:()=>{const X=t=>60+t/20*510,Y=y=>270-y/0.5*220;let h=`<line x1="60" y1="270" x2="575" y2="270" stroke="#adb5bd"/><line x1="60" y1="40" x2="60" y2="270" stroke="#adb5bd"/>`;
+  for(let t=0;t<=20;t+=5)h+=T(X(t),290,t+' h',{s:12,w:600,c:GR});
+  h+=`<path d="${curve(t=>MU*Math.exp(-MU*t),X,Y,0,20)}" fill="none" stroke="${RD}" stroke-width="3.5"/><path d="${curve(t=>L*Math.exp(-L*t),X,Y,0,20)}" fill="none" stroke="${GN}" stroke-width="3.5"/>`;
+  h+=`<line x1="${X(2)}" y1="60" x2="${X(2)}" y2="270" stroke="${RD}" stroke-dasharray="5 4"/><line x1="${X(10)}" y1="60" x2="${X(10)}" y2="270" stroke="${GN}" stroke-dasharray="5 4"/>`;
+  h+=T(X(2)+6,60,'Panne : moyenne 2 h',{a:'start',s:13,c:RD,w:900})+T(X(10)+6,190,'Marche : moyenne 10 h',{a:'start',s:13,c:GN,w:900});
+  h+=T(320,322,'durée passée dans l\'état',{s:12.5,w:600,c:'#5b6475'});return h}},
+{t:"La matrice génératrice Q",me:"Hors diagonale : le <b>taux de i vers j</b> (≥ 0). Diagonale : <b>moins la somme</b> des autres. Chaque ligne somme à <b>0</b>.",
+ fx:"q<sub>ij</sub> ≥ 0 (i ≠ j)<br>q<sub>ii</sub> = −Σ q<sub>ij</sub>",ex:"Ligne Marche : on part vers Panne à 0,1 → q<sub>00</sub> = −0,1.<br>Ligne Panne : on part vers Marche à 0,5 → q<sub>11</sub> = −0,5.<br>−0,1 + 0,1 = 0 ✓ &nbsp; 0,5 − 0,5 = 0 ✓",
+ svg:()=>{const [a,ma]=mk(RD),[b,mb]=mk(GN);let h=`<defs>${ma}${mb}</defs>`;
+  h+=node(125,85,40,'Marche',GN,0)+node(125,255,40,'Panne',RD,0);
+  h+=`<path d="M160 105 Q205 170 160 235" fill="none" stroke="${RD}" stroke-width="3" marker-end="url(#${a})"/><path d="M90 235 Q45 170 90 105" fill="none" stroke="${GN}" stroke-width="3" marker-end="url(#${b})"/>`+T(206,175,'0,1',{s:15,c:RD,w:900,a:'start'})+T(44,175,'0,5',{s:15,c:GN,w:900,a:'end'});
+  const cx=[355,460],ry=[130,215],cell=(x,y,v,col,bg)=>`<rect x="${x-44}" y="${y-28}" width="88" height="52" rx="10" fill="${bg}" stroke="${col}" stroke-width="2.5"/>`+T(x,y+6,v,{s:19,c:col,w:900,ff:1});
+  h+=T(cx[0],86,'Marche',{s:13,c:GN})+T(cx[1],86,'Panne',{s:13,c:RD})+T(545,86,'Σ',{s:15,c:GR});
+  h+=T(300,ry[0]+5,'Marche',{a:'end',s:13,c:GN})+T(300,ry[1]+5,'Panne',{a:'end',s:13,c:RD});
+  h+=cell(cx[0],ry[0],'−0,1',PU,'#f3f0ff')+cell(cx[1],ry[0],'0,1',RD,'#fff5f5')+cell(cx[0],ry[1],'0,5',GN,'#ebfbee')+cell(cx[1],ry[1],'−0,5',PU,'#f3f0ff');
+  h+=T(548,ry[0]+6,'= 0',{s:16,c:GR,w:900})+T(548,ry[1]+6,'= 0',{s:16,c:GR,w:900});
+  h+=T(410,285,'flèche → case hors diagonale',{s:12.5,w:700,c:'#5b6475'})+T(410,305,'diagonale = −(somme de la ligne)',{s:12.5,w:700,c:PU});return h}},
+{t:"Évolution",me:"La probabilité d'être dans chaque état <b>change avec le temps</b>, au rythme donné par Q.",
+ fx:"dΠ(t)/dt = Π(t) Q",ex:"La machine démarre en Marche : Π(0) = (1, 0).<br>Petit à petit, Π(t) glisse et se <b>stabilise</b> vers (0,83 ; 0,17).<br><span class='mut'>Pour Panne : dΠ₁/dt = λΠ₀ − μΠ₁ = ce qui entre − ce qui sort.</span>",
+ anim:(svg,ph)=>{const tm=Math.min(1,(ph%1.25))*12,X=t=>60+t/12*500,Y=p=>280-p*240;let h=`<line x1="60" y1="280" x2="565" y2="280" stroke="#adb5bd"/><line x1="60" y1="35" x2="60" y2="280" stroke="#adb5bd"/>`;
+  for(let t=0;t<=12;t+=2)h+=T(X(t),298,t+' h',{s:11,w:600,c:GR});h+=T(52,44,'1',{a:'end',s:11,c:GR})+T(52,284,'0',{a:'end',s:11,c:GR});
+  h+=`<line x1="60" y1="${Y(5/6)}" x2="565" y2="${Y(5/6)}" stroke="${GN}" stroke-dasharray="4 4" opacity=".5"/><line x1="60" y1="${Y(1/6)}" x2="565" y2="${Y(1/6)}" stroke="${RD}" stroke-dasharray="4 4" opacity=".5"/>`;
+  h+=`<path d="${curve(t=>1-p1(t),X,Y,0,12)}" fill="none" stroke="${GN}" stroke-width="3.5"/><path d="${curve(p1,X,Y,0,12)}" fill="none" stroke="${RD}" stroke-width="3.5"/>`;
+  const a=1-p1(tm),b=p1(tm);h+=`<line x1="${X(tm)}" y1="35" x2="${X(tm)}" y2="280" stroke="${PU}" stroke-width="2"/><circle cx="${X(tm)}" cy="${Y(a)}" r="7" fill="${GN}"/><circle cx="${X(tm)}" cy="${Y(b)}" r="7" fill="${RD}"/>`;
+  h+=T(Math.min(X(tm)+8,470),Y(a)-12,'Π₀ = '+fr(a),{a:'start',s:13,c:GN,w:900})+T(Math.min(X(tm)+8,470),Y(b)+22,'Π₁ = '+fr(b),{a:'start',s:13,c:RD,w:900});
+  h+=T(560,Y(5/6)+18,'5/6',{a:'end',s:12,c:GN})+T(560,Y(1/6)-8,'1/6',{a:'end',s:12,c:RD})+T(300,322,'t = '+fr(tm,1)+' h',{s:13,c:PU,w:900});
+  svg.innerHTML=h},dur:7},
+{t:"Équilibre",me:"À l'équilibre, le <b>flux qui entre</b> dans un état égale le <b>flux qui en sort</b>.",
+ fx:"Π*Q = 0<br>Σ Π*<sub>i</sub> = 1",ex:"Flux qui sort de Marche : Π₀ × λ = 5/6 × 0,1 = <b>0,083</b><br>Flux qui y entre : Π₁ × μ = 1/6 × 0,5 = <b>0,083</b><br>Égaux → plus rien ne bouge.",
+ svg:()=>twoNodes({r:58,r0:66,r1:34,x0:140,x1:460,w1:7,w2:7,l1:'Π₀ × λ = 0,083',l2:'Π₁ × μ = 0,083',sub0:'Π₀ = 5/6'})+T(300,160,'=',{s:42,c:PU,w:900})+T(460,232,'Π₁ = 1/6',{s:13,c:RD})+T(300,320,'même épaisseur de flèche : ça s\'équilibre',{s:13.5,c:'#5b6475',w:700})},
+{t:"Résoudre (2 états)",me:"Le modèle à deux états, à connaître.",
+ fx:"Q = [ −λ   λ ]<br>&nbsp;&nbsp;&nbsp;&nbsp;[  μ  −μ ]<br>Π* = ( μ/(λ+μ) , λ/(λ+μ) )",ex:"① Π₀ λ = Π₁ μ &nbsp;(flux égaux)<br>② Π₀ + Π₁ = 1<br>③ Π₀ = 0,5 / 0,6 = <b>5/6</b>, Π₁ = 0,1 / 0,6 = <b>1/6</b><br>→ la machine <b>marche 83 % du temps</b>.",
+ svg:()=>{let h=T(300,50,'Un cycle moyen = 10 h de marche + 2 h de panne',{s:15,w:800});const X=t=>40+t/12*520;
+  h+=`<rect x="40" y="80" width="${X(10)-40}" height="56" rx="10" fill="${GN}"/><rect x="${X(10)+3}" y="80" width="${X(12)-X(10)-3}" height="56" rx="10" fill="${RD}"/>`+T((40+X(10))/2,114,'Marche · 10 h = 1/λ',{s:16,c:'#fff',w:900})+T((X(10)+X(12))/2,114,'2 h',{s:15,c:'#fff',w:900});
+  for(let t=0;t<=12;t+=2)h+=T(X(t),156,t+' h',{s:11,w:600,c:GR});
+  h+=T(300,212,'10 / 12 = 5/6 ≈ 83 %',{s:30,c:GN,w:900})+T(300,250,'Π₀ = (1/λ) / (1/λ + 1/μ) = μ/(λ+μ)',{s:15,c:PU,w:800,ff:1})+T(300,300,'astuce : Π₀ = part du temps en marche sur un cycle',{s:13,w:600,c:'#5b6475'});return h}},
+{t:"Discret vs continu",me:"Discret : on avance par <b>étapes</b> avec des <b>probabilités</b>. Continu : on saute <b>quand on veut</b> avec des <b>taux</b>.",
+ fx:null,ex:null,html:`<div class="cmp"><div class="h"></div><div class="h">Discret</div><div class="h">Continu</div><div class="k">Temps</div><div>étapes 0, 1, 2…</div><div>tout t ≥ 0</div><div class="k">Matrice</div><div><b>P</b> (probas)</div><div><b>Q</b> (taux)</div><div class="k">Σ ligne</div><div><b>1</b></div><div><b>0</b></div><div class="k">Évolution</div><div>Π<sub>n+1</sub> = Π<sub>n</sub>P</div><div>dΠ/dt = ΠQ</div><div class="k">Équilibre</div><div>ΠP = Π</div><div>Π*Q = 0</div></div>`,
+ svg:()=>{let h=T(20,40,'Discret',{a:'start',s:15,w:900})+T(20,180,'Continu',{a:'start',s:15,w:900});const ds=[0,0,1,1,0,1,0,0,1,0],X=t=>70+t*52;
+  ds.forEach((s,i)=>{h+=`<line x1="${X(i)}" y1="60" x2="${X(i)}" y2="120" stroke="#dee2e6"/><circle cx="${X(i)}" cy="${s?72:108}" r="8" fill="${s?RD:GN}"/>`+T(X(i),140,i,{s:11,w:600,c:GR})});
+  [[0,1.7,0],[1.7,2.4,1],[2.4,5.8,0],[5.8,6.3,1],[6.3,8.6,0],[8.6,9.9,1]].forEach(([a,b,s],i)=>{h+=`<line x1="${X(a)}" y1="${s?205:240}" x2="${X(b)}" y2="${s?205:240}" stroke="${s?RD:GN}" stroke-width="7" stroke-linecap="round"/>`;if(i)h+=`<line x1="${X(a)}" y1="205" x2="${X(a)}" y2="240" stroke="#adb5bd" stroke-dasharray="3 3"/>`});
+  h+=T(300,280,'sauts possibles à chaque tic (haut) / à des instants aléatoires (bas)',{s:12.5,w:600,c:'#5b6475'});return h}},
+{t:"Pièges",me:"Les 3 erreurs à ne pas faire à l'examen.",fx:null,ex:null,
+ html:`<div class="traps"><div class="trap"><p><b>Taux ≠ probabilité</b></p><p><span class="x">✗</span> « λ = 3 ? impossible, c'est > 1 »</p><p><span class="v">✓</span> 3 par heure : en moyenne 20 min</p></div><div class="trap"><p><b>Une ligne de Q somme à 0</b></p><p><span class="x">✗</span> [ −0,1 &nbsp; 1,1 ] → 1</p><p><span class="v">✓</span> [ −0,1 &nbsp; 0,1 ] → 0</p></div><div class="trap"><p><b>Ne pas oublier ΣΠ<sub>i</sub> = 1</b></p><p><span class="x">✗</span> s'arrêter à Π₀ λ = Π₁ μ</p><p><span class="v">✓</span> ajouter Π₀ + Π₁ = 1 pour avoir des nombres</p></div></div>`,
+ svg:()=>{let h='';[['λ = 3 /h','✓ un taux peut dépasser 1',RD],['Σ ligne de Q = 0','✓ pas 1',PU],['Σ Πᵢ = 1','✓ sinon pas de nombres',GN]].forEach(([a,b,c],i)=>{const y=40+i*95;h+=`<rect x="60" y="${y}" width="480" height="76" rx="16" fill="#fff" stroke="${c}" stroke-width="2.5"/>`+T(90,y+47,'⚠️',{s:26,a:'start'})+T(140,y+35,a,{s:22,w:900,c:c,a:'start',ff:1})+T(140,y+60,b,{s:14,w:700,c:'#5b6475',a:'start'})});return h}}
+];
+
+/* ================= FLUX ================= */
+const AS=[],BS=[];for(let r=0;r<3;r++)for(let c=0;c<4;c++)AS.push([78+c*50,118+r*52]);for(let r=0;r<2;r++)for(let c=0;c<4;c++)BS.push([372+c*50,138+r*60]);
+const SL=[...AS,...BS];let FS=null;
+function fluxRooms(o={}){const [a,ma]=mk(RD),[b,mb]=mk(BL);let h=`<defs>${ma}${mb}</defs>`;
+  h+=`<rect x="40" y="80" width="225" height="185" rx="18" fill="#fff4e6" stroke="${OR}" stroke-width="3"/><rect x="335" y="80" width="225" height="185" rx="18" fill="#e7f5ff" stroke="${BL}" stroke-width="3"/>`;
+  h+=T(152,70,o.la||'Salle A',{s:16,c:OR,w:900})+T(447,70,o.lb||'Salle B',{s:16,c:BL,w:900});
+  h+=`<path d="M255 100 Q300 70 345 100" fill="none" stroke="${RD}" stroke-width="${o.w1||3}" marker-end="url(#${a})"/><path d="M345 245 Q300 275 255 245" fill="none" stroke="${BL}" stroke-width="${o.w2||3}" marker-end="url(#${b})"/>`;
+  h+=T(300,o.t1y||58,o.t1||'0,2',{s:15,c:RD,w:900})+T(300,298,o.t2||'0,3',{s:15,c:BL,w:900});return h}
+const pers=(x,y,col)=>`<g transform="translate(${x} ${y})"><circle cx="0" cy="-10" r="7" fill="${col}"/><path d="M-11 12Q0-6 11 12Z" fill="${col}"/></g>`;
+const F=[
+{t:"L'idée",me:"À l'équilibre, <b>ce qui entre</b> dans un état = <b>ce qui en sort</b>. Les gens continuent de bouger, mais le <b>niveau</b> de chaque état ne change plus.",fx:null,
+ ex:"20 personnes, 2 salles. Ça bouge sans arrêt…<br>…mais il y a <b>toujours 12</b> personnes en A et <b>8</b> en B : autant partent qu'arrivent.",
+ anim:(svg,ph)=>{const k=Math.floor(ph),f=ph-k;if(!FS||k<FS.k){FS={k:0,slot:Array.from({length:20},(_,i)=>i)}}
+  while(FS.k<k){const inA=[...Array(20).keys()].filter(i=>FS.slot[i]<12).sort((x,y)=>x-y),inB=[...Array(20).keys()].filter(i=>FS.slot[i]>=12).sort((x,y)=>x-y);
+    const pr=[[inA[(FS.k*5)%12],inB[(FS.k*3)%8]],[inA[(FS.k*5+7)%12],inB[(FS.k*3+5)%8]]];pr.forEach(([p,q])=>{const t=FS.slot[p];FS.slot[p]=FS.slot[q];FS.slot[q]=t});FS.k++}
+  const inA=[...Array(20).keys()].filter(i=>FS.slot[i]<12).sort((x,y)=>x-y),inB=[...Array(20).keys()].filter(i=>FS.slot[i]>=12).sort((x,y)=>x-y);
+  const pr=[[inA[(k*5)%12],inB[(k*3)%8]],[inA[(k*5+7)%12],inB[(k*3+5)%8]]],mov={};pr.forEach(([p,q])=>{mov[p]=FS.slot[q];mov[q]=FS.slot[p]});
+  const e=Math.min(1,Math.max(0,(f-0.2)/0.6)),ee=e*e*(3-2*e);let h=fluxRooms();
+  for(let i=0;i<20;i++){const s=SL[FS.slot[i]];let x=s[0],y=s[1],col=FS.slot[i]<12?OR:BL;
+    if(mov[i]!==undefined){const d=SL[mov[i]],up=FS.slot[i]<12;x=s[0]+(d[0]-s[0])*ee;y=s[1]+(d[1]-s[1])*ee-(up?1:-1)*Math.sin(ee*Math.PI)*70;col=up?RD:BL}
+    h+=pers(x,y,col)}
+  h+=T(152,250,'12 personnes · 60 %',{s:13,c:OR,w:900})+T(447,250,'8 personnes · 40 %',{s:13,c:BL,w:900})+T(300,328,'2 partent de A, 2 arrivent en A : le niveau ne bouge pas',{s:13,w:700,c:'#5b6475'});
+  svg.innerHTML=h},dur:1.6},
+{t:"Le flux",me:"C'est « <b>combien de monde</b> est dans i » × « la <b>vitesse</b> à laquelle on en part vers j ».",fx:"Flux(i → j) = Π<sub>i</sub> × q<sub>ij</sub>",
+ ex:"De A vers B : Π<sub>A</sub> × 0,2 = 0,6 × 0,2 = <b>0,12</b><br>De B vers A : Π<sub>B</sub> × 0,3 = 0,4 × 0,3 = <b>0,12</b><br><span class='mut'>B est moins rempli mais on en part plus vite : ça compense.</span>",
+ svg:()=>{let h='';const row=(y,lab,p,q,col,txt)=>{let s=T(40,y-30,lab,{a:'start',s:15,c:col,w:900});
+   s+=`<rect x="40" y="${y-14}" width="150" height="40" rx="8" fill="#fff" stroke="${col}" stroke-width="2"/><rect x="40" y="${y-14}" width="${150*p}" height="40" rx="8" fill="${col}" opacity=".85"/>`+T(115,y+12,'Π = '+fr(p,1),{s:15,c:'#1d2433',w:900});
+   s+=T(225,y+13,'×',{s:26,c:GR,w:900})+`<rect x="255" y="${y-14}" width="120" height="40" rx="20" fill="#fff" stroke="${col}" stroke-width="2"/>`+T(315,y+12,'vitesse '+fr(q,1),{s:14,c:col,w:900});
+   s+=T(405,y+13,'=',{s:26,c:GR,w:900})+`<rect x="430" y="${y-2}" width="140" height="${q*p*130}" rx="4" fill="${col}"/>`+T(500,y-10,'flux '+fr(p*q,2),{s:15,c:col,w:900});return s};
+  h+=row(90,'A → B',0.6,0.2,OR)+row(220,'B → A',0.4,0.3,BL)+T(300,320,'combien de monde × vitesse de départ',{s:13.5,w:700,c:'#5b6475'});return h}},
+{t:"L'équation pour chaque état",me:"Pour chaque état i : <b>ENTRANT = SORTANT</b>.",
+ fx:"Σ<sub>j≠i</sub> Π<sub>j</sub> q<sub>ji</sub> = Π<sub>i</sub> Σ<sub>j≠i</sub> q<sub>ij</sub>",
+ ex:"Guichet, état 1 :<br>entrant = <b>3 Π₀ + 4 Π₂</b> (on arrive de 0 ou de 2)<br>sortant = <b>Π₁ × (3 + 4)</b><br><span class='mut'>À gauche chaque flèche a son propre Π, à droite c'est le même Π<sub>i</sub> partout : on le met en facteur.</span>",
+ svg:()=>{const [a,ma]=mk(GN),[b,mb]=mk(RD);let h=`<defs>${ma}${mb}</defs>`;
+  h+=`<circle cx="300" cy="160" r="52" fill="${PU}"/>`+T(300,168,'i',{s:28,c:'#fff',w:900});
+  [[70,90,'j₁'],[70,230,'j₂']].forEach(([x,y,l])=>{h+=`<circle cx="${x}" cy="${y}" r="30" fill="#fff" stroke="${GN}" stroke-width="3"/>`+T(x,y+6,l,{s:16,c:GN,w:900})+`<line x1="${x+32}" y1="${y+(160-y)*.15}" x2="244" y2="${160+(y-160)*.25}" stroke="${GN}" stroke-width="3.5" marker-end="url(#${a})"/>`});
+  [[530,90,'k₁'],[530,230,'k₂']].forEach(([x,y,l])=>{h+=`<circle cx="${x}" cy="${y}" r="30" fill="#fff" stroke="${RD}" stroke-width="3"/>`+T(x,y+6,l,{s:16,c:RD,w:900})+`<line x1="356" y1="${160+(y-160)*.25}" x2="${x-34}" y2="${y+(160-y)*.15}" stroke="${RD}" stroke-width="3.5" marker-end="url(#${b})"/>`});
+  h+=T(165,98,'Π_j₁ · q',{s:12.5,c:GN})+T(165,240,'Π_j₂ · q',{s:12.5,c:GN})+T(440,98,'Π_i · q',{s:12.5,c:RD})+T(440,240,'Π_i · q',{s:12.5,c:RD});
+  h+=T(110,300,'ENTRANT',{s:20,c:GN,w:900})+T(300,300,'=',{s:26,c:PU,w:900})+T(490,300,'SORTANT',{s:20,c:RD,w:900});return h}},
+{t:"Méthode ① Dessiner",me:"Dessiner les <b>états</b> et les <b>taux</b> sur les flèches.",fx:null,
+ ex:"Deux salles : on passe de A à B au taux <b>0,2</b>, de B à A au taux <b>0,3</b>.",svg:()=>fluxRooms()+T(152,180,'A',{s:60,c:OR,w:900})+T(447,180,'B',{s:60,c:BL,w:900})},
+{t:"Méthode ② Entrant = sortant",me:"Écrire <b>entrant = sortant</b> pour chaque état (en commençant par les <b>extrémités</b>).",fx:"état A : 0,3 Π<sub>B</sub> = 0,2 Π<sub>A</sub><br>état B : 0,2 Π<sub>A</sub> = 0,3 Π<sub>B</sub>",
+ ex:"Les deux équations disent <b>la même chose</b> : l'une est redondante.<br><span class='mut'>Normal, les lignes de Q somment à 0. On en garde une, et la 2e équation sera ΣΠ = 1.</span>",
+ svg:()=>fluxRooms({t1:'0,2 Π_A (sort de A)',t2:'0,3 Π_B (entre dans A)',t1y:56})+T(152,185,'A',{s:60,c:OR,w:900})+T(447,185,'B',{s:60,c:BL,w:900})+T(300,332,'0,2 Π_A = 0,3 Π_B',{s:18,c:PU,w:900})},
+{t:"Méthode ③ Un seul Π",me:"Tout exprimer en fonction d'<b>un seul Π</b> (par exemple Π₀).",fx:"Π<sub>B</sub> = (0,2 / 0,3) Π<sub>A</sub> = ⅔ Π<sub>A</sub>",
+ ex:"Tout dépend maintenant de Π<sub>A</sub> seulement.<br><span class='mut'>Pour une chaîne 0 → 1 → 2…, on avance de proche en proche : Π₁ en fonction de Π₀, puis Π₂ en fonction de Π₁…</span>",
+ svg:()=>{let h='';h+=`<rect x="90" y="${260-150}" width="130" height="150" rx="10" fill="${OR}"/><rect x="380" y="${260-100}" width="130" height="100" rx="10" fill="${BL}"/>`+T(155,290,'Π_A',{s:18,c:OR,w:900})+T(445,290,'Π_B = ⅔ Π_A',{s:18,c:BL,w:900});
+  h+=`<path d="M225 120 Q300 70 375 150" fill="none" stroke="${PU}" stroke-width="2.5" stroke-dasharray="5 4"/>`+T(300,80,'× ⅔',{s:22,c:PU,w:900});return h}},
+{t:"Méthode ④ Normaliser",me:"Normaliser avec <b>ΣΠᵢ = 1</b>. Sans elle, il y a une <b>infinité</b> de solutions.",fx:"Π<sub>A</sub> + ⅔ Π<sub>A</sub> = 1<br>⇒ Π<sub>A</sub> = 3/5 = 0,6 &nbsp; Π<sub>B</sub> = 0,4",
+ ex:"(0,3 ; 0,2), (0,6 ; 0,4), (1,2 ; 0,8)… respectent toutes 0,2 Π<sub>A</sub> = 0,3 Π<sub>B</sub>.<br>Une seule a une somme de 1 : <b>(0,6 ; 0,4)</b>.",
+ svg:()=>{const X=x=>70+x*330,Y=y=>290-y*300;let h=`<line x1="70" y1="290" x2="560" y2="290" stroke="#adb5bd"/><line x1="70" y1="30" x2="70" y2="290" stroke="#adb5bd"/>`+T(560,312,'Π_A',{a:'end',s:13,c:OR})+T(62,40,'Π_B',{a:'end',s:13,c:BL});
+  h+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1.35)}" y2="${Y(1.35*2/3)}" stroke="${PU}" stroke-width="3"/>`+T(X(1.35)+6,Y(1.35*2/3)+4,'flux égaux',{a:'end',s:13,c:PU});
+  h+=`<line x1="${X(0)}" y1="${Y(0.87)}" x2="${X(0.87)}" y2="${Y(0)}" stroke="${GN}" stroke-width="3" stroke-dasharray="6 5"/>`+T(X(0.9),Y(0.07),'Π_A + Π_B = 1',{a:'start',s:13,c:GN});
+  [[0.3,0.2],[1.2,0.8]].forEach(([a,b])=>h+=`<circle cx="${X(a)}" cy="${Y(b)}" r="7" fill="#fff" stroke="${PU}" stroke-width="3"/>`+T(X(a)+10,Y(b)+22,`(${fr(a,1)} ; ${fr(b,1)})`,{a:'start',s:12,c:GR}));
+  h+=`<circle cx="${X(0.6)}" cy="${Y(0.4)}" r="10" fill="${GN}"/>`+T(X(0.6)+16,Y(0.4)+30,'(0,6 ; 0,4) ✓',{a:'start',s:15,c:GN,w:900});return h}},
+{t:"Le lien avec Π*Q = 0",me:"Les équations de flux, c'est <b>Π*Q = 0 écrit état par état</b> : la même chose, mais plus facile à lire et à résoudre.",fx:"Π*Q = 0 ⇔ entrant = sortant",
+ ex:"Colonne A de ΠQ : −0,2 Π<sub>A</sub> + 0,3 Π<sub>B</sub> = 0<br>⇔ <b>0,3 Π<sub>B</sub> = 0,2 Π<sub>A</sub></b> : c'est l'équation de flux de A.",
+ svg:()=>{let h='';const cell=(x,y,v,col,bg)=>`<rect x="${x-46}" y="${y-26}" width="92" height="50" rx="10" fill="${bg}" stroke="${col}" stroke-width="2.5"/>`+T(x,y+6,v,{s:18,c:col,w:900,ff:1});
+  h+=T(40,140,'(Π_A  Π_B)',{a:'start',s:17,w:900})+T(180,140,'×',{s:22,c:GR});
+  h+=T(280,70,'col. A',{s:13,c:PU,w:900})+T(390,70,'col. B',{s:13,c:GR})+`<rect x="226" y="80" width="108" height="130" rx="12" fill="none" stroke="${PU}" stroke-width="2" stroke-dasharray="5 4"/>`;
+  h+=cell(280,110,'−0,2',PU,'#f3f0ff')+cell(390,110,'0,2',RD,'#fff')+cell(280,180,'0,3',BL,'#fff')+cell(390,180,'−0,3',PU,'#f3f0ff')+T(470,150,'= 0',{s:22,c:GR,w:900});
+  h+=T(300,262,'−0,2 Π_A + 0,3 Π_B = 0',{s:18,c:PU,w:900,ff:1})+T(300,300,'↔  0,3 Π_B (entre) = 0,2 Π_A (sort)',{s:16,c:'#1d2433',w:800});return h}},
+{t:"Les deux exemples à garder",me:"Toujours la même équation : <b>flux d'un côté = flux de l'autre</b>.",fx:null,ex:null,
+ html:`<div class="cmp" style="grid-template-columns:1.1fr 1fr 1fr"><div class="h">Exemple</div><div class="h">Équation de flux</div><div class="h">Résultat</div><div>Deux salles (0,2 et 0,3)</div><div>0,2 Π<sub>A</sub> = 0,3 Π<sub>B</sub></div><div><b>(0,6 ; 0,4)</b></div><div>Machine (λ = 0,1, μ = 0,5)</div><div>0,1 Π₀ = 0,5 Π₁</div><div><b>(5/6 ; 1/6)</b></div></div>`,
+ svg:()=>{let h='';[[0.6,OR,BL,'Salles','A','B'],[5/6,GN,RD,'Machine','Marche','Panne']].forEach(([p,c1,c2,t,a,b],i)=>{const y=70+i*140;h+=T(40,y-14,t,{a:'start',s:16,w:900});
+   h+=`<rect x="40" y="${y}" width="${520*p}" height="56" rx="8" fill="${c1}"/><rect x="${40+520*p+3}" y="${y}" width="${520*(1-p)-3}" height="56" rx="8" fill="${c2}"/>`+T(40+260*p,y+34,a+' '+Math.round(p*100)+' %',{s:16,c:'#fff',w:900})+T(40+520*p+260*(1-p),y+34,Math.round((1-p)*100)+' %',{s:16,c:'#fff',w:900})});
+  return h+T(300,330,'astuce 2 états : Π = (taux retour, taux aller) / somme des taux',{s:13,w:700,c:'#5b6475'})}},
+{t:"Pièges",me:"Les 3 erreurs à ne pas faire.",fx:null,ex:null,
+ html:`<div class="traps"><div class="trap"><p><b>Une équation est redondante</b></p><p>Les lignes de Q somment à 0 → sers-toi plutôt de <b>ΣΠ = 1</b>.</p></div><div class="trap"><p><b>Ne pas oublier la normalisation</b></p><p>Sans elle : une infinité de solutions.</p></div><div class="trap"><p><b>Dans « entrant », c'est Π<sub>j</sub></b></p><p><span class="x">✗</span> entrant en A = Π<sub>A</sub> × 0,3</p><p><span class="v">✓</span> entrant en A = Π<sub>B</sub> × 0,3 (l'état d'où on vient)</p></div></div>`,
+ svg:()=>{const [a,ma]=mk(BL);let h=`<defs>${ma}</defs>`;h+=`<circle cx="130" cy="140" r="58" fill="#fff4e6" stroke="${OR}" stroke-width="3"/><circle cx="470" cy="140" r="58" fill="#e7f5ff" stroke="${BL}" stroke-width="3"/>`+T(130,152,'A',{s:34,c:OR,w:900})+T(470,152,'B',{s:34,c:BL,w:900});
+  h+=`<path d="M412 140 L192 140" stroke="${BL}" stroke-width="4" marker-end="url(#${a})"/>`+T(300,128,'taux 0,3',{s:15,c:BL});
+  h+=T(300,240,'✓  Π_B × 0,3',{s:22,c:GN,w:900})+T(300,280,'✗  Π_A × 0,3',{s:22,c:RD,w:900})+T(300,318,'on multiplie par le Π de l\'état de départ de la flèche',{s:13,w:700,c:'#5b6475'});return h}}
+];
+
+/* ================= GUICHET ================= */
+const GX=[110,300,490],GC=[GR,BL,OR];
+function gGraph(o={}){const [a,ma]=mk(BL),[b,mb]=mk(GN),[c,mc]=mk(RD);let h=`<defs>${ma}${mb}${mc}</defs>`;const y=o.y||140;
+  GX.forEach((x,i)=>{h+=`<circle cx="${x}" cy="${y}" r="46" fill="#fff" stroke="${GC[i]}" stroke-width="3.5"/>`+T(x,y-14,i,{s:20,c:GC[i],w:900})+people(x,y+14,i,GC[i])+(i?'':T(x,y+16,'vide',{s:11,c:GR,w:600}))});
+  [0,1].forEach(i=>{const m=(GX[i]+GX[i+1])/2;h+=`<path d="M${GX[i]+38} ${y-26} Q${m} ${y-70} ${GX[i+1]-38} ${y-26}" fill="none" stroke="${BL}" stroke-width="${o.w||2.5}" marker-end="url(#${a})"/><path d="M${GX[i+1]-38} ${y+26} Q${m} ${y+70} ${GX[i]+38} ${y+26}" fill="none" stroke="${GN}" stroke-width="${o.w||2.5}" marker-end="url(#${b})"/>`+T(m,y-58,o.top?o.top[i]:'λ = 3',{s:14,c:BL,w:900})+T(m,y+72,o.bot?o.bot[i]:'μ = 4',{s:14,c:GN,w:900})});
+  if(!o.noref)h+=`<path d="M530 ${y-30} Q580 ${y-60} 560 ${y-100}" fill="none" stroke="${RD}" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#${c})"/>`+T(560,y-106,'refusé',{s:12,c:RD,w:800});
+  return h}
+const PI=[16/37,12/37,9/37];
+const G=[
+{t:"Les états et les taux",me:"Un taux est une vitesse de changement et peut <b>dépasser 1</b>.",fx:"λ = 3 /h (arrivée : +1)<br>μ = 4 /h (fin de service : −1)",
+ ex:"État = nombre de clients présents : <b>0, 1 ou 2</b>.<br>Une arrivée fait monter d'un état, un service terminé fait descendre.<br>Dans l'état 2, un nouveau client est <b>refusé</b>.",svg:()=>gGraph()+T(300,300,'taux 3 et 4 > 1 : c\'est normal, ce sont des clients par heure',{s:13,w:700,c:'#5b6475'})},
+{t:"Temps passé dans un état",me:"Temps passé ~ Exp, avec E(T) = 1 / (vitesse totale de départ).",fx:"E(T) = 1/λ",
+ ex:"État 0 : seule une arrivée fait sortir → 1/3 h = <b>20 min</b>.<br>État 1 : arrivée <b>ou</b> fin de service → 1/(3+4) h ≈ <b>8,6 min</b>.<br>État 2 : seule une fin de service → 1/4 h = <b>15 min</b>.",
+ svg:()=>{let h='';const rows=[['0','3',20],['1','3 + 4 = 7',60/7],['2','4',15]];rows.forEach(([s,r,m],i)=>{const y=60+i*85;h+=`<circle cx="70" cy="${y+18}" r="26" fill="#fff" stroke="${GC[i]}" stroke-width="3"/>`+T(70,y+25,s,{s:19,c:GC[i],w:900})+T(115,y+4,'sort au taux '+r,{a:'start',s:13,c:'#5b6475',w:700})+`<rect x="115" y="${y+14}" width="${m*20}" height="26" rx="6" fill="${GC[i]}"/>`+T(122+m*20,y+33,fr(m,1).replace(',0','')+' min',{a:'start',s:14,w:900,c:GC[i]})});return h+T(300,318,'plus on a de façons de partir, plus on part vite',{s:13,w:700,c:'#5b6475'})}},
+{t:"La matrice Q",me:"Hors diagonale : les taux. Diagonale : moins la somme. Chaque ligne somme à <b>0</b>.",fx:"q<sub>ii</sub> = −Σ q<sub>ij</sub>",
+ ex:"Ligne 1 : on part vers 0 au taux 4 et vers 2 au taux 3 → q<sub>11</sub> = <b>−7</b>.<br>Pas de flèche 0 → 2 : la case vaut 0.",
+ svg:()=>{let h='';const Q=[[-3,3,0],[4,-7,3],[0,4,-4]],cx=[230,330,430];[0,1,2].forEach(j=>h+=T(cx[j],60,'vers '+j,{s:13,c:GC[j]}));h+=T(520,60,'Σ',{s:15,c:GR});
+  Q.forEach((r,i)=>{const y=105+i*70;h+=T(150,y+6,'de '+i,{a:'end',s:13,c:GC[i]});r.forEach((v,j)=>{const d=i===j,z=v===0;h+=`<rect x="${cx[j]-42}" y="${y-26}" width="84" height="52" rx="10" fill="${d?'#f3f0ff':'#fff'}" stroke="${d?PU:z?'#dee2e6':(j>i?BL:GN)}" stroke-width="2.5"/>`+T(cx[j],y+7,String(v).replace('-','−'),{s:19,ff:1,w:900,c:d?PU:z?'#adb5bd':(j>i?BL:GN)})});h+=T(522,y+7,'= 0',{s:16,c:GR,w:900})});
+  return h+T(330,325,'bleu = arrivée (λ) · vert = service (μ) · violet = −somme',{s:12.5,w:700,c:'#5b6475'})}},
+{t:"Équilibre",me:"Le <b>flux qui entre</b> = le <b>flux qui sort</b>.",fx:"Π*Q = 0<br>Σ Π*<sub>i</sub> = 1",
+ ex:"Entre 0 et 1 : ce qui monte = ce qui descend → <b>3 Π₀ = 4 Π₁</b><br>Entre 1 et 2 : <b>3 Π₁ = 4 Π₂</b><br>Et <b>Π₀ + Π₁ + Π₂ = 1</b>.",
+ svg:()=>gGraph({w:5,top:['3 Π₀','3 Π₁'],bot:['4 Π₁','4 Π₂'],noref:1})+T(205,280,'3Π₀ = 4Π₁',{s:17,c:PU,w:900})+T(395,280,'3Π₁ = 4Π₂',{s:17,c:PU,w:900})+T(300,318,'débit = probabilité de l\'état × taux',{s:13,w:700,c:'#5b6475'})},
+{t:"Résoudre",me:"Pour Π*, <b>ne pas oublier ΣΠᵢ = 1</b>.",fx:"Π₁ = ¾ Π₀<br>Π₂ = ¾ Π₁ = 9/16 Π₀",
+ ex:"Π₀ (1 + ¾ + 9/16) = 1 → Π₀ × 37/16 = 1<br><b>Π₀ = 16/37 ≈ 0,43</b><br><b>Π₁ = 12/37 ≈ 0,32</b><br><b>Π₂ = 9/37 ≈ 0,24</b>",
+ svg:()=>{let h='';const xs=[110,300,490],lab=['Π₀','Π₁','Π₂'],fr37=['16/37','12/37','9/37'];
+  xs.forEach((x,i)=>{h+=`<rect x="${x-55}" y="${260-PI[i]*340}" width="110" height="${PI[i]*340}" rx="8" fill="${GC[i]}"/>`+T(x,250-PI[i]*340,fr37[i],{s:18,c:GC[i],w:900})+T(x,286,lab[i],{s:17,c:GC[i],w:900})});
+  h+=T(205,34,'× ¾',{s:18,c:PU,w:900})+T(395,34,'× ¾',{s:18,c:PU,w:900})+`<path d="M130 78 Q205 30 280 78 M320 78 Q395 30 470 78" fill="none" stroke="${PU}" stroke-width="2"/>`+T(300,322,'chaque marche vers la droite multiplie par λ/μ = 3/4',{s:13,w:700,c:'#5b6475'});return h}},
+{t:"Interpréter",me:"Les Π* donnent la <b>part du temps</b> passée dans chaque état.",fx:null,
+ ex:"Guichet <b>vide</b> : Π₀ = <b>43 %</b> du temps.<br>Guichetier <b>occupé</b> : 1 − Π₀ = <b>57 %</b>.<br>Client <b>refusé</b> (il arrive quand c'est plein) : Π₂ = <b>24 %</b> !<br>Nombre moyen de clients : 0·Π₀ + 1·Π₁ + 2·Π₂ ≈ <b>0,81</b>.",
+ svg:()=>{let h='',x=30;const lab=['vide','1 client','plein'];PI.forEach((v,i)=>{const w=v*540;h+=`<rect x="${x}" y="80" width="${w}" height="60" fill="${GC[i]}" stroke="#fff" stroke-width="3"/>`+T(x+w/2,106,lab[i],{s:15,c:'#fff',w:900})+T(x+w/2,128,Math.round(v*100)+' %',{s:15,c:'#fff',w:900});x+=w});
+  h+=`<path d="M${30+540*PI[0]} 160 h${540*(1-PI[0])}" stroke="${PU}" stroke-width="3"/>`+T(30+540*(PI[0]+(1-PI[0])/2),182,'guichetier occupé : 57 %',{s:14,c:PU,w:900});
+  h+=T(300,240,'1 client sur 4 repart sans être servi',{s:20,c:RD,w:900})+T(300,272,'→ une 2e chaise réduirait les refus',{s:14,w:700,c:'#5b6475'});return h}}
+];
+
+/* ================= STEPPER ================= */
+const anims=[];
+function stepper(root,steps){let k=0;root.innerHTML=`<div class="dots"></div><div class="prog"><i></i></div><div class="panel"><div class="stage"><svg viewBox="0 0 600 340"></svg><div class="vh"></div></div><div class="txt"><div class="num"></div><h2></h2><div class="me"></div><div class="fx"></div><div class="ex"></div><div class="xh"></div></div></div><div class="nav"><button class="pv">← Précédent</button><button class="nx">Suivant →</button></div>`;
+  const q=s=>root.querySelector(s),svg=q('svg'),A={f:null,t0:0,dur:1,svg};anims.push(A);
+  q('.dots').innerHTML=steps.map((s,i)=>`<button data-i="${i}">${i+1}. ${s.t}</button>`).join('');
+  function go(i){k=Math.max(0,Math.min(steps.length-1,i));const s=steps[k];
+    root.querySelectorAll('.dots button').forEach((b,i)=>{b.setAttribute('aria-current',i===k);b.classList.toggle('done',i<k)});
+    q('.prog i').style.width=((k+1)/steps.length*100)+'%';q('.num').textContent=`Étape ${k+1} / ${steps.length}`;q('h2').textContent=s.t;q('.me').innerHTML=s.me;
+    q('.fx').style.display=s.fx?'':'none';q('.fx').innerHTML=s.fx||'';q('.ex').style.display=s.ex?'':'none';q('.ex').innerHTML=s.ex||'';
+    const hv=s.html&&!s.svg;q('.xh').innerHTML=s.html&&s.svg?s.html:'';
+    A.f=null;if(s.anim){A.f=s.anim;A.dur=s.dur;A.t0=performance.now();s.anim(svg,0)}else svg.innerHTML=s.svg();
+    q('.pv').disabled=k===0;q('.nx').disabled=k===steps.length-1}
+  q('.dots').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)};
+  q('.pv').onclick=()=>go(k-1);q('.nx').onclick=()=>go(k+1);
+  root.tabIndex=-1;root.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(k+1);if(e.key==='ArrowLeft')go(k-1)});
+  go(0)}
+stepper(document.getElementById('M'),M);stepper(document.getElementById('F'),F);stepper(document.getElementById('G'),G);
+function loop(n){anims.forEach(A=>{if(A.f)A.f(A.svg,(n-A.t0)/1000/A.dur)});requestAnimationFrame(loop)}requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

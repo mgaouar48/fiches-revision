@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arbres de décision : Gini, entropie, CART, ID3 et élagage</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--mute:#5b6475;--pl:#e3e6ec;--pl2:#f4f5f8;--page:#fbfaf7;--yes:#2b8a3e;--no:#e03131;--y:#ffd43b;--b:#1c7ed6;--rec:#7048e8;--or:#f08c00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1100px;margin:0 auto;padding:0 20px}
+section{padding:16px 0}
+.in{background:#fff;border:1px solid var(--pl);border-radius:18px;padding:26px 28px}
+.kick{font-size:.78rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--b);margin:0 0 2px}
+h1{font-size:2.5rem;line-height:1.05;margin:0 0 10px;font-weight:900}
+h2{font-size:1.6rem;line-height:1.15;margin:0 0 6px;font-weight:900}
+.lead{font-size:1.12rem;color:#343a40;max-width:70ch;margin:0 0 16px}
+p{margin:0 0 10px;max-width:72ch}
+.mut{color:var(--mute);font-size:.92rem}
+.mono{font-family:"JetBrains Mono",monospace;font-size:.88em}
+.big{font-family:"JetBrains Mono",monospace;font-size:1.05rem;font-weight:700;background:#f1f3f5;border-radius:10px;padding:10px 14px;display:inline-block;margin:4px 0 10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:880px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;align-items:start}
+.stage{background:linear-gradient(180deg,#f8f9fb,#eef1f6);border-radius:16px;padding:12px}
+svg{display:block;width:100%;height:auto}svg text{font-family:"Source Sans 3",sans-serif}
+button{font:inherit;font-size:14.5px;font-weight:700;min-height:38px;padding:0 13px;border:1.5px solid var(--pl);border-radius:20px;background:#fff;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.go{background:var(--b);border-color:var(--b);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.lbl{font-size:.8rem;color:var(--mute);font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+input[type=range]{accent-color:var(--ink);width:100%}
+.say{background:#fff9db;border-radius:14px;padding:12px 16px;font-size:1rem;line-height:1.6;min-height:60px}
+.say.ok{background:#d3f9d8}
+.rank{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.rank div{display:grid;grid-template-columns:110px 1fr 52px;align-items:center;gap:8px;font-size:.88rem}
+.rank i{display:block;height:14px;border-radius:7px;background:#ced4da}
+.rank .win i{background:var(--yes)}.rank .win{font-weight:800}
+.rank .off{opacity:.35}
+.rank b{font-family:"JetBrains Mono",monospace;font-size:.82rem;text-align:right}
+.tile{border-radius:16px;padding:16px;background:var(--pl2)}
+.tile h3{margin:0 0 6px;font-size:1.08rem}
+.tile p{font-size:.96rem;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:20px;padding:6px 13px;font-size:.93rem;font-weight:600}
+.chip.g{background:#d3f9d8;color:#1b5e2a}.chip.r{background:#ffe3e3;color:#a61e1e}.chip.n{background:#e7f5ff;color:#1864ab}
+.vs{display:grid;grid-template-columns:1fr auto auto;gap:0;font-size:.95rem;border-radius:12px;overflow:hidden;border:1px solid var(--pl)}
+.vs>div{padding:7px 12px;border-bottom:1px solid var(--pl)}
+.vs .h{font-weight:900;background:var(--pl2)}
+.vs .c{text-align:center;font-weight:800}
+.yes{color:var(--yes)}.no{color:var(--no)}
+details{margin-top:10px}summary{cursor:pointer;font-weight:700;color:var(--b)}
+table{border-collapse:collapse;font-size:.88rem;margin-top:6px}td,th{padding:4px 9px;border-bottom:1px solid var(--pl);text-align:center}th{background:var(--pl2)}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.toc a{text-decoration:none;color:var(--ink);background:#fff;border:1.5px solid var(--pl);border-radius:20px;padding:6px 14px;font-weight:700;font-size:.92rem}
+.toc a:hover{border-color:var(--ink)}
+.tok{transition:transform .7s cubic-bezier(.5,0,.2,1)}
+.sig{margin-top:26px;padding-top:14px;border-top:1px solid var(--pl);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+
+<header style="padding:36px 0 6px"><div class="w">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+<p class="kick">Apprentissage automatique</p>
+<h1>Les arbres de décision</h1>
+<p class="lead">Un arbre de décision, c'est le jeu des questions : on pose une question, on suit la réponse, puis on en pose une autre, jusqu'à pouvoir deviner. Tout l'art est de choisir <b>les bonnes questions, dans le bon ordre</b>.</p>
+<nav class="toc"><a href="#s1">Jouer avec l'arbre</a><a href="#s2">Trier les jetons</a><a href="#s3">L'arbre pousse</a><a href="#s4">Valeurs manquantes</a><a href="#s5">Régression</a><a href="#s6">CART et ID3</a><a href="#s7">Élagage</a><a href="#s8">Bilan</a></nav>
+</div></header>
+
+<!-- 1 HERO -->
+<section id="s1"><div class="w"><div class="in">
+<p class="kick">1 · L'idée</p>
+<h2>Une personne traverse l'arbre</h2>
+<p class="lead" style="font-size:1rem">On veut prédire si quelqu'un aimera le film <i>Cool As Ice</i>. Règle la personne, lance-la, et regarde-la tomber de question en question jusqu'à une <b>feuille</b>, qui donne la réponse.</p>
+<div class="grid2">
+<div class="stage"><svg id="hero" viewBox="0 0 640 340"></svg></div>
+<div>
+<div class="bar"><span class="lbl">Aime le soda</span><button data-hs="1" aria-pressed="true">Oui</button><button data-hs="0" aria-pressed="false">Non</button></div>
+<label class="lbl" for="hage">Âge : <b id="hageV" style="font-size:1rem;color:var(--ink)">25</b> ans</label>
+<input type="range" id="hage" min="5" max="80" value="25">
+<div class="bar"><button class="go" id="hgo">Lancer la personne ▼</button></div>
+<div class="say" id="hsay">Choisis une personne, puis clique sur <b>Lancer</b>.</div>
+<div class="cols" style="margin-top:12px;gap:8px">
+<div class="tile" style="padding:10px 12px"><b>Classification</b><p class="mut">prédit une <b>catégorie</b> (aime / n'aime pas)</p></div>
+<div class="tile" style="padding:10px 12px"><b>Régression</b><p class="mut">prédit un <b>nombre</b> (un prix, un %)</p></div>
+</div>
+</div>
+</div>
+</div></div></section>
+
+<!-- 2 LAB -->
+<section id="s2"><div class="w"><div class="in">
+<p class="kick">2 · Choisir la question</p>
+<h2>Trier des jetons dans des bocaux</h2>
+<p class="lead" style="font-size:1rem">Chaque personne est un jeton : <b class="yes">vert</b> si elle aime le film, <b class="no">rouge</b> sinon. Une question verse les jetons dans deux bocaux. Un bocal d'une seule couleur est <b>pur</b>. La meilleure question est celle qui donne les bocaux <b>les plus purs</b>.</p>
+<div class="bar"><span class="lbl">Question</span><button data-lq="pop" aria-pressed="false">Aime le popcorn ?</button><button data-lq="soda" aria-pressed="true">Aime le soda ?</button><button data-lq="age" aria-pressed="false">Âge &lt; seuil ?</button>
+<span class="lbl" style="margin-left:12px">Mesure</span><button data-lm="gini" aria-pressed="true">Gini</button><button data-lm="ent" aria-pressed="false">Entropie</button></div>
+<div class="grid2">
+<div class="stage"><svg id="lab" viewBox="0 0 640 400"></svg><p class="mut" id="labHint" style="margin:4px 6px 0"></p></div>
+<div>
+<div class="say" id="labSay"></div>
+<p class="lbl" style="margin-top:14px">Classement des 8 questions possibles</p>
+<div class="rank" id="labRank"></div>
+<p class="lbl" style="margin-top:14px">Impureté selon la part de verts</p>
+<svg id="curve" viewBox="0 0 320 150"></svg>
+</div>
+</div>
+<div class="cols" style="margin-top:14px">
+<div class="tile"><h3>Gini d'un bocal</h3><div class="big">1 − p<sub>vert</sub>² − p<sub>rouge</sub>²</div><p>0 si pur, 0,5 au pire (moitié-moitié). Utilisé par <b>CART</b>.</p></div>
+<div class="tile"><h3>Entropie d'un bocal</h3><div class="big">−Σ p·log₂(p)</div><p>0 si pur, 1 au pire. Utilisée par <b>ID3</b>, qui regarde le <b>gain</b> = entropie avant − entropie après.</p></div>
+<div class="tile"><h3>Score de la question</h3><div class="big">Σ (taille/total) × impureté</div><p>Un gros bocal compte plus qu'un petit : c'est la <b>moyenne pondérée</b>. On garde le score le plus petit.</p></div>
+</div>
+</div></div></section>
+
+<!-- 3 BUILDER -->
+<section id="s3"><div class="w"><div class="in">
+<p class="kick">3 · Construire</p>
+<h2>L'arbre pousse, bocal par bocal</h2>
+<p class="lead" style="font-size:1rem">On recommence la même chose dans chaque bocal impur, avec <b>seulement les jetons qu'il contient</b>. Un bocal pur ne se divise plus. À la fin, chaque feuille répond avec la <b>couleur majoritaire</b>.</p>
+<div class="bar"><button class="go" id="bStep">Diviser le bocal suivant ▶</button><button id="bAll">Tout construire</button><button id="bReset">Recommencer</button>
+<span class="lbl" style="margin-left:12px">Min. de jetons par feuille</span><button data-min="1" aria-pressed="true">1 (pas de limite)</button><button data-min="3" aria-pressed="false">3</button></div>
+<div class="grid2">
+<div class="stage"><svg id="build" viewBox="0 0 640 485"></svg></div>
+<div>
+<div class="say" id="bSay"></div>
+<p class="lbl" style="margin-top:14px" id="bRankT"></p>
+<div class="rank" id="bRank"></div>
+</div>
+</div>
+<div class="cols" style="margin-top:14px">
+<div class="tile" style="background:#fff4e6"><h3>⚠ Surapprentissage</h3><p>Une feuille avec <b>un seul</b> jeton (le 7 ans) : on n'a aucune confiance pour l'avenir. L'arbre a peut-être appris par cœur un cas particulier. Mets le minimum à <b>3</b> et compare.</p></div>
+<div class="tile" style="background:#e7f5ff"><h3>Une feuille impure répond quand même</h3><p>Avec la limite à 3, une feuille garde 3 verts et 1 rouge : elle répond <b>« aime »</b>, juste 3 fois sur 4 (<b>75 %</b>).</p></div>
+<div class="tile" style="background:#f3f0ff"><h3>Quelle limite choisir ?</h3><p>1 ? 3 ? 5 ? On ne le sait pas à l'avance : on teste plusieurs valeurs par <b>validation croisée</b> et on garde celle qui se trompe le moins sur des données non vues.</p></div>
+</div>
+</div></div></section>
+
+<!-- 4 MISSING -->
+<section id="s4"><div class="w"><div class="in">
+<p class="kick">4 · Les trous dans le tableau</p>
+<h2>Que faire d'une valeur manquante ?</h2>
+<div class="cols" style="margin-top:10px">
+<div class="tile"><h3>Oui / Non manquant</h3><svg viewBox="0 0 300 150" id="miss1"></svg><p><b>Vote</b> : on met la réponse la plus fréquente de la colonne. <b>Ou copie</b> : on recopie la colonne la plus corrélée.</p></div>
+<div class="tile"><h3>Nombre manquant</h3><svg viewBox="0 0 300 150" id="miss2"></svg><p><b>Moyenne ou médiane</b> de la colonne. <b>Ou droite</b> : régression linéaire sur la colonne la plus corrélée, et on lit la valeur sur la droite des moindres carrés.</p></div>
+</div>
+</div></div></section>
+
+<!-- 5 REGRESSION -->
+<section id="s5"><div class="w"><div class="in">
+<p class="kick">5 · Prédire un nombre</p>
+<h2>L'arbre de régression : des marches d'escalier</h2>
+<p class="lead" style="font-size:1rem">Plus de vert ni de rouge, mais des nombres. Une feuille répond la <b>moyenne</b> de ses points. On cherche le seuil qui rend les erreurs au carré (SSR, ou MSE) les plus petites : c'est la <b>réduction de variance</b>, l'équivalent du Gini pour les nombres.</p>
+<div class="grid2">
+<div class="stage"><svg id="reg" viewBox="0 0 640 330"></svg><input type="range" id="regR" min="0" max="10" value="7" aria-label="Seuil"></div>
+<div class="say" id="regSay"></div>
+</div>
+</div></div></section>
+
+<!-- 6 CART / ID3 -->
+<section id="s6"><div class="w"><div class="in">
+<p class="kick">6 · Deux algorithmes</p>
+<h2>CART et ID3</h2>
+<div class="cols" style="margin:10px 0 16px">
+<div class="tile" style="background:#e7f5ff"><h3>CART : toujours 2 portes</h3><svg viewBox="0 0 300 120" id="doorC"></svg><p>Gini (classification) ou MSE (régression). Chaque question coupe en <b>deux</b>, même pour une variable à 3 valeurs.</p></div>
+<div class="tile" style="background:#f3f0ff"><h3>ID3 : une porte par valeur</h3><svg viewBox="0 0 300 120" id="doorI"></svg><p>Entropie et gain d'information. Une branche pour <b>chaque valeur</b> de la variable.</p></div>
+</div>
+<div class="vs">
+<div class="h"></div><div class="h c" style="color:var(--b)">CART</div><div class="h c" style="color:var(--rec)">ID3</div>
+<div>Classification</div><div class="c yes">✓</div><div class="c yes">✓</div>
+<div>Régression</div><div class="c yes">✓</div><div class="c no">✗</div>
+<div>Variables continues (âge…)</div><div class="c yes">✓</div><div class="c no">✗</div>
+<div>Valeurs manquantes</div><div class="c yes">✓</div><div class="c no">✗</div>
+<div>Élagage intégré</div><div class="c yes">✓</div><div class="c no">✗ → overfitting</div>
+<div>Arbre obtenu</div><div class="c">simple, interprétable</div><div class="c">compact</div>
+<div>Point faible</div><div class="c">surapprentissage, précision</div><div class="c">limité au catégoriel</div>
+</div>
+<h3 style="margin:22px 0 6px">L'algorithme ID3 en une boucle</h3>
+<div class="stage"><svg id="flow" viewBox="0 0 900 250"></svg></div>
+<h3 style="margin:22px 0 6px">Les deux sur le même exemple : jouer au tennis ?</h3>
+<p class="mut" style="margin:0 0 6px">14 journées décrites par le ciel, la température, l'humidité et le vent. <span id="tenStat"></span></p>
+<div class="bar"><span class="lbl">Méthode</span><button data-tm="id3" aria-pressed="true">ID3</button><button data-tm="cart" aria-pressed="false">CART</button>
+<span class="lbl" style="margin-left:12px">Étape</span><button id="tPrev">◀</button><button id="tNext" class="go">Étape suivante ▶</button><span class="mono" id="tCnt"></span></div>
+<div class="grid2">
+<div class="stage"><svg id="ten"></svg></div>
+<div><div class="say" id="tSay"></div><p class="lbl" style="margin-top:12px" id="tRankT"></p><div class="rank" id="tRank"></div></div>
+</div>
+<details><summary>Voir les 14 journées</summary><div style="overflow-x:auto"><table id="tenT"></table></div></details>
+</div></div></section>
+
+<!-- 7 PRUNING -->
+<section id="s7"><div class="w"><div class="in">
+<p class="kick">7 · Tailler l'arbre</p>
+<h2>L'élagage : moins de branches, de meilleures prédictions</h2>
+<p class="lead" style="font-size:1rem">L'élagage réduit la complexité d'un arbre pour qu'il <b>généralise</b> mieux sur des données qu'il n'a jamais vues.</p>
+<p class="lbl">Les signes qu'il faut élaguer</p>
+<div class="chips" style="margin-bottom:16px"><span class="chip r">erreur train très faible, erreur validation plus haute</span><span class="chip r">arbre très profond</span><span class="chip r">feuilles avec très peu d'exemples</span><span class="chip r">feuilles pour des cas très spécifiques</span><span class="chip r">modèle instable</span></div>
+<div class="cols">
+<div class="tile" style="background:#fff4e6"><h3>✋ Pré-élagage : freiner la pousse</h3><svg viewBox="0 0 300 120" id="pre"></svg>
+<p>Profondeur max · minimum d'exemples pour diviser · gain minimal pour accepter une <b>scission</b> (couper un nœud en deux).</p><p class="mut" style="margin-top:6px">✓ simple, rapide · ✗ peut s'arrêter trop tôt et sous-apprendre.</p></div>
+<div class="tile" style="background:#ebfbee"><h3>✂ Post-élagage : laisser pousser, puis couper</h3><svg viewBox="0 0 300 120" id="post"></svg>
+<p><b>Reduced error pruning</b> : on remplace un sous-arbre par une feuille si l'erreur de validation ne monte pas. <b>Cost complexity pruning</b> : ci-dessous.</p><p class="mut" style="margin-top:6px">✓ l'arbre a d'abord toutes ses chances d'apprendre, on nettoie ensuite l'excès.</p></div>
+</div>
+<h3 style="margin:22px 0 6px">Cost complexity pruning : chaque feuille a un prix α</h3>
+<div class="big">Score = erreurs + α × nombre de feuilles</div>
+<div class="grid2">
+<div class="stage"><svg id="ccp"></svg></div>
+<div>
+<label class="lbl" for="alpha">Prix d'une feuille <span style="text-transform:none">α</span> = <b id="av" style="font-size:1rem;color:var(--ink)">0,20</b></label><input type="range" id="alpha" min="0" max="2" step="0.05" value="0.2">
+<div id="ccpBars" style="margin-top:10px"></div>
+<div class="say" id="ccpSay" style="margin-top:10px"></div>
+</div>
+</div>
+</div></div></section>
+
+<!-- 8 BILAN -->
+<section id="s8"><div class="w"><div class="in">
+<p class="kick">8 · Bilan</p>
+<h2>Forces et faiblesses</h2>
+<div class="cols" style="margin-top:10px">
+<div><p class="lbl yes">Forces</p><div class="chips">
+<span class="chip g">faciles à expliquer à un non-expert</span><span class="chip g">on voit les décisions</span><span class="chip g">peu de préparation des données</span><span class="chip g">gèrent manquants et catégories</span><span class="chip g">classification et régression</span><span class="chip g">rapides à entraîner et à prédire</span></div></div>
+<div><p class="lbl no">Faiblesses</p><div class="chips">
+<span class="chip r">surapprentissage</span><span class="chip r">biais vers les variables à beaucoup de valeurs</span><span class="chip r">frontières obliques en escalier</span><span class="chip r">moins forts que les réseaux de neurones sur le complexe</span><span class="chip r">instables : petit changement, grand effet</span></div></div>
+</div>
+<h3 style="margin:24px 0 10px">À retenir</h3>
+<div class="cols">
+<div class="tile"><h3>1. Pureté</h3><p>Bonne question = bocaux d'une seule couleur. Gini = 1 − Σp², entropie = −Σp·log₂p.</p></div>
+<div class="tile"><h3>2. Pondérer</h3><p>Score = Σ (taille/total) × impureté. On garde le plus petit (ou le plus grand gain).</p></div>
+<div class="tile"><h3>3. Nombres</h3><p>Trier, couper entre deux voisins (moyenne), tester chaque seuil.</p></div>
+<div class="tile"><h3>4. Récursion</h3><p>Recommencer dans chaque bocal impur. Feuille = couleur majoritaire (régression : moyenne).</p></div>
+<div class="tile"><h3>5. CART vs ID3</h3><p>CART : Gini/MSE, 2 portes, élagage. ID3 : entropie, une porte par valeur, catégoriel seulement.</p></div>
+<div class="tile"><h3>6. Élaguer</h3><p>Pré (freiner) ou post (couper). Limites choisies par validation croisée.</p></div>
+</div>
+<div class="sig"><span class="mut">Fiche de révision : Arbres de décision</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div></div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const press=(sel,b)=>document.querySelectorAll(sel).forEach(x=>x.setAttribute('aria-pressed',x===b));
+const f=(x,d=3)=>(Math.abs(x)<1e-9?0:x).toFixed(d).replace('.',',');
+const lg=x=>x>0?Math.log2(x):0;
+const gini=(a,b)=>{const n=a+b;return n?1-(a/n)**2-(b/n)**2:0};
+const ent=(a,b)=>{const n=a+b;if(!n)return 0;const p=a/n,q=b/n;return -(p?p*lg(p):0)-(q?q*lg(q):0)};
+const G='#2b8a3e',R='#e03131';
+const P=[{id:1,pop:1,soda:1,age:7,y:0},{id:2,pop:1,soda:0,age:12,y:0},{id:3,pop:0,soda:1,age:18,y:1},{id:4,pop:0,soda:1,age:35,y:1},{id:5,pop:1,soda:1,age:38,y:1},{id:6,pop:1,soda:0,age:50,y:0},{id:7,pop:0,soda:0,age:83,y:0}];
+const cnt=R=>[R.filter(r=>r.y).length,R.filter(r=>!r.y).length];
+const jar=(x,y,w,h,col='#adb5bd')=>`<path d="M${x-4} ${y} L${x+6} ${y} L${x+6} ${y+h-14} Q${x+6} ${y+h} ${x+20} ${y+h} L${x+w-20} ${y+h} Q${x+w-6} ${y+h} ${x+w-6} ${y+h-14} L${x+w-6} ${y} L${x+w+4} ${y}" fill="rgba(255,255,255,.75)" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+const slots=(x,y,w,h,k)=>{const per=Math.max(1,Math.floor((w-20)/32)),out=[];for(let i=0;i<k;i++){const r=Math.floor(i/per),c=i%per,inRow=Math.min(per,k-r*per);out.push([x+w/2+(c-(inRow-1)/2)*32,y+h-21-r*32])}return out};
+const token=(id,age,y)=>`<g class="tok" id="${id}" style="transform:translate(-100px,-100px)"><circle r="14.5" fill="${y?G:R}" stroke="#fff" stroke-width="2"/><text y="5" text-anchor="middle" font-size="12.5" font-weight="900" fill="#fff">${age}</text></g>`;
+const moveTok=(svg,id,x,y)=>{const t=svg.querySelector('#'+id);if(t)t.style.transform=`translate(${x}px,${y}px)`};
+
+/* ================= 1. HERO ================= */
+const HN={root:[320,62],age:[175,165],rNo:[470,175],llNo:[95,280],lrYes:[255,280]};
+let hs=1,ha=25,hbusy=false;
+function heroBase(path=[]){
+  const on=(a,b)=>path.includes(a)&&path.includes(b);
+  const e=(a,b,l)=>{const [x1,y1]=HN[a],[x2,y2]=HN[b],act=on(a,b);return`<line x1="${x1}" y1="${y1+18}" x2="${x2}" y2="${y2-22}" stroke="${act?'#f08c00':'#adb5bd'}" stroke-width="${act?5:3}" stroke-linecap="round"/><text x="${(x1+x2)/2+(x2<x1?-12:12)}" y="${(y1+y2)/2+6}" text-anchor="${x2<x1?'end':'start'}" font-size="14" font-weight="800" fill="${act?'#f08c00':'#868e96'}">${l}</text>`};
+  const q=(k,t)=>{const [x,y]=HN[k],act=path.includes(k);return`<rect x="${x-80}" y="${y-20}" width="160" height="40" rx="20" fill="${act?'#fff3bf':'#fff'}" stroke="#1c7ed6" stroke-width="3"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="15.5" font-weight="900">${t}</text>`};
+  const lf=(k,yes)=>{const [x,y]=HN[k],act=path.includes(k);return`<rect x="${x-62}" y="${y-22}" width="124" height="44" rx="12" fill="${yes?'#d3f9d8':'#ffe3e3'}" stroke="${yes?G:R}" stroke-width="${act?5:2.5}"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="15.5" font-weight="900" fill="${yes?G:R}">${yes?'♥ Aime':'✗ N\'aime pas'}</text>`};
+  let h=e('root','age','Oui')+e('root','rNo','Non')+e('age','llNo','Oui')+e('age','lrYes','Non');
+  h+=q('root','Aime le soda ?')+q('age','Âge < 12,5 ?')+lf('rNo',0)+lf('llNo',0)+lf('lrYes',1);
+  h+=`<g font-size="12.5" font-weight="800" fill="#7048e8"><text x="452" y="40">← racine (root node)</text><text x="18" y="140">nœud interne →</text><text x="285" y="326" text-anchor="middle">↑ feuilles : elles donnent la réponse ↑</text></g>`;
+  h+=`<g id="hTok" class="tok" style="transform:translate(320px,20px)"><circle r="17" fill="#ffd43b" stroke="#1d2433" stroke-width="2.5"/><text y="5" text-anchor="middle" font-size="13" font-weight="900" id="hTokT">${ha}</text></g>`;
+  $('hero').innerHTML=h;
+}
+function heroRun(){
+  if(hbusy)return;hbusy=true;heroBase([]);
+  const steps=[['root',`Question 1 : aime le soda ? <b>${hs?'Oui':'Non'}</b>.`]];
+  if(hs){steps.push(['age',`Question 2 : âge &lt; 12,5 ? ${ha} ans → <b>${ha<12.5?'Oui':'Non'}</b>.`]);steps.push([ha<12.5?'llNo':'lrYes','']);}
+  else steps.push(['rNo','']);
+  const leaf=steps[steps.length-1][0],yes=leaf==='lrYes';
+  const tok=()=>$('hTok');let i=0,path=[];
+  const go=()=>{if(i>=steps.length){$('hsay').className='say ok';$('hsay').innerHTML=`Arrivée dans une feuille : <b>${yes?'elle aimera le film ♥':'elle n\'aimera pas le film ✗'}</b>.<br><span class="mut">Tous les chemins se lisent comme une règle : « SI soda ET âge ≥ 12,5 ALORS aime ».</span>`;hbusy=false;return}
+    const [k,m]=steps[i];path.push(k);heroBase(path);const t=tok();t.style.transition='none';
+    const prev=i===0?[320,54]:HN[steps[i-1][0]];t.style.transform=`translate(${prev[0]}px,${prev[1]-34}px)`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.transition='';const [x,y]=HN[k];t.style.transform=`translate(${x}px,${y-34}px)`}));
+    if(m){$('hsay').className='say';$('hsay').innerHTML=m}i++;setTimeout(go,850)};
+  go();
+}
+document.querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>{hs=+b.dataset.hs;press('[data-hs]',b)});
+$('hage').oninput=()=>{ha=+$('hage').value;$('hageV').textContent=ha;if(!hbusy){heroBase();}};
+$('hgo').onclick=heroRun;heroBase();
+
+/* ================= 2. LAB ================= */
+let lq='soda',lm='gini',lt=15;
+const AGES=P.map(p=>p.age).sort((a,b)=>a-b),THR=AGES.slice(1).map((a,i)=>(a+AGES[i])/2);
+const imp=(a,b)=>lm==='gini'?gini(a,b):ent(a,b),IMAX=()=>lm==='gini'?0.5:1;
+function candsOf(rows){const C=[];const vals=k=>new Set(rows.map(r=>r[k])).size>1;
+  if(vals('pop'))C.push({k:'pop',lab:'Popcorn',q:'Aime le popcorn ?',f:r=>r.pop===1});
+  if(vals('soda'))C.push({k:'soda',lab:'Soda',q:'Aime le soda ?',f:r=>r.soda===1});
+  const ag=[...new Set(rows.map(r=>r.age))].sort((a,b)=>a-b);
+  for(let i=0;i<ag.length-1;i++){const t=(ag[i]+ag[i+1])/2;C.push({k:'age'+t,lab:'Âge < '+String(t).replace('.',','),q:'Âge < '+String(t).replace('.',',')+' ?',f:r=>r.age<t,t})}
+  return C}
+function score(rows,c,meas=lm){const L=rows.filter(c.f),Rr=rows.filter(r=>!c.f(r)),[a1,b1]=cnt(L),[a2,b2]=cnt(Rr),n=rows.length,I=meas==='gini'?gini:ent;
+  return{L,R:Rr,a1,b1,a2,b2,iL:I(a1,b1),iR:I(a2,b2),s:L.length/n*I(a1,b1)+Rr.length/n*I(a2,b2)}}
+function labCand(){return lq==='pop'?candsOf(P)[0]:lq==='soda'?candsOf(P)[1]:candsOf(P).find(c=>c.t===lt)}
+let labInit=false;
+function lab(){
+  const c=labCand(),r=score(P,c),svg=$('lab'),n=7,W=580,gap=26;
+  let wL=Math.max(110,(W-gap)*r.L.length/n),wR=Math.max(110,(W-gap)*r.R.length/n);const sc=(W-gap)/(wL+wR);wL*=sc;wR*=sc;
+  const xL=30,xR=30+wL+gap,jy=150,jh=110;
+  let h=`<rect x="${320-110}" y="14" width="220" height="42" rx="21" fill="#fff" stroke="#1c7ed6" stroke-width="3"/><text x="320" y="41" text-anchor="middle" font-size="17" font-weight="900">${c.q}</text>`;
+  if(lq!=='age')h+=`<path d="M290 56 Q ${xL+wL/2} 90 ${xL+wL/2} ${jy-8}" fill="none" stroke="#adb5bd" stroke-width="3"/><path d="M350 56 Q ${xR+wR/2} 90 ${xR+wR/2} ${jy-8}" fill="none" stroke="#adb5bd" stroke-width="3"/>`;
+
+  if(lq==='age'){const X=a=>40+a/90*560,ay=100;
+    h+=`<g id="axis"><line x1="40" y1="${ay}" x2="600" y2="${ay}" stroke="#868e96" stroke-width="2"/>`+AGES.map(a=>`<circle cx="${X(a)}" cy="${ay}" r="5" fill="${P.find(p=>p.age===a).y?G:R}"/><text x="${X(a)}" y="${ay+18}" text-anchor="middle" font-size="11" fill="#495057">${a}</text>`).join('')+
+      THR.map(t=>`<line x1="${X(t)}" y1="${ay-6}" x2="${X(t)}" y2="${ay+6}" stroke="#ced4da" stroke-width="2"/>`).join('')+
+      `<g style="cursor:ew-resize"><line x1="${X(lt)}" y1="${ay-22}" x2="${X(lt)}" y2="${ay+8}" stroke="#f08c00" stroke-width="4"/><rect x="${X(lt)-26}" y="${ay-40}" width="52" height="20" rx="10" fill="#f08c00"/><text x="${X(lt)}" y="${ay-25}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">${String(lt).replace('.',',')}</text></g></g>`}
+  const bocal=(x,w,a,b,i,lab)=>{const pure=!a||!b;let s=jar(x,jy,w,jh,pure?G:'#f08c00');
+    s+=`<text x="${x+w/2}" y="${jy+jh+22}" text-anchor="middle" font-size="13.5" font-weight="800">${a} <tspan fill="${G}">●</tspan> ${b} <tspan fill="${R}">●</tspan> · ${pure?'pur':'impur'}</text>`;
+    const bw=w-30;s+=`<rect x="${x+15}" y="${jy+jh+32}" width="${bw}" height="10" rx="5" fill="#e9ecef"/>`;
+    if(a+b){s+=`<rect x="${x+15}" y="${jy+jh+32}" width="${bw*a/(a+b)}" height="10" rx="5" fill="${G}"/><rect x="${x+15+bw*a/(a+b)}" y="${jy+jh+32}" width="${bw*b/(a+b)}" height="10" rx="5" fill="${R}"/>`}
+    s+=`<text x="${x+w/2}" y="${jy+jh+62}" text-anchor="middle" font-size="13" font-weight="800" fill="${pure?G:'#e8590c'}">${lm==='gini'?'Gini':'Entropie'} = ${f(i)}</text>`;return s};
+  h+=bocal(xL,wL,r.a1,r.b1,r.iL)+bocal(xR,wR,r.a2,r.b2,r.iR);
+  h+=`<rect x="${xL+12}" y="${jy+8}" width="42" height="22" rx="11" fill="#495057"/><text x="${xL+33}" y="${jy+24}" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">Oui</text><rect x="${xR+12}" y="${jy+8}" width="42" height="22" rx="11" fill="#495057"/><text x="${xR+33}" y="${jy+24}" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">Non</text>`;
+  // weighted bar
+  const by=345,bw=560,mx=IMAX(),pL=r.L.length/n*r.iL,pR=r.R.length/n*r.iR,parent=lm==='gini'?gini(3,4):ent(3,4);
+  h+=`<text x="40" y="${by-6}" font-size="12.5" font-weight="900" fill="#495057">SCORE DE LA QUESTION (moyenne pondérée)</text><rect x="40" y="${by}" width="${bw}" height="22" rx="6" fill="#e9ecef"/>`;
+  h+=`<rect x="40" y="${by}" width="${pL/mx*bw}" height="22" fill="#74c0fc"/><rect x="${40+pL/mx*bw}" y="${by}" width="${pR/mx*bw}" height="22" fill="#b197fc"/>`;
+  h+=`<line x1="${40+parent/mx*bw}" y1="${by-4}" x2="${40+parent/mx*bw}" y2="${by+26}" stroke="#1d2433" stroke-width="2" stroke-dasharray="3 2"/><text x="${40+parent/mx*bw}" y="${by+40}" text-anchor="end" font-size="11" fill="#495057">avant la question : ${f(parent)} ┘</text>`;
+  h+=`<text x="${44+(pL+pR)/mx*bw}" y="${by+16}" font-size="13" font-weight="900">${f(r.s)}</text>`;
+  const prev={};svg.querySelectorAll('.tok').forEach(t=>prev[t.id]=t.style.transform);
+  svg.innerHTML=h+P.map(p=>token('lt'+p.id,p.age,p.y)).join('');
+  const sL=slots(xL,jy,wL,jh,r.L.length),sR=slots(xR,jy,wR,jh,r.R.length);
+  svg.querySelectorAll('.tok').forEach(t=>{t.style.transition='none';t.style.transform=labInit&&prev[t.id]?prev[t.id]:'translate(320px,35px)'});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.querySelectorAll('.tok').forEach(t=>t.style.transition='');r.L.forEach((p,i)=>moveTok(svg,'lt'+p.id,...sL[i]));r.R.forEach((p,i)=>moveTok(svg,'lt'+p.id,...sR[i]))}));
+  labInit=true;
+  $('labHint').innerHTML=lq==='age'?'Fais glisser le curseur orange : il saute entre deux âges voisins (sa position = la moyenne des deux).':'La largeur d\'un bocal = sa part des personnes, donc son poids dans le score.';
+  const nm=lm==='gini'?'Gini':'H';
+  $('labSay').innerHTML=`<b>${nm}(Oui)</b> = ${f(r.iL)} &nbsp;·&nbsp; <b>${nm}(Non)</b> = ${f(r.iR)}<br><b>Score</b> = <span class="mono">${r.L.length}/7 × ${f(r.iL)} + ${r.R.length}/7 × ${f(r.iR)} = <b>${f(r.s)}</b></span>`+(lm==='ent'?`<br><b>Gain</b> = ${f(parent)} − ${f(r.s)} = <b>${f(parent-r.s)}</b>`:'');
+  const all=candsOf(P).map(c=>({c,s:score(P,c).s})).sort((a,b)=>a.s-b.s),mn=all[0].s;
+  $('labRank').innerHTML=all.map(x=>`<div class="${Math.abs(x.s-mn)<1e-9?'win':''}" style="cursor:pointer" data-pick="${x.c.k}"><span>${x.c.lab}${Math.abs(x.s-mn)<1e-9?' 👑':''}</span><i style="width:${x.s/IMAX()*100}%;${x.c.k===c.k?'outline:2px solid #1d2433':''}"></i><b>${f(x.s)}</b></div>`).join('');
+  // curve
+  let cv=`<line x1="30" y1="120" x2="310" y2="120" stroke="#868e96"/><line x1="30" y1="10" x2="30" y2="120" stroke="#868e96"/>`,d='';
+  for(let i=0;i<=50;i++){const p=i/50;d+=(i?'L':'M')+(30+p*280)+' '+(120-imp(p*100,(1-p)*100)/IMAX()*100)}
+  cv+=`<path d="${d}" fill="none" stroke="#1d2433" stroke-width="2.5"/><text x="30" y="138" font-size="11" fill="#495057">0 % vert</text><text x="310" y="138" text-anchor="end" font-size="11" fill="#495057">100 % vert</text><text x="170" y="138" text-anchor="middle" font-size="11" fill="#495057">50 %</text><text x="36" y="22" font-size="11" fill="#495057">${f(IMAX(),1)}</text>`;
+  [[r.a1,r.b1,'#1c7ed6','Oui'],[r.a2,r.b2,'#7048e8','Non']].forEach(([a,b,col,l])=>{if(!(a+b))return;const p=a/(a+b),x=30+p*280,y=120-imp(a,b)/IMAX()*100;cv+=`<circle cx="${x}" cy="${y}" r="7" fill="${col}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y-11}" text-anchor="middle" font-size="11.5" font-weight="900" fill="${col}">${l}</text>`});
+  $('curve').innerHTML=cv;
+}
+document.querySelectorAll('[data-lq]').forEach(b=>b.onclick=()=>{lq=b.dataset.lq;press('[data-lq]',b);lab()});
+document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{lm=b.dataset.lm;press('[data-lm]',b);lab()});
+$('labRank').addEventListener('click',e=>{const d=e.target.closest('[data-pick]');if(!d)return;const k=d.dataset.pick;if(k.startsWith('age')){lq='age';lt=+k.slice(3)}else lq=k;press('[data-lq]',document.querySelector(`[data-lq="${lq}"]`));lab()});
+(function(){const svg=$('lab');let drag=false;const pick=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());const age=(p.x-40)/560*90;let best=THR[0];THR.forEach(t=>{if(Math.abs(t-age)<Math.abs(best-age))best=t});if(best!==lt){lt=best;lab()}};
+  svg.addEventListener('pointerdown',e=>{if(lq!=='age')return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());if(p.y<130){drag=true;svg.setPointerCapture(e.pointerId);pick(e)}});
+  svg.addEventListener('pointermove',e=>{if(drag)pick(e)});svg.addEventListener('pointerup',()=>drag=false)})();
+lab();
+
+/* ================= 3. BUILDER ================= */
+let minLeaf=1,tree,queue,bDone,bInit=false;
+function bReset(){tree={id:'n0',rows:P.slice(),d:0};queue=[tree];bDone=false;$('bSay').className='say';$('bSay').innerHTML='Un seul bocal : les 7 personnes, mélangées. Clique sur <b>Diviser</b>.';$('bRank').innerHTML='';$('bRankT').textContent='';bDraw(true)}
+function leaves(n){return n.kids?n.kids.flatMap(k=>leaves(k[1])):[n]}
+function bLayout(){let i=0;const nL=leaves(tree).length,SW=600/nL;const lay=n=>{if(!n.kids){n.x=20+SW*i+SW/2;i++;}else{n.kids.forEach(k=>lay(k[1]));n.x=(n.kids[0][1].x+n.kids[n.kids.length-1][1].x)/2}n.y=20+n.d*150};lay(tree);return SW}
+function bDraw(first){
+  const SW=bLayout(),svg=$('build');let h='';
+  const walk=n=>{if(n.kids){const [a,b]=cnt(n.rows);h+=`<rect x="${n.x-88}" y="${n.y+30}" width="176" height="38" rx="19" fill="#fff" stroke="#1c7ed6" stroke-width="3"/><text x="${n.x}" y="${n.y+48}" text-anchor="middle" font-size="14.5" font-weight="900">${n.q}</text><text x="${n.x}" y="${n.y+62}" text-anchor="middle" font-size="10.5" fill="#5b6475">${a} ● ${b} ● · ${lm==='gini'?'Gini':'H'} ${f(imp(a,b))}</text>`;
+      n.kids.forEach(([l,k])=>{h+=`<path d="M${n.x} ${n.y+68} Q ${k.x} ${n.y+90} ${k.x} ${k.y-4}" fill="none" stroke="#adb5bd" stroke-width="3"/><text x="${(n.x+k.x)/2+(k.x<n.x?-10:10)}" y="${n.y+100}" text-anchor="${k.x<n.x?'end':'start'}" font-size="13" font-weight="900" fill="#495057">${l}</text>`;walk(k)})}
+    else{const [a,b]=cnt(n.rows),pure=!a||!b,w=Math.min(SW-14,170);h+=jar(n.x-w/2,n.y,w,100,pure?G:n.stop?'#adb5bd':'#f08c00');
+      h+=`<text x="${n.x}" y="${n.y+118}" text-anchor="middle" font-size="12" font-weight="800" fill="${pure?G:'#e8590c'}">${pure?'pur':'impur'} · ${lm==='gini'?'Gini':'H'} ${f(imp(a,b))}</text>`;
+      if(n.stop&&!pure)h+=`<text x="${n.x}" y="${n.y+134}" text-anchor="middle" font-size="11" fill="#5b6475">🔒 ${n.stop}</text>`;
+      if(bDone){const yes=a>=b,acc=Math.max(a,b)/(a+b);h+=`<rect x="${n.x-60}" y="${n.y+(n.stop&&!pure?142:126)}" width="120" height="28" rx="14" fill="${yes?G:R}"/><text x="${n.x}" y="${n.y+(n.stop&&!pure?161:145)}" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">${yes?'♥ Aime':'✗ N\'aime pas'}${acc<1?' · '+Math.round(acc*100)+' %':''}</text>`}}};
+  walk(tree);
+  const toks=svg.querySelectorAll('.tok');const pos={};
+  toks.forEach(t=>pos[t.id]=t.style.transform);
+  svg.innerHTML=h+P.map(p=>token('bt'+p.id,p.age,p.y)).join('');
+  svg.querySelectorAll('.tok').forEach(t=>{if(pos[t.id]&&!first){t.style.transition='none';t.style.transform=pos[t.id]}});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.querySelectorAll('.tok').forEach(t=>t.style.transition='');
+    leaves(tree).forEach(n=>{const w=Math.min(SW-14,170),s=slots(n.x-w/2,n.y,w,100,n.rows.length);n.rows.forEach((p,i)=>moveTok(svg,'bt'+p.id,...s[i]))})}));
+}
+function bStep(){
+  while(queue.length){const n=queue.shift(),[a,b]=cnt(n.rows);if(!a||!b)continue;
+    const base=imp(a,b),C=candsOf(n.rows).map(c=>{const r=score(n.rows,c);return{c,r,ok:r.L.length>=minLeaf&&r.R.length>=minLeaf}}).sort((x,y)=>x.r.s-y.r.s);
+    const valid=C.filter(x=>x.ok&&x.r.s<base-1e-9),best=valid[0];
+    $('bRankT').textContent=`Candidats pour ce bocal (${n.rows.length} jetons)`;
+    $('bRank').innerHTML=C.map(x=>`<div class="${x===best?'win':''} ${x.ok?'':'off'}"><span>${x.c.lab}${x===best?' 👑':''}</span><i style="width:${x.r.s/IMAX()*100}%"></i><b>${x.ok?f(x.r.s):'✗ min '+minLeaf}</b></div>`).join('');
+    if(!best){n.stop=`min. ${minLeaf} jetons par feuille`;$('bSay').className='say';$('bSay').innerHTML=`Le bocal (${a} ● ${b} ●) est impur, mais <b>aucune question</b> ne laisse au moins ${minLeaf} jetons de chaque côté. <b>On s'arrête</b> : il devient une feuille.`;bDraw();if(!queue.some(q=>{const [x,y]=cnt(q.rows);return x&&y}))setTimeout(bFinish,900);return}
+    n.q=best.c.q;n.kids=[['Oui',{id:n.id+'a',rows:best.r.L,d:n.d+1}],['Non',{id:n.id+'b',rows:best.r.R,d:n.d+1}]];queue.push(n.kids[0][1],n.kids[1][1]);
+    const pures=n.kids.filter(k=>{const [x,y]=cnt(k[1].rows);return!x||!y}).length;
+    $('bSay').className='say';$('bSay').innerHTML=`Bocal de ${n.rows.length} jetons (${lm==='gini'?'Gini':'H'} ${f(base)}). Meilleure question : <b>${best.c.q}</b>, score ${f(best.r.s)}. ${pures===2?'Les deux nouveaux bocaux sont <b>purs</b>.':pures===1?'Un des nouveaux bocaux est <b>pur</b> : il ne bougera plus.':''}`;
+    bDraw();if(!queue.some(q=>{const [x,y]=cnt(q.rows);return x&&y}))setTimeout(bFinish,900);return}
+  bFinish();
+}
+function bFinish(){if(bDone)return;bDone=true;bDraw();$('bSay').className='say ok';const lv=leaves(tree);$('bSay').innerHTML=`<b>L'arbre est fini</b> : ${lv.length} feuilles. Chacune répond avec sa couleur majoritaire.`+(lv.some(n=>{const [a,b]=cnt(n.rows);return a&&b})?' Une feuille impure répond quand même, avec la précision indiquée.':' Toutes les feuilles sont pures, même celle qui ne contient <b>qu\'un seul</b> jeton : attention au surapprentissage.')}
+$('bStep').onclick=()=>{if(!bDone)bStep()};
+$('bAll').onclick=()=>{let k=0;const t=setInterval(()=>{if(bDone||k++>6){clearInterval(t);return}bStep()},1000)};
+$('bReset').onclick=bReset;
+document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{minLeaf=+b.dataset.min;press('[data-min]',b);bReset()});
+bReset();
+
+/* ================= 4. MISSING ================= */
+(function(){
+  let h=`<g font-size="12" font-weight="800">`;const col=(x,t)=>`<text x="${x}" y="20" text-anchor="middle" fill="#495057">${t}</text>`;
+  h+=col(48,'Popcorn')+col(118,'Soda');
+  const rows=[['Oui','Oui'],['Non','Non'],['Non','?'],['Oui','Oui'],['Oui','Oui']];
+  rows.forEach((r,i)=>{r.forEach((v,j)=>{const x=48+j*70,y=40+i*21,q=v==='?';h+=`<rect x="${x-32}" y="${y-13}" width="64" height="18" rx="5" fill="${q?'#ffd43b':'#fff'}" stroke="${q?'#f08c00':'#dee2e6'}"/><text x="${x}" y="${y}" text-anchor="middle" fill="${q?'#1d2433':'#495057'}">${v}</text>`})});
+  h+=`<path d="M 78 81 L 90 81" stroke="#7048e8" stroke-width="2.5" marker-end="url(#ma)"/><defs><marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7048e8"/></marker></defs>`;
+  h+=`<text x="168" y="54" fill="#1c7ed6">Vote : Oui 3 × , Non 1 ×</text><text x="168" y="72" fill="#1c7ed6">→ ? = Oui</text><text x="168" y="102" fill="#7048e8">Copie : soda = popcorn</text><text x="168" y="120" fill="#7048e8">→ ? = Non</text></g>`;
+  $('miss1').innerHTML=h;
+  let s=`<line x1="30" y1="130" x2="290" y2="130" stroke="#868e96"/><line x1="30" y1="10" x2="30" y2="130" stroke="#868e96"/><text x="160" y="146" text-anchor="middle" font-size="11" fill="#495057">taille</text><text x="14" y="70" font-size="11" fill="#495057" transform="rotate(-90 14 70)" text-anchor="middle">poids</text>`;
+  [[50,115],[80,100],[105,92],[130,80],[160,70],[190,58],[220,50],[250,35]].forEach(([x,y])=>s+=`<circle cx="${x}" cy="${y}" r="4.5" fill="#495057"/>`);
+  s+=`<line x1="40" y1="120" x2="280" y2="28" stroke="#1c7ed6" stroke-width="2.5"/><line x1="175" y1="130" x2="175" y2="68" stroke="#f08c00" stroke-dasharray="4 3" stroke-width="2"/><line x1="175" y1="68" x2="30" y2="68" stroke="#f08c00" stroke-dasharray="4 3" stroke-width="2"/><circle cx="175" cy="68" r="7" fill="#ffd43b" stroke="#f08c00" stroke-width="2"/><text x="182" y="122" font-size="12" font-weight="800" fill="#e8590c">? = lu sur la droite</text>`;
+  s+=`<line x1="30" y1="84" x2="290" y2="84" stroke="#2b8a3e" stroke-dasharray="2 3"/><text x="288" y="98" text-anchor="end" font-size="11" fill="#2b8a3e" font-weight="700">ou la moyenne</text>`;
+  $('miss2').innerHTML=s;
+})();
+
+/* ================= 5. REGRESSION ================= */
+const RD=[[5,2],[10,4],[15,3],[20,25],[25,85],[30,95],[35,90],[40,100],[45,60],[50,30],[55,5],[60,2]];
+function reg(){
+  const i=+$('regR').value,t=(RD[i][0]+RD[i+1][0])/2,Lr=RD.filter(d=>d[0]<t),Rr=RD.filter(d=>d[0]>=t);
+  const mean=A=>A.reduce((s,d)=>s+d[1],0)/A.length,ssr=A=>{const m=mean(A);return A.reduce((s,d)=>s+(d[1]-m)**2,0)};
+  const all=[];for(let j=0;j<RD.length-1;j++){const tt=(RD[j][0]+RD[j+1][0])/2;all.push(ssr(RD.filter(d=>d[0]<tt))+ssr(RD.filter(d=>d[0]>=tt)))}
+  const best=all.indexOf(Math.min(...all)),X=x=>50+x/65*570,Y=y=>230-y*1.9,mL=mean(Lr),mR=mean(Rr);
+  let h=`<line x1="50" y1="230" x2="625" y2="230" stroke="#868e96" stroke-width="2"/><line x1="50" y1="25" x2="50" y2="230" stroke="#868e96" stroke-width="2"/><text x="337" y="252" text-anchor="middle" font-size="12" fill="#495057">dose du médicament (mg)</text><text x="18" y="128" font-size="12" fill="#495057" transform="rotate(-90 18 128)" text-anchor="middle">efficacité (%)</text>`;
+  h+=`<rect x="50" y="${Y(mL)}" width="${X(t)-50}" height="${230-Y(mL)}" fill="#74c0fc" opacity=".25"/><rect x="${X(t)}" y="${Y(mR)}" width="${625-X(t)}" height="${230-Y(mR)}" fill="#b197fc" opacity=".25"/>`;
+  h+=`<line x1="50" y1="${Y(mL)}" x2="${X(t)}" y2="${Y(mL)}" stroke="#1c7ed6" stroke-width="4"/><line x1="${X(t)}" y1="${Y(mR)}" x2="625" y2="${Y(mR)}" stroke="#7048e8" stroke-width="4"/>`;
+  RD.forEach(d=>{const m=d[0]<t?mL:mR;h+=`<line x1="${X(d[0])}" y1="${Y(d[1])}" x2="${X(d[0])}" y2="${Y(m)}" stroke="#e03131" stroke-width="2" stroke-dasharray="3 3"/><circle cx="${X(d[0])}" cy="${Y(d[1])}" r="6.5" fill="#1d2433" stroke="#fff" stroke-width="2"/>`});
+  h+=`<line x1="${X(t)}" y1="20" x2="${X(t)}" y2="230" stroke="#f08c00" stroke-width="3"/><rect x="${X(t)-44}" y="6" width="88" height="22" rx="11" fill="#f08c00"/><text x="${X(t)}" y="22" text-anchor="middle" font-size="12.5" font-weight="900" fill="#fff">dose &lt; ${String(t).replace('.',',')}</text>`;
+  h+=`<text x="${(50+X(t))/2}" y="${Y(mL)-8}" text-anchor="middle" font-size="13" font-weight="900" fill="#1c7ed6">moyenne ${f(mL,0)} %</text><text x="${(X(t)+625)/2}" y="${Y(mR)-8}" text-anchor="middle" font-size="13" font-weight="900" fill="#7048e8">moyenne ${f(mR,0)} %</text>`;
+  const amn=Math.min(...all),amx=Math.max(...all);
+  all.forEach((v,j)=>{const bx=X((RD[j][0]+RD[j+1][0])/2)-14,hh=6+(v-amn)/(amx-amn)*40;h+=`<rect x="${bx}" y="${318-hh}" width="28" height="${hh}" rx="4" fill="${j===best?'#2b8a3e':j===i?'#f08c00':'#ced4da'}"/>`});
+  h+=`<text x="54" y="276" font-size="11" fill="#495057" font-weight="700">SSR de chaque seuil (plus bas = mieux)</text>`;
+  $('reg').innerHTML=h;
+  $('regSay').innerHTML=`Les pointillés rouges sont les erreurs. On les met au carré et on additionne :<br><b>SSR</b> = ${f(ssr(Lr),0)} (gauche) + ${f(ssr(Rr),0)} (droite) = <b>${f(ssr(Lr)+ssr(Rr),0)}</b><br><br>`+(i===best?'<b style="color:#2b8a3e">C\'est le meilleur seuil 👑</b> : la plus petite SSR.':`Le meilleur seuil est dose &lt; ${String((RD[best][0]+RD[best+1][0])/2).replace('.',',')} (barre verte). Fais glisser le curseur.`)+`<br><span class="mut">Ensuite, on recommence dans chaque moitié : on obtient un escalier de plus en plus fin.</span>`;
+}
+$('regR').oninput=reg;reg();
+
+/* ================= 6. CART / ID3 ================= */
+(function(){
+  const door=(svg,n,labs,col)=>{let h=`<rect x="105" y="8" width="90" height="30" rx="15" fill="#fff" stroke="${col}" stroke-width="3"/><text x="150" y="28" text-anchor="middle" font-size="14" font-weight="900">Ciel ?</text>`;
+    labs.forEach((l,i)=>{const x=n===2?[80,220][i]:[50,150,250][i];h+=`<line x1="150" y1="38" x2="${x}" y2="80" stroke="${col}" stroke-width="3"/><rect x="${x-46}" y="80" width="92" height="30" rx="8" fill="#fff" stroke="#adb5bd" stroke-width="2"/><text x="${x}" y="100" text-anchor="middle" font-size="12.5" font-weight="800">${l}</text>`});$(svg).innerHTML=h};
+  door('doorC',2,['Couvert','Soleil ou Pluie'],'#1c7ed6');door('doorI',3,['Soleil','Couvert','Pluie'],'#7048e8');
+  const B=(x,y,w,t,col,fill='#fff')=>`<rect x="${x-w/2}" y="${y-22}" width="${w}" height="44" rx="12" fill="${fill}" stroke="${col}" stroke-width="2.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="13.5" font-weight="800">${t}</text>`;
+  const A=(x1,y1,x2,y2,l='',d='')=>`<path d="M${x1} ${y1} ${d||`L${x2} ${y2}`}" fill="none" stroke="#495057" stroke-width="2.2" marker-end="url(#fa)"/>${l?`<text x="${x1===x2?x1+8:(x1+x2)/2}" y="${x1===x2?(y1+y2)/2+4:(y1+y2)/2-6}" text-anchor="${x1===x2?'start':'middle'}" font-size="12" font-weight="800" fill="#495057">${l}</text>`:''}`;
+  let h=`<defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#495057"/></marker></defs>`;
+  h+=B(70,125,110,'Exemples','#1c7ed6','#e7f5ff')+B(230,125,140,'Même classe ?','#2b8a3e')+B(410,125,150,'Plus d\'attributs ?','#2b8a3e')+B(600,125,170,'Meilleur gain → attribut','#7048e8','#f3f0ff')+B(790,125,150,'Une branche / valeur','#7048e8','#f3f0ff');
+  h+=B(230,38,140,'Feuille (cette classe)','#2b8a3e','#d3f9d8')+B(410,38,160,'Feuille (majoritaire)','#2b8a3e','#d3f9d8')+B(790,38,170,'Vide → majorité du parent','#e8590c','#fff4e6');
+  h+=A(125,125,160,125)+A(300,125,335,125,'non')+A(485,125,515,125,'non')+A(685,125,715,125);
+  h+=A(230,103,230,60,'oui')+A(410,103,410,60,'oui')+A(790,103,790,60);
+  h+=`<path d="M790 147 C 790 205, 70 205, 70 147" fill="none" stroke="#f08c00" stroke-width="3" stroke-dasharray="7 4" marker-end="url(#fa)"/><text x="430" y="238" text-anchor="middle" font-size="13" font-weight="900" fill="#e8590c">↻ pour chaque sous-ensemble : on recommence (récursion), jusqu'à ce que toutes les branches soient des feuilles</text>`;
+  $('flow').innerHTML=h;
+})();
+/* arbre générique */
+function drawTree(svg,root,o={}){
+  const SW=o.slot||104,VS=o.vs||96;let leaves=0;
+  const lay=(n,d)=>{n._d=d;const kids=(!o.cut||!o.cut.has(n.id))&&n.c;if(!n.c){n._x=leaves++*SW+SW/2;return}n.c.forEach(([l,k])=>lay(k,d+1));n._x=(n.c[0][1]._x+n.c[n.c.length-1][1]._x)/2};
+  lay(root,0);let maxD=0;const md=n=>{maxD=Math.max(maxD,n._d);(n.c||[]).forEach(([l,k])=>md(k))};md(root);
+  const W=Math.max(leaves*SW,o.minW||320)+20,H=maxD*VS+76,off=(W-leaves*SW)/2;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let e='',b='';
+  const walk=(n,ghost)=>{const x=n._x+off,y=26+n._d*VS,cut=o.cut&&o.cut.has(n.id)&&n.c,asLeaf=!n.c||cut,op=ghost?.13:1;
+    if(n.c)n.c.forEach(([l,k])=>{const kx=k._x+off,ky=26+k._d*VS,g=ghost||cut;e+=`<g opacity="${g?.13:1}"><line x1="${x}" y1="${y+20}" x2="${kx}" y2="${ky-22}" stroke="#868e96" stroke-width="2.4"/><text x="${(x+kx)/2+(kx<x?-6:kx>x?6:0)}" y="${(y+ky)/2+4}" text-anchor="${kx<x?'end':kx>x?'start':'middle'}" font-size="12" font-weight="800" fill="#495057">${l}</text></g>`;walk(k,g)});
+    const [a,c]=n.n;
+    if(asLeaf){const pend=n.pend&&!cut,yes=a>=c,col=pend?'#f08c00':yes?G:R,fill=pend?'#fff3bf':yes?'#d3f9d8':'#ffe3e3';
+      b+=`<g opacity="${op}"><rect x="${x-44}" y="${y-22}" width="88" height="46" rx="10" fill="${fill}" stroke="${col}" stroke-width="${cut||pend?3.5:2}" ${pend?'stroke-dasharray="6 3"':''}/><text x="${x}" y="${y-3}" text-anchor="middle" font-size="12.5" font-weight="900">${a} <tspan fill="${G}">●</tspan> ${c} <tspan fill="${R}">●</tspan></text><text x="${x}" y="${y+15}" text-anchor="middle" font-size="12" font-weight="900" fill="${col}">${pend?'à traiter':yes?(o.pos||'Oui'):(o.neg||'Non')}</text>${cut?`<text x="${x+40}" y="${y-18}" font-size="15">✂</text>`:''}</g>`}
+    else{const w=Math.max(96,n.q.length*7.3+20);b+=`<g opacity="${op}"><rect x="${x-w/2}" y="${y-19}" width="${w}" height="38" rx="19" fill="#fff" stroke="#1c7ed6" stroke-width="2.6"/><text x="${x}" y="${y-1}" text-anchor="middle" font-size="13" font-weight="900">${n.q}</text><text x="${x}" y="${y+13}" text-anchor="middle" font-size="10.5" fill="#5b6475">${a} ● ${c} ●</text></g>`}};
+  walk(root,false);svg.innerHTML=e+b;
+}
+const TR=`Soleil Chaud Haute Faible Non|Soleil Chaud Haute Fort Non|Couvert Chaud Haute Faible Oui|Pluie Doux Haute Faible Oui|Pluie Frais Normale Faible Oui|Pluie Frais Normale Fort Non|Couvert Frais Normale Fort Oui|Soleil Doux Haute Faible Non|Soleil Frais Normale Faible Oui|Pluie Doux Normale Faible Oui|Soleil Doux Normale Fort Oui|Couvert Doux Haute Fort Oui|Couvert Chaud Normale Faible Oui|Pluie Doux Haute Fort Non`.split('|').map(l=>l.split(' '));
+$('tenT').innerHTML='<tr><th>J</th><th>Ciel</th><th>Température</th><th>Humidité</th><th>Vent</th><th>Jouer</th></tr>'+TR.map((r,i)=>`<tr><td>${i+1}</td>${r.slice(0,4).map(v=>`<td>${v}</td>`).join('')}<td class="${r[4]==='Oui'?'yes':'no'}"><b>${r[4]}</b></td></tr>`).join('');
+$('tenStat').textContent='9 jours où l\'on a joué, 5 où l\'on n\'a pas joué.';
+const Lf=(n,pend)=>({n,pend});
+const TEN={
+ id3:{metric:'Gain d\'information (plus grand = mieux)',big:true,frames:[
+  {t:Lf([9,5],1),title:'Racine (9 ● 5 ●), H = 0,940',c:[['Ciel',0.247],['Humidité',0.152],['Vent',0.048],['Température',0.029]],m:'On calcule le gain de chaque attribut. <b>Ciel</b> fait le plus baisser l\'entropie : c\'est la racine, avec <b>3 branches</b> (une par valeur).'},
+  {t:{q:'Ciel ?',n:[9,5],c:[['Soleil',Lf([2,3],1)],['Couvert',Lf([4,0])],['Pluie',Lf([3,2],1)]]},title:'Branche Soleil (2 ● 3 ●)',c:[['Humidité',0.971],['Température',0.571],['Vent',0.020]],m:'<b>Couvert</b> est pur (4 ● 0 ●) → feuille <b>Oui</b>. Pour <b>Soleil</b>, on recommence sans Ciel : <b>Humidité</b> a un gain de 0,971, elle sépare parfaitement.'},
+  {t:{q:'Ciel ?',n:[9,5],c:[['Soleil',{q:'Humidité ?',n:[2,3],c:[['Haute',Lf([0,3])],['Normale',Lf([2,0])]]}],['Couvert',Lf([4,0])],['Pluie',Lf([3,2],1)]]},title:'Branche Pluie (3 ● 2 ●)',c:[['Vent',0.971],['Humidité',0.020],['Température',0.020]],m:'Pour <b>Pluie</b> : <b>Vent</b> sépare parfaitement (gain 0,971).'},
+  {t:{q:'Ciel ?',n:[9,5],c:[['Soleil',{q:'Humidité ?',n:[2,3],c:[['Haute',Lf([0,3])],['Normale',Lf([2,0])]]}],['Couvert',Lf([4,0])],['Pluie',{q:'Vent ?',n:[3,2],c:[['Faible',Lf([3,0])],['Fort',Lf([0,2])]]}]]},title:'',c:[],m:'<b>Fini</b> : arbre <b>compact</b>, profondeur 2, 5 feuilles toutes pures. La température ne sert jamais.',ok:1}]},
+ cart:{metric:'Gini pondéré (plus petit = mieux)',frames:[
+  {t:Lf([9,5],1),title:'Racine (9 ● 5 ●), Gini = 0,459',c:[['Ciel = Couvert',0.357],['Humidité = Haute',0.367],['Ciel = Soleil',0.394],['Vent = Faible',0.429],['Temp = Chaud',0.443],['Temp = Frais',0.450],['Ciel = Pluie',0.457],['Temp = Doux',0.458]],m:'CART ne pose que des questions à <b>2 portes</b> : pour Ciel, il essaie les 3 façons de couper {Soleil, Couvert, Pluie} en deux. Gagnant : <b>Ciel = Couvert ?</b>'},
+  {t:{q:'Ciel = Couvert ?',n:[9,5],c:[['Oui',Lf([4,0])],['Non',Lf([5,5],1)]]},title:'Branche Non (5 ● 5 ●)',c:[['Humidité = Haute',0.320],['Temp = Chaud',0.375],['Vent = Faible',0.417],['Temp = Frais',0.476],['Ciel = Pluie',0.480],['Temp = Doux',0.480]],m:'Couvert est pur. Le reste est moitié-moitié : <b>Humidité = Haute ?</b> gagne.'},
+  {t:{q:'Ciel = Couvert ?',n:[9,5],c:[['Oui',Lf([4,0])],['Non',{q:'Humidité = Haute ?',n:[5,5],c:[['Oui',Lf([1,4],1)],['Non',Lf([4,1],1)]]}]]},title:'Haute (1 ● 4 ●) et Normale (4 ● 1 ●)',c:[['Ciel = Pluie',0.200],['Vent = Faible',0.200],['Temp = Chaud',0.267],['Temp = Doux',0.267]],m:'Deux bocaux presque purs. À gauche, <b>Ciel revient</b> (Ciel = Pluie ?) : CART peut reposer une variable. À droite, <b>Vent = Faible ?</b>'},
+  {t:{q:'Ciel = Couvert ?',n:[9,5],c:[['Oui',Lf([4,0])],['Non',{q:'Humidité = Haute ?',n:[5,5],c:[['Oui',{q:'Ciel = Pluie ?',n:[1,4],c:[['Oui',Lf([1,1],1)],['Non',Lf([0,3])]]}],['Non',{q:'Vent = Faible ?',n:[4,1],c:[['Oui',Lf([3,0])],['Non',Lf([1,1],1)]]}]]}]]},title:'Les deux bocaux (1 ● 1 ●)',c:[['Vent = Faible',0],['Ciel = Pluie',0]],m:'Il reste deux bocaux de <b>2 jours</b> chacun. On les coupe encore…'},
+  {t:null,title:'',c:[],m:'<b>Fini</b> : profondeur 4, 8 feuilles, dont 4 avec <b>un seul jour</b>. Aucune erreur sur l\'entraînement, mais c\'est le signe classique du <b>surapprentissage</b>. L\'élagage va le corriger (section 7).',ok:1}]}};
+const CART_FULL={id:'r',q:'Ciel = Couvert ?',n:[9,5],c:[['Oui',{id:'a',n:[4,0]}],['Non',{id:'h',q:'Humidité = Haute ?',n:[5,5],c:[['Oui',{id:'hp',q:'Ciel = Pluie ?',n:[1,4],c:[['Oui',{id:'hpv',q:'Vent = Faible ?',n:[1,1],c:[['Oui',{id:'l1',n:[1,0]}],['Non',{id:'l2',n:[0,1]}]]}],['Non',{id:'l3',n:[0,3]}]]}],['Non',{id:'nv',q:'Vent = Faible ?',n:[4,1],c:[['Oui',{id:'l4',n:[3,0]}],['Non',{id:'nvc',q:'Ciel = Pluie ?',n:[1,1],c:[['Oui',{id:'l5',n:[0,1]}],['Non',{id:'l6',n:[1,0]}]]}]]}]]}]]};
+TEN.cart.frames[4].t=CART_FULL;
+let tm='id3',tk=0;
+function ten(){const M=TEN[tm],F=M.frames[tk];
+  drawTree($('ten'),JSON.parse(JSON.stringify(F.t)),{slot:tm==='cart'?96:112,pos:'Jouer',neg:'Pas jouer',minW:360});
+  $('tSay').className='say'+(F.ok?' ok':'');$('tSay').innerHTML=F.m;
+  $('tRankT').textContent=F.c.length?`${F.title} · ${M.metric}`:'';
+  const mx=Math.max(...F.c.map(x=>x[1]),0.001),best=M.big?Math.max(...F.c.map(x=>x[1])):Math.min(...F.c.map(x=>x[1]));
+  $('tRank').innerHTML=F.c.map(([l,v])=>`<div class="${v===best?'win':''}"><span>${l}${v===best?' 👑':''}</span><i style="width:${Math.max(2,v/(M.big?1:0.5)*100)}%"></i><b>${f(v)}</b></div>`).join('');
+  $('tCnt').textContent=`${tk+1} / ${M.frames.length}`;$('tPrev').disabled=tk===0;$('tNext').disabled=tk===M.frames.length-1}
+document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{tm=b.dataset.tm;tk=0;press('[data-tm]',b);ten()});
+$('tPrev').onclick=()=>{if(tk>0){tk--;ten()}};$('tNext').onclick=()=>{if(tk<TEN[tm].frames.length-1){tk++;ten()}};ten();
+
+/* ================= 7. ÉLAGAGE ================= */
+(function(){
+  const tr=(x,y,s,lv,cut)=>{let h='';const rec=(x,y,d,sp)=>{if(d===lv)return;[[-1],[1]].forEach(([k])=>{const nx=x+k*sp,ny=y+26,c=cut&&d>=cut;h+=`<line x1="${x}" y1="${y}" x2="${nx}" y2="${ny}" stroke="${c?'#ced4da':'#2b8a3e'}" stroke-width="${4-d*0.6}" ${c?'stroke-dasharray="3 3"':''}/>`;rec(nx,ny,d+1,sp/2)})};rec(x,y,0,s);return h};
+  $('pre').innerHTML=tr(150,12,64,2,0)+`<line x1="30" y1="70" x2="270" y2="70" stroke="#e8590c" stroke-width="4" stroke-dasharray="10 6"/><text x="150" y="94" text-anchor="middle" font-size="13" font-weight="900" fill="#e8590c">STOP : on n'ira pas plus bas</text>`;
+  $('post').innerHTML=tr(150,10,70,3,2)+`<text x="52" y="70" font-size="20">✂</text><text x="230" y="70" font-size="20">✂</text><text x="150" y="112" text-anchor="middle" font-size="13" font-weight="900" fill="#2b8a3e">pousse complète, puis on coupe</text>`;
+})();
+const CC=[{nm:'Arbre complet',err:0,lv:8,cut:new Set()},{nm:'Arbre élagué',err:2,lv:3,cut:new Set(['hp','nv'])},{nm:'Une seule feuille',err:5,lv:1,cut:new Set(['r'])}];
+function ccp(){const a=+$('alpha').value;$('av').textContent=a.toFixed(2).replace('.',',');
+  const sc=CC.map(c=>c.err+a*c.lv),mn=Math.min(...sc),bi=sc.indexOf(mn),mx=Math.max(...sc,1);
+  drawTree($('ccp'),JSON.parse(JSON.stringify(CART_FULL)),{slot:84,cut:CC[bi].cut,pos:'Jouer',neg:'Pas jouer',minW:360});
+  $('ccpBars').innerHTML=CC.map((c,i)=>`<div style="display:grid;grid-template-columns:130px 1fr 150px;gap:8px;align-items:center;margin:6px 0;font-size:.9rem;${i===bi?'font-weight:900':''}"><span>${c.nm}${i===bi?' 👑':''}</span><span style="display:flex;height:18px;border-radius:9px;overflow:hidden;background:#e9ecef"><i style="width:${c.err/mx*100}%;background:#e03131"></i><i style="width:${a*c.lv/mx*100}%;background:#ffa94d"></i></span><span class="mono">${c.err} + ${a.toFixed(2).replace('.',',')}×${c.lv} = ${f(sc[i],2)}</span></div>`).join('')+`<p class="mut" style="margin:4px 0 0"><span style="color:#e03131">■</span> erreurs &nbsp; <span style="color:#ffa94d">■</span> prix des feuilles</p>`;
+  $('ccpSay').innerHTML=bi===0?'α petit : les feuilles ne coûtent presque rien, on garde <b>l\'arbre complet</b> (0 erreur, 8 feuilles).':bi===1?'Les feuilles deviennent chères : on <b>coupe</b> les branches qui ne corrigeaient qu\'1 erreur chacune ✂. 3 feuilles, 2 erreurs.':'α très grand : une seule feuille, « on joue toujours ». Trop simple : <b>sous-apprentissage</b>.';
+  $('ccpSay').innerHTML+=`<br><span class="mut">En pratique, on choisit α par validation croisée.</span>`}
+$('alpha').oninput=ccp;ccp();
+}
+</script>
+</body>
+</html>

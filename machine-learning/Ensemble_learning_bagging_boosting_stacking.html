@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ensemble learning : bagging, random forest, boosting, stacking</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--mute:#5b6475;--pl:#e3e6ec;--pl2:#f4f5f8;--page:#fbfaf7;--b:#1c7ed6;--rec:#7048e8;--ok:#2b8a3e;--bad:#e03131;--or:#f08c00;--tl:#0c8599}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1100px;margin:0 auto;padding:0 20px}
+section{padding:16px 0}
+.in{background:#fff;border:1px solid var(--pl);border-radius:18px;padding:26px 28px}
+.kick{font-size:.78rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--tl);margin:0 0 2px}
+h1{font-size:2.5rem;line-height:1.05;margin:0 0 10px;font-weight:900}
+h2{font-size:1.6rem;line-height:1.15;margin:0 0 6px;font-weight:900}
+h3{font-size:1.08rem;margin:0 0 6px;font-weight:900}
+.lead{font-size:1.04rem;color:#343a40;max-width:70ch;margin:0 0 14px}
+p{margin:0 0 8px;max-width:72ch}
+.mut{color:var(--mute);font-size:.92rem}
+.f{font-family:"JetBrains Mono",monospace;font-size:.9em;background:#f1f3f5;border-radius:6px;padding:1px 6px}
+.big{font-family:"JetBrains Mono",monospace;font-size:1rem;font-weight:700;background:#f1f3f5;border-radius:10px;padding:8px 12px;display:inline-block;margin:4px 0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:880px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;align-items:stretch}
+.stage{background:linear-gradient(180deg,#f8f9fb,#eef1f6);border-radius:16px;padding:12px}
+svg{display:block;width:100%;height:auto}svg text{font-family:"Source Sans 3",sans-serif}
+.tile{border-radius:16px;padding:14px 16px;background:var(--pl2)}
+.tile p{font-size:.95rem;margin:0}
+button{font:inherit;font-size:14.5px;font-weight:700;min-height:36px;padding:0 12px;border:1.5px solid var(--pl);border-radius:20px;background:#fff;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.go{background:var(--tl);border-color:var(--tl);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.lbl{font-size:.78rem;color:var(--mute);font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+input[type=range]{accent-color:var(--ink);width:100%}
+.say{background:#fff9db;border-radius:14px;padding:12px 16px;font-size:.98rem;line-height:1.6}
+.say.ok{background:#d3f9d8}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:20px;padding:6px 13px;font-size:.93rem;font-weight:600}
+.chip.g{background:#d3f9d8;color:#1b5e2a}.chip.r{background:#ffe3e3;color:#a61e1e}
+.vs{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;font-size:.93rem;border-radius:12px;overflow:hidden;border:1px solid var(--pl)}
+.vs>div{padding:7px 10px;border-bottom:1px solid var(--pl)}
+.vs .h{font-weight:900;background:var(--pl2)}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.toc a{text-decoration:none;color:var(--ink);background:#fff;border:1.5px solid var(--pl);border-radius:20px;padding:6px 14px;font-weight:700;font-size:.92rem}
+.toc a:hover{border-color:var(--ink)}
+.sig{margin-top:26px;padding-top:14px;border-top:1px solid var(--pl);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<header style="padding:36px 0 6px"><div class="w">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+<p class="kick">Apprentissage automatique</p>
+<h1>L'ensemble learning</h1>
+<p class="lead"><b>La sagesse des foules</b> : l'avis d'une foule d'amateurs peut battre celui d'un expert. On combine beaucoup de modèles moyens pour obtenir un modèle excellent.</p>
+<nav class="toc"><a href="#s1">La foule</a><a href="#s2">Bagging</a><a href="#s3">Random forest</a><a href="#s4">Boosting</a><a href="#s5">Bagging ou boosting</a><a href="#s6">Stacking</a></nav>
+</div></header>
+
+<!-- 1 -->
+<section id="s1"><div class="w"><div class="in">
+<p class="kick">1 · L'idée</p>
+<h2>3 modèles à 70 %, un vote à la majorité</h2>
+<p class="lead">Chaque modèle se trompe sur 3 questions sur 10. Tout dépend de <b>où</b> ils se trompent.</p>
+<div class="bar"><span class="lbl">Les erreurs sont…</span><button data-c="same" aria-pressed="false">identiques</button><button data-c="ind" aria-pressed="false">un peu différentes</button><button data-c="diff" aria-pressed="true">toutes différentes</button></div>
+<div class="grid2">
+<div class="stage"><svg id="crowd" viewBox="0 0 640 260"></svg></div>
+<div class="say" id="crowdO"></div>
+</div>
+<h3 style="margin:22px 0 6px">Et avec plus de modèles ?</h3>
+<div class="grid2">
+<div class="stage"><svg id="curve" viewBox="0 0 640 280"></svg></div>
+<div>
+<label class="lbl" for="pp">Précision d'un modèle : <b id="ppv" style="font-size:1rem;color:var(--ink)">70 %</b></label><input type="range" id="pp" min="30" max="90" step="5" value="70">
+<div class="say" id="curveO" style="margin-top:10px"></div>
+<div class="cols" style="margin-top:10px;gap:8px">
+<div class="tile" style="padding:10px 12px"><b>Condition 1</b><p>chaque modèle fait <b>mieux que le hasard</b> (&gt; 50 %)</p></div>
+<div class="tile" style="padding:10px 12px"><b>Condition 2</b><p>des modèles <b>divers</b> : les forces des uns compensent les faiblesses des autres</p></div>
+</div>
+</div>
+</div>
+</div></div></section>
+
+<!-- 2 -->
+<section id="s2"><div class="w"><div class="in">
+<p class="kick">2 · Bagging (bootstrap aggregating)</p>
+<h2>Même modèle, données tirées au sort</h2>
+<p class="lead">On copie un même modèle plusieurs fois. Chaque copie apprend sur un <b>échantillon bootstrap</b> : on tire au hasard dans le dataset en <b>remettant</b> chaque donnée après le tirage. Les copies voient des données différentes, donc deviennent <b>diverses</b>. Les copies s'entraînent <b>en parallèle</b>.</p>
+<div class="bar"><button class="go" id="bsGo">Nouveau tirage 🎲</button></div>
+<div class="grid2">
+<div class="stage"><svg id="boot" viewBox="0 0 640 330"></svg></div>
+<div>
+<div class="say" id="bootO"></div>
+<div class="cols" style="margin-top:10px;gap:8px">
+<div class="tile" style="padding:10px 12px"><b>Classification</b><p>vote majoritaire</p></div>
+<div class="tile" style="padding:10px 12px"><b>Régression</b><p>moyenne des réponses</p></div>
+</div>
+<div class="big" style="margin-top:10px">Var(bagging) = Var(un modèle) / T</div>
+<p class="mut">T modèles indépendants : la variance de la foule est divisée par T. En vrai, les copies se ressemblent un peu, donc le gain est plus faible.</p>
+</div>
+</div>
+<h3 style="margin:20px 0 8px">Les données « out of bag » (OOB) : un test gratuit</h3>
+<div class="cols">
+<div class="tile"><h3>≈ 63 % dans le sac, ≈ 37 % dehors</h3><p>Avec remise, certaines données sont tirées plusieurs fois et d'autres jamais. Les jamais tirées (≈ 37 %, car (1 − 1/n)ⁿ → 1/e) sont les <b>OOB</b> de ce modèle.</p></div>
+<div class="tile"><h3>Erreur OOB</h3><p>Chaque donnée est prédite <b>seulement par les modèles qui ne l'ont pas vue</b>. On obtient une erreur de test sans mettre de données de côté. Elle sert à détecter le surapprentissage.</p></div>
+<div class="tile"><h3>Importance des variables</h3><p>On <b>mélange</b> une colonne dans les OOB et on regarde l'erreur. Si elle grimpe beaucoup, la variable était importante. Si elle ne bouge pas, la variable ne servait à rien.</p></div>
+</div>
+</div></div></section>
+
+<!-- 3 -->
+<section id="s3"><div class="w"><div class="in">
+<p class="kick">3 · Le bagging le plus connu</p>
+<h2>La random forest : deux couches de hasard</h2>
+<p class="lead">Des dizaines ou des centaines d'arbres simples, souvent peu profonds, qui votent. Pour qu'ils soient <b>vraiment différents</b>, on ajoute du hasard sur les <b>lignes</b> et sur les <b>colonnes</b>.</p>
+<div class="bar"><button class="go" id="rfGo">Construire un autre arbre 🌳</button></div>
+<div class="grid2">
+<div class="stage"><svg id="rf" viewBox="0 0 640 330"></svg></div>
+<div>
+<div class="say" id="rfO"></div>
+<div class="cols" style="margin-top:10px;gap:8px">
+<div class="tile" style="padding:10px 12px;background:#e7f5ff"><b>Lignes</b><p>bootstrap des observations</p></div>
+<div class="tile" style="padding:10px 12px;background:#fff4e6"><b>Colonnes</b><p>à <b>chaque</b> split, m variables tirées parmi d (souvent m = √d)</p></div>
+</div>
+</div>
+</div>
+<div class="cols" style="margin-top:14px">
+<div><p class="lbl" style="color:var(--ok)">Avantages</p><div class="chips"><span class="chip g">frontières non linéaires</span><span class="chip g">grande précision, moins de variance et d'overfitting</span><span class="chip g">numérique et catégoriel, outliers, manquants</span><span class="chip g">pas besoin de normaliser</span><span class="chip g">importance des variables</span><span class="chip g">grands datasets, beaucoup de variables</span><span class="chip g">arbres entraînés en parallèle</span></div></div>
+<div><p class="lbl" style="color:var(--bad)">Inconvénients</p><div class="chips"><span class="chip r">moins lisible qu'un seul arbre</span><span class="chip r">gourmand en mémoire et en calcul</span><span class="chip r">sensible aux données très bruitées</span></div></div>
+</div>
+</div></div></section>
+
+<!-- 4 -->
+<section id="s4"><div class="w"><div class="in">
+<p class="kick">4 · Boosting</p>
+<h2>Des modèles faibles, en série, qui corrigent le précédent</h2>
+<p class="lead">On entraîne les modèles <b>l'un après l'autre</b>. Chacun se concentre sur <b>les erreurs du précédent</b>. On obtient une équipe parfaitement complémentaire.</p>
+<h3 style="margin:16px 0 6px">AdaBoost : grossir les points mal classés</h3>
+<div class="bar"><button class="go" id="abGo">Ajouter un modèle ▶</button><button id="abReset">Recommencer</button><span class="f" id="abCnt"></span></div>
+<div class="grid2">
+<div class="stage"><svg id="ada" viewBox="0 0 640 400"></svg></div>
+<div>
+<div class="say" id="adaO"></div>
+<div class="cols" style="margin-top:10px;gap:8px">
+<div class="tile" style="padding:10px 12px"><b>1. Note le modèle</b><p>erreur ε → poids de vote <span class="f">α = ½ ln((1−ε)/ε)</span> : bon modèle, gros vote.</p></div>
+<div class="tile" style="padding:10px 12px"><b>2. Punit les erreurs</b><p>les points mal classés <b>grossissent</b>, les bien classés maigrissent.</p></div>
+</div>
+<p class="mut" style="margin-top:8px">✓ réduit biais et variance · ✗ sensible au bruit et aux outliers : il s'acharne sur eux et finit par surapprendre.</p>
+</div>
+</div>
+
+<h3 style="margin:22px 0 6px">Gradient boosting : on change la cible, pas les poids</h3>
+<div class="bar"><button class="go" id="gbGo">Ajouter un arbre ▶</button><button id="gbReset">Recommencer</button><span class="lbl" style="margin-left:10px">Learning rate</span><button data-lr="0.1" aria-pressed="false">0,1</button><button data-lr="0.3" aria-pressed="true">0,3</button><button data-lr="1" aria-pressed="false">1</button></div>
+<div class="grid2">
+<div class="stage"><svg id="gb" viewBox="0 0 640 380"></svg></div>
+<div>
+<div class="say" id="gbO"></div>
+<div class="big" style="margin-top:10px">F ← F + η × arbre(résidus)</div>
+<p class="mut">η petit : lent mais généralise mieux. η grand : rapide mais risque d'overfitting. Le gradient boosting est lent, car séquentiel.</p>
+</div>
+</div>
+<div class="cols" style="margin-top:14px">
+<div class="tile"><h3>XGBoost</h3><p>Gradient boosting optimisé : <b>précision et rapidité</b> (régularisation, calcul parallèle des splits).</p></div>
+<div class="tile"><h3>LightGBM</h3><p>Efficace sur les <b>très grands</b> datasets : arbres qui poussent feuille par feuille, histogrammes.</p></div>
+<div class="tile"><h3>CatBoost</h3><p>Gère les <b>catégories</b> (« ville = Oran ») <b>tout seul</b>, sans one-hot : il remplace chaque catégorie par la moyenne de la cible, calculée <b>seulement sur les lignes précédentes</b>. La ligne ne voit pas sa propre réponse : pas de <b>fuite d'information</b>. Arbres <b>symétriques</b> : la même question à tout un niveau.</p></div>
+</div>
+</div></div></section>
+
+<!-- 5 -->
+<section id="s5"><div class="w"><div class="in">
+<p class="kick">5 · Comparer</p>
+<h2>Bagging réduit la variance, boosting réduit le biais</h2>
+<div class="cols" style="margin-top:10px">
+<div class="tile" style="background:#e7f5ff"><svg viewBox="0 0 300 220" id="tB"></svg><h3>Bagging : en parallèle</h3><p>Modèles <b>forts</b> qui surapprennent (dispersés autour de la cible). La moyenne recentre : <b>variance ↓</b>.</p></div>
+<div class="tile" style="background:#fff4e6"><svg viewBox="0 0 300 220" id="tO"></svg><h3>Boosting : en série</h3><p>Modèles <b>faibles</b> qui sous-apprennent (groupés à côté de la cible). Empilés, ils se rapprochent : <b>biais ↓</b>.</p></div>
+</div>
+<p class="mut" style="margin-top:10px">Deux chemins opposés vers le même résultat : un modèle juste et stable.</p>
+</div></div></section>
+
+<!-- 6 -->
+<section id="s6"><div class="w"><div class="in">
+<p class="kick">6 · Stacking</p>
+<h2>Un modèle qui apprend à écouter la foule</h2>
+<p class="lead">Des modèles <b>différents</b> (hétérogènes) prédisent. Au lieu de voter, un <b>méta-modèle</b> apprend à reconnaître <b>qui a raison et quand</b>, et fait la prédiction finale.</p>
+<div class="stage"><svg viewBox="0 0 900 260" aria-label="Stacking">
+<defs><marker id="sa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#495057"/></marker></defs>
+<rect x="20" y="95" width="110" height="70" rx="14" fill="#fff" stroke="#495057" stroke-width="2.5"/><text x="75" y="126" text-anchor="middle" font-size="16" font-weight="900">Données</text><text x="75" y="146" text-anchor="middle" font-size="12" fill="#5b6475">X</text>
+<g font-size="15" font-weight="900" text-anchor="middle">
+<rect x="200" y="20" width="170" height="54" rx="14" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="2.5"/><text x="285" y="52">Arbre de décision</text>
+<rect x="200" y="103" width="170" height="54" rx="14" fill="#fff4e6" stroke="#f08c00" stroke-width="2.5"/><text x="285" y="135">kNN</text>
+<rect x="200" y="186" width="170" height="54" rx="14" fill="#f3f0ff" stroke="#7048e8" stroke-width="2.5"/><text x="285" y="218">Rég. logistique</text></g>
+<path d="M130 120 L198 47 M130 130 L198 130 M130 140 L198 213" stroke="#495057" stroke-width="2.2" fill="none" marker-end="url(#sa)"/>
+<g font-family="JetBrains Mono" font-size="14" font-weight="700"><text x="420" y="52">0,8</text><text x="420" y="135">0,3</text><text x="420" y="218">0,7</text></g>
+<path d="M370 47 L410 47 M370 130 L410 130 M370 213 L410 213" stroke="#495057" stroke-width="2.2"/>
+<path d="M455 47 Q 520 47 560 115 M455 130 L558 130 M455 213 Q 520 213 560 145" stroke="#495057" stroke-width="2.2" fill="none" marker-end="url(#sa)"/>
+<rect x="565" y="90" width="160" height="80" rx="16" fill="#1d2433"/><text x="645" y="124" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">Méta-modèle</text><text x="645" y="148" text-anchor="middle" font-size="12.5" fill="#ced4da">« qui croire ? »</text>
+<path d="M725 130 L790 130" stroke="#495057" stroke-width="2.5" marker-end="url(#sa)"/>
+<rect x="795" y="105" width="90" height="50" rx="25" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="2.5"/><text x="840" y="136" text-anchor="middle" font-size="16" font-weight="900" fill="#2b8a3e">ŷ</text>
+<text x="455" y="250" font-size="12.5" fill="#5b6475" font-weight="700">les prédictions deviennent les variables du méta-modèle</text>
+</svg></div>
+<p class="mut" style="margin-top:8px">Pour ne pas tricher, le méta-modèle apprend sur des prédictions faites sur des données que les modèles de base n'ont pas vues (validation croisée).</p>
+<h3 style="margin:20px 0 8px">Les trois en un coup d'œil</h3>
+<div class="vs">
+<div class="h"></div><div class="h">Bagging</div><div class="h">Boosting</div><div class="h">Stacking</div>
+<div>Modèles</div><div>copies du même</div><div>faibles, du même type</div><div>différents</div>
+<div>Entraînement</div><div>parallèle</div><div>en série</div><div>base, puis méta</div>
+<div>Combinaison</div><div>vote / moyenne</div><div>vote pondéré / somme</div><div>méta-modèle</div>
+<div>Réduit</div><div>la variance</div><div>le biais</div><div>les deux</div>
+<div>Exemple</div><div>random forest</div><div>AdaBoost, XGBoost</div><div>arbre + kNN + logistique</div>
+</div>
+<div class="sig"><span class="mut">Fiche de révision : Ensemble learning</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div></div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const press=(sel,b)=>document.querySelectorAll(sel).forEach(x=>x.setAttribute('aria-pressed',x===b));
+const f=(x,d=1)=>x.toFixed(d).replace('.',',');
+const G='#2b8a3e',R='#e03131';
+
+/* ===== 1. foule ===== */
+const CR={same:[[0,1,2],[0,1,2],[0,1,2]],ind:[[0,3,6],[0,4,8],[2,4,7]],diff:[[0,1,2],[3,4,5],[6,7,8]]};
+let cm='diff';
+function crowd(){
+  const E=CR[cm],names=['Modèle A','Modèle B','Modèle C'];let h='';
+  for(let q=0;q<10;q++)h+=`<text x="${130+q*46}" y="22" text-anchor="middle" font-size="12" fill="#5b6475" font-weight="700">Q${q+1}</text>`;
+  E.forEach((er,i)=>{h+=`<text x="20" y="${58+i*48}" font-size="14.5" font-weight="900">${names[i]}</text>`;for(let q=0;q<10;q++){const ok=!er.includes(q);h+=`<rect x="${110+q*46}" y="${36+i*48}" width="40" height="36" rx="9" fill="${ok?'#d3f9d8':'#ffe3e3'}" stroke="${ok?G:R}" stroke-width="2"/><text x="${130+q*46}" y="${60+i*48}" text-anchor="middle" font-size="17" font-weight="900" fill="${ok?G:R}">${ok?'✓':'✗'}</text>`}h+=`<text x="630" y="${60+i*48}" text-anchor="end" font-size="13" font-weight="800" fill="#5b6475">70 %</text>`});
+  let good=0;
+  h+=`<line x1="20" y1="185" x2="630" y2="185" stroke="#adb5bd" stroke-width="2" stroke-dasharray="5 4"/><text x="20" y="222" font-size="14.5" font-weight="900" fill="#0c8599">Vote</text>`;
+  for(let q=0;q<10;q++){const w=E.filter(e=>e.includes(q)).length,ok=w<2;good+=ok;h+=`<rect x="${110+q*46}" y="200" width="40" height="36" rx="9" fill="${ok?G:R}"/><text x="${130+q*46}" y="224" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">${ok?'✓':'✗'}</text>`}
+  h+=`<text x="630" y="224" text-anchor="end" font-size="17" font-weight="900" fill="#0c8599">${good*10} %</text>`;
+  $('crowd').innerHTML=h;
+  $('crowdO').innerHTML={same:'Ils se trompent <b>aux mêmes endroits</b> : le vote recopie leurs erreurs. <b>70 %</b>, aucun gain. Une foule de clones ne sert à rien.',
+   ind:'Quelques erreurs se chevauchent : là où 2 modèles sur 3 se trompent, le vote se trompe aussi. <b>80 %</b>. Avec des erreurs vraiment indépendantes, on calcule <b>78,4 %</b> en moyenne.',
+   diff:'Jamais deux modèles ne se trompent sur la même question : la majorité a <b>toujours raison</b>, <b>100 %</b>. Chacun compense les faiblesses des autres : c\'est le pouvoir de la <b>diversité</b>.'}[cm];
+}
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cm=b.dataset.c;press('[data-c]',b);crowd()});crowd();
+const C=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r};
+const maj=(n,p)=>{let s=0;for(let k=Math.floor(n/2)+1;k<=n;k++)s+=C(n,k)*p**k*(1-p)**(n-k);return s};
+function curve(){
+  const p=+$('pp').value/100;$('ppv').textContent=Math.round(p*100)+' %';
+  const X=n=>60+(n-1)/100*560,Y=v=>240-v*210;
+  let h=`<line x1="60" y1="240" x2="620" y2="240" stroke="#868e96" stroke-width="2"/><line x1="60" y1="30" x2="60" y2="240" stroke="#868e96" stroke-width="2"/>`;
+  [0,.5,1].forEach(v=>h+=`<text x="52" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#5b6475">${v*100} %</text><line x1="60" y1="${Y(v)}" x2="620" y2="${Y(v)}" stroke="#dee2e6" stroke-dasharray="3 3"/>`);
+  [1,25,51,75,101].forEach(n=>h+=`<text x="${X(n)}" y="258" text-anchor="middle" font-size="12" fill="#5b6475">${n}</text>`);
+  h+=`<text x="340" y="276" text-anchor="middle" font-size="12" fill="#5b6475" font-weight="700">nombre de modèles (vote majoritaire, modèles indépendants)</text>`;
+  [[.3,'#ffc9c9'],[.45,'#ffc9c9'],[.55,'#b2f2bb'],[.7,'#b2f2bb'],[.9,'#b2f2bb']].forEach(([q,c])=>{let d='';for(let n=1;n<=101;n+=2)d+=(n===1?'M':'L')+X(n)+' '+Y(maj(n,q));h+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="2"/>`});
+  let d='';for(let n=1;n<=101;n+=2)d+=(n===1?'M':'L')+X(n)+' '+Y(maj(n,p));
+  h+=`<path d="${d}" fill="none" stroke="${p>.5?G:p<.5?R:'#495057'}" stroke-width="4"/>`;
+  [3,11,51].forEach(n=>{const v=maj(n,p);h+=`<circle cx="${X(n)}" cy="${Y(v)}" r="6" fill="#fff" stroke="#1d2433" stroke-width="2"/><text x="${X(n)+8}" y="${Y(v)-8}" font-size="12" font-weight="900">${f(v*100)} %</text>`});
+  $('curve').innerHTML=h;
+  $('curveO').innerHTML=p>.5?`Chaque modèle fait mieux que le hasard : plus la foule grandit, plus elle s'approche de <b>100 %</b>. 3 modèles → ${f(maj(3,p)*100)} %, 11 → ${f(maj(11,p)*100)} %, 51 → ${f(maj(51,p)*100)} %.`:p<.5?`Chaque modèle fait <b>pire que le hasard</b> : la foule s'enfonce vers <b>0 %</b>. Plus on en ajoute, pire c'est.`:'Exactement 50 % : la foule reste à 50 %, le pile ou face ne s\'améliore pas.';
+}
+$('pp').oninput=curve;curve();
+
+/* ===== 2. bootstrap ===== */
+const COLS=['#1c7ed6','#f08c00','#2b8a3e','#7048e8','#e03131','#0c8599','#d6336c','#5c940d','#495057','#e8590c'];
+function boot(){
+  let h='<text x="20" y="26" font-size="13" font-weight="900" fill="#5b6475">DATASET (10 données)</text>';
+  for(let i=0;i<10;i++)h+=`<circle cx="${40+i*44}" cy="52" r="16" fill="${COLS[i]}"/><text x="${40+i*44}" y="57" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">${i+1}</text>`;
+  let tot=0;const lines=[];
+  for(let m=0;m<3;m++){const y=118+m*72,s=[...Array(10)].map(()=>Math.floor(Math.random()*10)).sort((a,b)=>a-b),u=new Set(s),oob=[...Array(10).keys()].filter(i=>!u.has(i));tot+=u.size;
+    h+=`<rect x="10" y="${y-26}" width="455" height="58" rx="14" fill="#fff" stroke="#ced4da" stroke-width="2"/><text x="20" y="${y-10}" font-size="12" font-weight="900" fill="#0c8599">MODÈLE ${m+1}</text>`;
+    s.forEach((v,i)=>{const dup=s.indexOf(v)!==i;h+=`<circle cx="${110+i*34}" cy="${y+6}" r="14" fill="${COLS[v]}" ${dup?'stroke="#1d2433" stroke-width="3"':''}/><text x="${110+i*34}" y="${y+11}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">${v+1}</text>`});
+    h+=`<text x="478" y="${y-6}" font-size="12" font-weight="900" fill="#868e96">OOB</text>`;
+    oob.forEach((v,i)=>{h+=`<circle cx="${490+(i%5)*28}" cy="${y+10+Math.floor(i/5)*26}" r="11" fill="#fff" stroke="${COLS[v]}" stroke-width="2.5" stroke-dasharray="3 2"/><text x="${490+(i%5)*28}" y="${y+14+Math.floor(i/5)*26}" text-anchor="middle" font-size="10.5" font-weight="900" fill="${COLS[v]}">${v+1}</text>`});
+    lines.push(`modèle ${m+1} : <b>${u.size}</b> données différentes, ${10-u.size} OOB`)}
+  h+=`<text x="20" y="325" font-size="12" fill="#5b6475">cercle bordé de noir = donnée tirée une 2e fois (remise) · pointillés = jamais tirée (OOB)</text>`;
+  $('boot').innerHTML=h;
+  $('bootO').innerHTML=lines.join('<br>')+`<br>Moyenne ici : <b>${Math.round(tot/30*100)} %</b> de données distinctes. En théorie ≈ <b>63 %</b>.`;
+}
+$('bsGo').onclick=boot;boot();
+
+/* ===== 3. random forest ===== */
+function rf(){
+  const d=9,m=3,nR=8,ft=['âge','revenu','ville','taille','poids','sport','tabac','sommeil','stress'];
+  const rows=[...Array(nR)].map(()=>Math.floor(Math.random()*nR)),cnt=Array(nR).fill(0);rows.forEach(r=>cnt[r]++);
+  const pick=()=>{const a=[...Array(d).keys()];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,m)};
+  const sp1=pick(),sp2=pick();
+  let h='';ft.forEach((n,j)=>h+=`<text x="${110+j*58}" y="${sp1.includes(j)?24:24}" text-anchor="middle" font-size="11.5" font-weight="${sp1.includes(j)?900:600}" fill="${sp1.includes(j)?'#e8590c':'#868e96'}">${n}</text>`);
+  for(let i=0;i<nR;i++){const used=cnt[i]>0;h+=`<text x="40" y="${56+i*30}" text-anchor="end" font-size="12" font-weight="800" fill="${used?'#1c7ed6':'#ced4da'}">ligne ${i+1}</text>`;
+    if(cnt[i]>1)h+=`<text x="50" y="${56+i*30}" font-size="12" font-weight="900" fill="#1c7ed6">×${cnt[i]}</text>`;
+    for(let j=0;j<d;j++){const col=sp1.includes(j);h+=`<rect x="${84+j*58}" y="${38+i*30}" width="52" height="24" rx="5" fill="${!used?'#f1f3f5':col?'#ffd8a8':'#d0ebff'}" stroke="${col&&used?'#e8590c':'#fff'}" stroke-width="1.5"/>`}}
+  h+=`<text x="84" y="300" font-size="12.5" font-weight="800" fill="#1c7ed6">bleu = lignes du bootstrap</text><text x="300" y="300" font-size="12.5" font-weight="800" fill="#e8590c">orange = les m = √9 = 3 variables autorisées pour le 1er split</text>`;
+  h+=`<text x="84" y="322" font-size="12" fill="#5b6475">2e split : nouveau tirage → ${sp2.map(j=>ft[j]).join(', ')}</text>`;
+  $('rf').innerHTML=h;
+  const used=cnt.filter(c=>c>0).length;
+  $('rfO').innerHTML=`Cet arbre voit <b>${used} lignes sur ${nR}</b>, et pour sa première question il n'a le droit de choisir que parmi <b>${sp1.map(j=>ft[j]).join(', ')}</b>.<br>Même si une variable domine tout, elle n'est pas toujours disponible : les arbres sont forcés d'être <b>différents</b>. Ensuite, tous les arbres <b>votent</b>.`;
+}
+$('rfGo').onclick=rf;rf();
+
+/* ===== 4a. AdaBoost ===== */
+const AP=[[1,1,1],[2,1.5,1],[1.5,3,1],[3,2.5,1],[2.5,4.2,-1],[4,4,-1],[4.5,1,-1],[5.2,2,-1],[5,3.5,-1],[3.5,5,-1],[1.2,4.8,1],[6,4.8,1],[5.8,1,-1],[0.8,2.2,1]];
+let aw,stumps;
+function stump(){let best=null;for(const ax of [0,1]){const vals=[...new Set(AP.map(p=>p[ax]))].sort((a,b)=>a-b);for(let i=0;i<vals.length-1;i++){const t=(vals[i]+vals[i+1])/2;for(const s of [1,-1]){let e=0;AP.forEach((p,k)=>{const pr=(p[ax]<t?s:-s);if(pr!==p[2])e+=aw[k]});if(!best||e<best.e)best={ax,t,s,e}}}}return best}
+const hpred=(st,p)=>p[st.ax]<st.t?st.s:-st.s;
+const Fpred=p=>stumps.reduce((s,st)=>s+st.a*hpred(st,p),0);
+function abReset(){aw=AP.map(()=>1/AP.length);stumps=[];ada()}
+function abStep(){const st=stump();st.e=Math.max(st.e,1e-6);st.a=.5*Math.log((1-st.e)/st.e);AP.forEach((p,k)=>{aw[k]*=Math.exp(-st.a*p[2]*hpred(st,p))});const z=aw.reduce((a,b)=>a+b,0);aw=aw.map(w=>w/z);stumps.push(st);ada()}
+function ada(){
+  const X=x=>40+x/6.5*560,Y=y=>370-y/5.5*340;let h='';
+  if(stumps.length){for(let gx=0;gx<6.5;gx+=0.25)for(let gy=0;gy<5.5;gy+=0.25){const v=Fpred([gx+.125,gy+.125]);h+=`<rect x="${X(gx)}" y="${Y(gy+.25)}" width="${X(.25)-X(0)+.5}" height="${Y(0)-Y(.25)+.5}" fill="${v>=0?'#d0ebff':'#ffe3e3'}" opacity=".85"/>`}}
+  h+=`<rect x="40" y="30" width="560" height="340" fill="none" stroke="#adb5bd"/>`;
+  if(stumps.length){const st=stumps[stumps.length-1];h+=st.ax===0?`<line x1="${X(st.t)}" y1="30" x2="${X(st.t)}" y2="370" stroke="#1d2433" stroke-width="3.5" stroke-dasharray="8 5"/>`:`<line x1="40" y1="${Y(st.t)}" x2="600" y2="${Y(st.t)}" stroke="#1d2433" stroke-width="3.5" stroke-dasharray="8 5"/>`}
+  const wrong=new Set();if(stumps.length){const st=stumps[stumps.length-1];AP.forEach((p,k)=>{if(hpred(st,p)!==p[2])wrong.add(k)})}
+  AP.forEach((p,k)=>{const r=7+Math.sqrt(aw[k])*48;h+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${r}" fill="${p[2]>0?'#1c7ed6':'#e03131'}" opacity=".9" stroke="${wrong.has(k)?'#1d2433':'#fff'}" stroke-width="${wrong.has(k)?3.5:2}"/>`});
+  const acc=stumps.length?AP.filter(p=>Math.sign(Fpred(p))===p[2]).length:0;
+  h+=`<text x="40" y="20" font-size="12.5" font-weight="800" fill="#5b6475">● bleu = classe +  ● rouge = classe −  · taille = poids · fond = décision du vote pondéré</text>`;
+  $('ada').innerHTML=h;$('abCnt').textContent=`${stumps.length} modèle${stumps.length>1?'s':''}`;
+  if(!stumps.length){$('adaO').className='say';$('adaO').innerHTML='Tous les points ont le même poids. Le modèle faible est une <b>souche</b> : une seule coupure droite. Impossible de tout séparer d\'un coup.';return}
+  const st=stumps[stumps.length-1];
+  $('adaO').className='say'+(acc===AP.length?' ok':'');
+  $('adaO').innerHTML=`Modèle ${stumps.length} : erreur pondérée ε = <b>${f(st.e,2)}</b> → vote α = <b>${f(st.a,2)}</b>.<br>Les points mal classés (bordés de noir) <b>grossissent</b> : le prochain modèle va se concentrer sur eux.<br>Vote pondéré des ${stumps.length} modèles : <b>${acc}/${AP.length}</b> points bien classés.<br><span class="mut">α : ${stumps.map(s=>f(s.a,2)).join(' · ')}</span>`;
+}
+$('abGo').onclick=()=>{if(stumps.length<12)abStep()};$('abReset').onclick=abReset;abReset();
+
+/* ===== 4b. Gradient boosting ===== */
+const GX=[...Array(16)].map((_,i)=>i*0.4+0.2),GY=GX.map((x,i)=>3+2.2*Math.sin(x*1.1)+[.3,-.4,.2,0,-.3,.4,-.2,.1,.3,-.3,.2,-.1,.4,-.2,0,.2][i]);
+let lr=.3,F,trees;
+function gbReset(){const m=GY.reduce((a,b)=>a+b,0)/GY.length;F=GX.map(()=>m);trees=0;gb()}
+function gbStep(){const r=GY.map((y,i)=>y-F[i]);let best=null;
+  for(let i=0;i<GX.length-1;i++){const t=(GX[i]+GX[i+1])/2,L=r.filter((_,k)=>GX[k]<t),Rr=r.filter((_,k)=>GX[k]>=t),mL=L.reduce((a,b)=>a+b,0)/L.length,mR=Rr.reduce((a,b)=>a+b,0)/Rr.length,sse=L.reduce((s,v)=>s+(v-mL)**2,0)+Rr.reduce((s,v)=>s+(v-mR)**2,0);if(!best||sse<best.sse)best={t,mL,mR,sse}}
+  F=F.map((v,k)=>v+lr*(GX[k]<best.t?best.mL:best.mR));trees++;gb(best)}
+function gb(last){
+  const X=x=>50+x/6.6*560,Y=y=>215-y/6*190,Yr=y=>320+(-y)*22;let h='';
+  h+=`<line x1="50" y1="215" x2="610" y2="215" stroke="#868e96" stroke-width="2"/><text x="52" y="22" font-size="12.5" font-weight="900" fill="#5b6475">DONNÉES ET PRÉDICTION F</text>`;
+  let d='';GX.forEach((x,i)=>{const x0=i?(GX[i-1]+x)/2:0,x1=i<GX.length-1?(x+GX[i+1])/2:6.6;d+=(i?'L':'M')+X(x0)+' '+Y(F[i])+' L'+X(x1)+' '+Y(F[i])});
+  h+=`<path d="${d}" fill="none" stroke="#0c8599" stroke-width="4"/>`;
+  GX.forEach((x,i)=>{h+=`<line x1="${X(x)}" y1="${Y(GY[i])}" x2="${X(x)}" y2="${Y(F[i])}" stroke="#e03131" stroke-width="2" stroke-dasharray="3 3"/><circle cx="${X(x)}" cy="${Y(GY[i])}" r="6" fill="#1d2433" stroke="#fff" stroke-width="2"/>`});
+  h+=`<text x="52" y="258" font-size="12.5" font-weight="900" fill="#5b6475">RÉSIDUS y − F : LA NOUVELLE CIBLE</text><line x1="50" y1="320" x2="610" y2="320" stroke="#868e96"/>`;
+  GX.forEach((x,i)=>{const r=GY[i]-F[i];h+=`<rect x="${X(x)-9}" y="${Math.min(Yr(r),320)}" width="18" height="${Math.max(1,Math.abs(Yr(r)-320))}" rx="3" fill="${r>0?'#74c0fc':'#ffa8a8'}"/>`});
+  $('gb').innerHTML=h;
+  const mse=GY.reduce((s,y,i)=>s+(y-F[i])**2,0)/GY.length;
+  $('gbO').className='say'+(mse<.06?' ok':'');
+  $('gbO').innerHTML=trees===0?'Départ : <b>F = la moyenne</b>, une ligne plate. Les pointillés rouges sont les erreurs (<b>résidus</b>), et ils deviennent la <b>nouvelle cible</b> du prochain arbre.':
+   `Arbre ${trees} : il a appris les <b>résidus</b> (barres du bas) avec une seule coupure en x = ${f(last.t,1)}, puis on ajoute <b>η × sa réponse</b> à F.<br>Erreur moyenne (MSE) : <b>${f(mse,3)}</b>. Les barres rétrécissent à chaque arbre.`;
+}
+$('gbGo').onclick=()=>{if(trees<40)gbStep()};$('gbReset').onclick=gbReset;
+document.querySelectorAll('[data-lr]').forEach(b=>b.onclick=()=>{lr=+b.dataset.lr;press('[data-lr]',b);gbReset()});gbReset();
+
+/* ===== 5. cibles ===== */
+function target(id,pts,center,col){let h='';[90,64,38,14].forEach((r,i)=>h+=`<circle cx="150" cy="105" r="${r}" fill="${i%2?'#fff':'#f1f3f5'}" stroke="#ced4da" stroke-width="1.5"/>`);
+  pts.forEach(([x,y])=>h+=`<circle cx="${150+x}" cy="${105+y}" r="6" fill="${col}" opacity=".6"/>`);
+  h+=`<circle cx="${150+center[0]}" cy="${105+center[1]}" r="10" fill="#1d2433" stroke="#ffd43b" stroke-width="3"/><text x="${150+center[0]+15}" y="${105+center[1]+5}" font-size="12.5" font-weight="900">foule</text>`;
+  $(id).innerHTML=h}
+target('tB',[[-55,-30],[48,-50],[-40,55],[60,35],[-70,5],[10,70],[30,-70],[-15,-62]],[2,-6],'#1c7ed6');
+target('tO',[[58,-48],[66,-40],[52,-58],[70,-52],[60,-36],[48,-46]],[8,-6],'#f08c00');
+document.getElementById('tO').insertAdjacentHTML('beforeend','<path d="M208 56 Q 190 80 165 96" fill="none" stroke="#e8590c" stroke-width="2.5" stroke-dasharray="5 4"/>');
+}
+</script>
+</body>
+</html>

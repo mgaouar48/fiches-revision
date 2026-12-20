@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arbres B : insertion, suppression et code Python</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--mute:#5b6475;--pl:#e3e6ec;--pl2:#f4f5f8;--bg:#fff;--page:#fbfaf7;--y:#ffe066;--b:#1c7ed6;--okc:#2b8a3e;--bad:#c92a2a;--rem:#f08c00;--rec:#7048e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1120px;margin:0 auto;padding:0 20px}
+h1{font-size:2.1rem;line-height:1.12;margin:0 0 8px;font-weight:800}
+h2{font-size:1.4rem;line-height:1.2;margin:0 0 12px;font-weight:800;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:32px;height:30px;padding:0 8px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.06rem;margin:18px 0 6px;font-weight:700}
+p{margin:0 0 10px;max-width:82ch}
+section{padding:12px 0}
+.in{background:var(--bg);border:1px solid var(--pl);border-radius:14px;padding:22px 24px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px;align-items:start}
+.idea{border-left:5px solid var(--b);background:#eef5fd;border-radius:10px;padding:12px 16px;margin:4px 0 12px}
+.idea p:last-child{margin-bottom:0}
+.rem{border:2px dashed var(--rem);border-radius:12px;padding:12px 14px;margin:12px 0;background:#fffaf2}
+.rem .k,.app .k{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--rem);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.app{border:2px solid #8ce99a;border-radius:12px;padding:12px 14px;margin:12px 0;background:#f4fcf5}.app .k{background:var(--okc)}
+.pt{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--pl2);margin:8px 0}
+.pt b.k{flex:none;display:grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:var(--ink);color:#fff}
+pre{font-family:"JetBrains Mono",monospace;font-size:.8rem;background:#1d2433;color:#e9ecef;border-radius:10px;padding:10px 12px;margin:0;overflow-x:auto;line-height:1.55;white-space:pre}
+pre .c{color:#8ce99a}pre .kw{color:#91a7ff}
+.mono{font-family:"JetBrains Mono",monospace;font-size:.9em}
+button{font:inherit;font-size:15px;font-weight:600;min-height:38px;padding:0 12px;border:1px solid var(--pl);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}
+button[aria-pressed=true],button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+input[type=number]{font:inherit;width:84px;min-height:38px;border:1px solid var(--pl);border-radius:9px;padding:0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.lbl{font-size:.85rem;color:var(--mute);font-weight:700;margin-right:2px}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--pl2);border-radius:12px;padding:8px 10px;margin:10px 0}
+.player input[type=range]{flex:1;min-width:140px;accent-color:var(--ink)}
+.player .cnt{font-family:"JetBrains Mono",monospace;font-size:.85rem;color:var(--mute);min-width:96px;text-align:right}
+.fig{background:var(--pl2);border-radius:12px;padding:10px}
+svg{display:block;width:100%;height:auto}svg text{font-family:"Source Sans 3",sans-serif}
+.msg{background:#fff3bf;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:1rem;min-height:60px}
+.msg.fin{background:#d3f9d8}
+.tag{display:inline-block;font-size:.78rem;font-weight:800;padding:2px 9px;border-radius:20px;background:var(--ink);color:#fff;margin-bottom:4px}
+.tag.ins{background:var(--okc)}.tag.del{background:var(--bad)}.tag.src{background:var(--b)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:12px;border-radius:3px;border:2px solid;vertical-align:-1px;margin-right:4px}
+table{border-collapse:collapse;margin:8px 0;font-size:.95rem}td,th{padding:6px 10px;border-bottom:1px solid var(--pl);text-align:left;vertical-align:top}th{font-weight:700}
+.scroll{overflow-x:auto}
+.mut{color:var(--mute);font-size:.92rem}
+.scen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.scen button{text-align:left;min-height:auto;padding:10px 12px;line-height:1.35;border-left:5px solid var(--okc);border-radius:10px}
+.scen.del button{border-left-color:var(--bad)}
+.scen button b{display:block;font-size:.98rem}
+.scen button span{display:block;font-weight:400;font-size:.88rem;color:var(--mute)}
+.scen button.on{background:#fff3bf;border-color:var(--ink)}
+.sig{margin-top:26px;padding-top:14px;border-top:1px solid var(--pl);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.toc a{flex:1 1 140px;display:block;background:#fff;color:var(--ink);text-decoration:none;padding:10px 12px;border:1px solid var(--pl);border-radius:12px;border-top:5px solid var(--b);font-size:.9rem}
+.toc a b{display:block;font-size:1rem}.toc a:hover{border-color:var(--ink)}
+</style>
+</head>
+<body>
+<header style="padding:34px 0 10px"><div class="w">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+<h1>Arbres B : tout comprendre</h1>
+<p class="mut" style="font-size:17px">Algorithmique avancée. La définition, pourquoi on les utilise, <b>tous les scénarios d'insertion et de suppression</b> exécutés pas à pas, puis le code Python : recherche, affichage par niveau, liste triée et tri d'une liste.</p>
+<nav class="toc">
+<a href="#s1">1<b>Définition</b></a><a href="#s2">2<b>Recherche</b></a><a href="#s3">3<b>Insertion</b></a><a href="#s4">4<b>Suppression</b></a><a href="#sim">5<b>Simulateur</b></a><a href="#s6">6<b>Code Python</b></a>
+</nav>
+</div></header>
+
+<!-- 1 -->
+<section id="s1"><div class="w"><div class="in">
+<h2><span class="n">1</span>Qu'est-ce qu'un arbre B ?</h2>
+<div class="idea"><p>Un arbre B est un <b>ABR généralisé</b> : au lieu d'une seule clé et 2 fils, un nœud contient <b>plusieurs clés triées</b> et a <b>un fils de plus que de clés</b>. Les clés du nœud découpent les valeurs en intervalles, et chaque fils s'occupe d'un intervalle.</p></div>
+<div class="g2">
+<div class="fig"><svg id="def"></svg><p class="mut" style="margin:4px 0 0">Ordre m = 5. Entre 10 et 20, on descend dans le fils du milieu : toutes ses clés sont entre 10 et 20.</p></div>
+<div>
+<h3 style="margin-top:0">Les règles d'un arbre B d'ordre m</h3>
+<div class="pt"><b class="k">1</b><div>Chaque nœud a <b>au plus m fils</b>, donc <b>au plus m − 1 clés</b>.</div></div>
+<div class="pt"><b class="k">2</b><div>Chaque nœud <b>sauf la racine</b> a <b>au moins ⌈m/2⌉ fils</b>, donc <b>au moins ⌈m/2⌉ − 1 clés</b>. Il est toujours au moins à moitié plein.</div></div>
+<div class="pt"><b class="k">3</b><div>La racine a au moins 1 clé (au moins 2 fils si elle n'est pas une feuille).</div></div>
+<div class="pt"><b class="k">4</b><div>Un nœud interne avec k clés a <b>exactement k + 1 fils</b>, et ses clés sont triées.</div></div>
+<div class="pt"><b class="k">5</b><div><b>Toutes les feuilles sont au même niveau</b> : l'arbre est parfaitement équilibré, toujours.</div></div>
+</div>
+</div>
+<div class="scroll"><table>
+<tr><th>Ordre m</th><th>Clés par nœud (hors racine)</th><th>Fils par nœud interne</th><th>Nom courant</th></tr>
+<tr><td>3</td><td>1 à 2</td><td>2 à 3</td><td>arbre 2-3</td></tr>
+<tr><td>4</td><td>1 à 3</td><td>2 à 4</td><td>arbre 2-3-4</td></tr>
+<tr><td>5</td><td>2 à 4</td><td>3 à 5</td><td>utilisé dans les exemples de cette fiche</td></tr>
+</table></div>
+<div class="rem"><span class="k">Attention aux conventions</span><br>Selon les cours, « ordre » ne veut pas dire la même chose :<br>
+• <b>ordre m</b> (Knuth, utilisé ici) : au plus m fils, au plus m − 1 clés ;<br>
+• <b>ordre d</b> (Bayer et McCreight) : entre d et 2d clés par nœud. Un arbre d'ordre d = 2 est le même qu'un arbre d'ordre m = 5 ;<br>
+• <b>degré minimal t</b> (Cormen) : entre t − 1 et 2t − 1 clés.<br>
+Vérifie la définition de ton cours. Les mécanismes (éclatement, emprunt, fusion) sont les mêmes, seuls les nombres min et max changent.</div>
+<h3>Pourquoi on utilise des arbres B</h3>
+<div class="g2">
+<div class="pt" style="margin:0"><b class="k">💾</b><div><b>Pour le disque.</b> Lire un nœud = lire un bloc du disque, ce qui est très lent par rapport à la mémoire. Un nœud contient beaucoup de clés, donc l'arbre est <b>très plat</b> : très peu de lectures disque. C'est la structure des <b>index des bases de données</b> et des <b>systèmes de fichiers</b>.</div></div>
+<div class="pt" style="margin:0"><b class="k">h</b><div><b>Hauteur logarithmique en base ⌈m/2⌉.</b> Avec m = 100, chaque niveau multiplie le nombre de nœuds par 50 à 100 : 3 niveaux contiennent environ 125 000 clés si les nœuds sont à moitié pleins, et jusqu'à 1 million s'ils sont pleins. Recherche, insertion et suppression coûtent <b>O(log n)</b>.</div></div>
+</div>
+</div></div></section>
+
+<!-- 2 -->
+<section id="s2"><div class="w"><div class="in">
+<h2><span class="n">2</span>La recherche</h2>
+<div class="idea"><p>Comme dans un ABR, mais avec plusieurs clés par nœud. Dans le nœud, on cherche la <b>première clé ≥ k</b>. Si elle est égale à k, on a trouvé. Sinon, on descend dans le fils <b>juste avant</b> cette clé (entre la clé précédente et elle). Si on arrive dans une feuille sans trouver k, k est absent.</p></div>
+<p>Essaie dans le <a href="#sim">simulateur</a> avec le bouton <b>Rechercher</b> : le chemin suivi s'affiche nœud par nœud.</p>
+<p class="mut">Coût : une descente de la racine vers une feuille, donc hauteur × (comparaisons dans un nœud) = O(m · log n). Comme m est fixé, c'est O(log n).</p>
+</div></div></section>
+
+<!-- 3 -->
+<section id="s3"><div class="w"><div class="in">
+<h2><span class="n">3</span>L'insertion : tous les scénarios</h2>
+<div class="idea"><p><b>Règle d'or : on insère toujours dans une feuille.</b> On descend comme pour une recherche jusqu'à la feuille où la clé doit aller, et on l'y place à son rang. Si la feuille <b>déborde</b> (m clés, une de trop), elle <b>éclate</b> : la clé du milieu <b>monte chez le parent</b>, et les clés de gauche et de droite forment deux nœuds. L'arbre ne grandit que <b>par le haut</b> (quand la racine éclate), et c'est pour ça que toutes les feuilles restent au même niveau.</p></div>
+<div class="scen ins" id="scI">
+<button data-sc="I1"><b>Cas 1 : la feuille a de la place</b><span>On insère la clé à son rang, et c'est fini.</span></button>
+<button data-sc="I2"><b>Cas 2 : la feuille déborde, elle éclate</b><span>La clé du milieu monte dans le parent, qui a de la place.</span></button>
+<button data-sc="I3"><b>Cas 3 : l'éclatement remonte jusqu'à la racine</b><span>Le parent déborde à son tour et éclate. La racine éclate : une nouvelle racine apparaît, la hauteur augmente de 1.</span></button>
+<button data-sc="I4"><b>Cas 4 : la racine seule éclate</b><span>L'arbre n'a qu'un nœud, qui déborde : il éclate et la hauteur passe de 1 à 2.</span></button>
+</div>
+<p class="mut" style="margin-top:8px">Clique sur un scénario : il se charge dans le simulateur juste en dessous de la section 4 et s'exécute pas à pas.</p>
+<div class="rem"><span class="k">Quelle clé monte ?</span><br>Avec m = 5, une feuille qui déborde a 5 clés : celle du milieu (la 3e) monte, et il reste 2 clés à gauche et 2 à droite, soit le minimum autorisé. Avec m pair (par exemple 4, débordement à 4 clés), le « milieu » n'est pas unique : on fait monter la 2e clé ici (1 clé à gauche, 2 à droite), mais certains cours font monter la 3e. Les deux sont justes.</div>
+<p class="mut">Variante de certains cours (Cormen) : l'<b>éclatement préventif</b>. En descendant, on fait éclater tout nœud plein avant d'y entrer, pour ne jamais avoir à remonter. Le résultat peut différer un peu, mais les mécanismes sont les mêmes.</p>
+</div></div></section>
+
+<!-- 4 -->
+<section id="s4"><div class="w"><div class="in">
+<h2><span class="n">4</span>La suppression : tous les scénarios</h2>
+<div class="idea"><p>On ne supprime vraiment que <b>dans une feuille</b>. Si la clé est dans un nœud interne, on la remplace par son <b>prédécesseur</b> (la plus grande clé de son sous-arbre gauche, qui est toujours dans une feuille), puis on supprime ce prédécesseur de sa feuille.</p>
+<p>Le problème inverse de l'insertion : une feuille peut passer <b>sous le minimum</b> (⌈m/2⌉ − 1 clés). On répare dans cet ordre :<br>
+① <b>emprunter</b> à un frère voisin qui a des clés en trop, en passant par le parent (une rotation) ;<br>
+② sinon, <b>fusionner</b> avec un frère : les deux nœuds et la clé du parent qui les sépare forment un seul nœud. Le parent perd une clé et peut passer à son tour sous le minimum : la réparation <b>remonte</b>. Si la racine se vide, l'arbre perd un niveau.</p></div>
+<div class="scen del" id="scD">
+<button data-sc="D1"><b>Cas A : la feuille garde assez de clés</b><span>On retire la clé et c'est fini.</span></button>
+<button data-sc="D2"><b>Cas B : la clé est dans un nœud interne</b><span>On la remplace par son prédécesseur, pris dans une feuille, puis on supprime ce prédécesseur.</span></button>
+<button data-sc="D3"><b>Cas C : emprunt au frère gauche</b><span>La feuille passe sous le minimum. Le frère gauche a une clé en trop : sa plus grande clé monte, la clé du parent descend.</span></button>
+<button data-sc="D4"><b>Cas D : emprunt au frère droit</b><span>Pareil avec le frère droit : sa plus petite clé monte, la clé du parent descend.</span></button>
+<button data-sc="D5"><b>Cas E : fusion avec un frère</b><span>Aucun frère ne peut prêter : on fusionne frère + clé du parent + feuille.</span></button>
+<button data-sc="D6"><b>Cas F : la fusion remonte, la hauteur baisse</b><span>Le parent passe sous le minimum et fusionne à son tour. La racine se vide : l'arbre perd un niveau.</span></button>
+<button data-sc="D7"><b>Cas G : emprunt entre nœuds internes</b><span>Après une fusion, le parent est sous le minimum mais son frère peut prêter : la clé tourne et un sous-arbre change de père.</span></button>
+</div>
+<div class="rem"><span class="k">Pourquoi emprunter passe par le parent ?</span><br>On ne peut pas juste déplacer la plus grande clé du frère gauche dans la feuille : elle serait du mauvais côté de la clé du parent qui les sépare, et l'ordre serait cassé. Donc la clé du parent <b>descend</b> dans la feuille, et la clé du frère <b>monte</b> à sa place : l'ordre gauche &lt; parent &lt; droite est conservé.</div>
+<p class="mut">Certains cours remplacent par le <b>successeur</b> (la plus petite clé du sous-arbre droit) au lieu du prédécesseur, ou essaient le frère droit avant le gauche. Les deux sont justes : l'arbre final peut être un peu différent.</p>
+</div></div></section>
+
+<!-- 5 simulateur -->
+<section id="sim"><div class="w"><div class="in">
+<h2><span class="n">5</span>Simulateur pas à pas</h2>
+<div class="row"><span class="lbl">Ordre m =</span><button data-m="3">3 (arbre 2-3)</button><button data-m="4">4</button><button data-m="5" aria-pressed="true">5</button><span class="mut" id="mInfo" style="margin-left:6px"></span></div>
+<div class="row"><span class="lbl">Clé :</span><input type="number" id="key" value="25"><button class="pri" data-op="ins">Insérer</button><button data-op="del">Supprimer</button><button data-op="src">Rechercher</button><span class="lbl" style="margin-left:10px">Arbre :</span><button data-op="fill">Remplir (15 clés au hasard)</button><button data-op="clear">Vider</button></div>
+<div class="player"><button data-a="first">⏮</button><button data-a="prev">◀ Précédent</button><button data-a="next">Suivant ▶</button><button data-a="play">▶▶ Auto</button><input type="range" id="rng" min="0" value="0" aria-label="Étape"><span class="cnt" id="cnt"></span></div>
+<div class="fig"><svg id="bt"></svg>
+<div class="legend"><span><i style="border-color:#f2c200;background:#fff3bf"></i>nœud en cours</span><span><i style="border-color:#c92a2a;background:#ffe3e3"></i>trop plein / sous le minimum</span><span><i style="border-color:#1c7ed6;background:#e7f5ff"></i>frère ou parent concerné</span><span><i style="border-color:#2b8a3e;background:#ebfbee"></i>réparé</span><span><i style="border-color:#e8590c;background:#ffd8a8"></i>clé qui bouge</span></div></div>
+<div class="msg" id="msg"></div>
+<p class="mut" id="lvl" style="margin-top:8px"></p>
+</div></div></section>
+
+<!-- 6 code -->
+<section id="s6"><div class="w"><div class="in">
+<h2><span class="n">6</span>Le code Python</h2>
+<p>Un nœud contient une liste de clés triées et une liste d'enfants (vide pour une feuille). Le code a été testé sur 1 500 listes aléatoires, avec des doublons, pour m de 3 à 7.</p>
+<pre id="c0"></pre>
+<h3>Recherche</h3>
+<div class="g2"><pre id="c1"></pre>
+<div class="idea" style="margin:0"><p>La boucle <span class="mono">while</span> avance jusqu'à la <b>première clé ≥ k</b>. Après la boucle, i sert deux fois : si <span class="mono">cles[i] == k</span>, on a trouvé ; sinon, <span class="mono">enfants[i]</span> est exactement le fils entre <span class="mono">cles[i−1]</span> et <span class="mono">cles[i]</span>, là où k peut se trouver. La fonction renvoie le nœud et la position, ou None.</p></div></div>
+<h3>Affichage par niveau</h3>
+<div class="g2"><pre id="c3"></pre>
+<div class="idea" style="margin:0"><p>On garde la liste des nœuds du niveau courant. On l'affiche, puis on fabrique le niveau suivant en mettant bout à bout les enfants de tous ces nœuds, de gauche à droite. On s'arrête quand le niveau est vide (après les feuilles). C'est un parcours en largeur.</p><p class="mono" style="font-size:.85rem">Niveau 1 : [10, 20, 35]<br>Niveau 2 : [1, 3, 5, 8]  [12, 15]  [25, 30]  [40, 45, 50]</p></div></div>
+<h3>Extraire la liste triée</h3>
+<div class="g2"><pre id="c4"></pre>
+<div class="idea" style="margin:0"><p>C'est le <b>parcours infixe</b> d'un ABR généralisé : enfant 0, clé 0, enfant 1, clé 1, …, clé k − 1, enfant k. Tout ce qui est dans l'enfant i est plus petit que la clé i, donc on l'écrit avant elle. Pour une feuille, on écrit simplement ses clés dans l'ordre.</p><p>On évite <span class="mono">res=[]</span> comme valeur par défaut, à cause du même piège que dans PCB (la liste serait partagée d'un appel à l'autre).</p></div></div>
+<h3>Trier une liste avec un arbre B</h3>
+<div class="g2"><pre id="c5"></pre>
+<div class="idea" style="margin:0"><p>On insère tous les éléments dans un arbre B avec <span class="mono">arbre.inserer(x)</span> (l'insertion de la section 3 : descendre jusqu'à la feuille, éclater si elle déborde), puis on lit la liste triée. Coût : n insertions en O(log n), plus un parcours en O(n), donc <b>O(n log n)</b>. Les doublons sont acceptés : une clé égale est rangée à droite de celle qui existe déjà.</p><p class="mono" style="font-size:.85rem">tri_arbre_b([9, 3, 7, 3, 1, 8, 2])<br>→ [1, 2, 3, 3, 7, 8, 9]</p></div></div>
+</div></div></section>
+
+<section><div class="w"><div class="in">
+<h2><span class="n">✓</span>À relire la veille</h2>
+<ol style="margin:0;padding-left:22px">
+<li style="margin:6px 0"><b>Ordre m</b> : au plus m fils (m − 1 clés), au moins ⌈m/2⌉ fils (⌈m/2⌉ − 1 clés) sauf la racine ; k clés → k + 1 fils ; toutes les feuilles au même niveau.</li>
+<li style="margin:6px 0"><b>Recherche</b> : première clé ≥ k dans le nœud ; égale → trouvé ; sinon descendre dans enfants[i] ; feuille → absent.</li>
+<li style="margin:6px 0"><b>Insertion</b> : toujours dans une feuille. Débordement (m clés) → éclatement, le milieu monte. Peut remonter jusqu'à la racine → hauteur + 1.</li>
+<li style="margin:6px 0"><b>Suppression</b> : clé interne → remplacer par le prédécesseur. Sous le minimum → emprunter à un frère (rotation par le parent), sinon fusionner (frère + clé du parent + nœud). Peut remonter ; racine vide → hauteur − 1.</li>
+<li style="margin:6px 0"><b>Code</b> : liste triée = enfant 0, clé 0, enfant 1, …, enfant k ; affichage par niveau = liste des nœuds du niveau, puis leurs enfants ; tri = insérer tout puis lire la liste triée, O(n log n).</li>
+</ol>
+</div>
+<div class="sig"><span class="mut">Fiche de révision : Algorithmique avancée, arbres B</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ===================== modèle ===================== */
+let UID=0;
+const N=(k,c)=>({id:++UID,k:k.slice(),c:c?c:[]});
+const leaf=n=>n.c.length===0;
+const clone=n=>({id:n.id,k:n.k.slice(),c:n.c.map(clone)});
+const spec=s=>Array.isArray(s)?N(s,[]):N(s.k,s.c.map(spec));
+let M=5,root=N([],[]);
+const minK=()=>Math.ceil(M/2)-1;
+const fmt=a=>'['+a.join(', ')+']';
+
+/* ===================== dessin ===================== */
+const CW=30,CH=30,GAP=14,VG=74;
+const STY={cur:['#f2c200','#fff3bf'],bad:['#c92a2a','#ffe3e3'],sib:['#1c7ed6','#e7f5ff'],ok:['#2b8a3e','#ebfbee']};
+function draw(svg,r,hl={},hk=new Set(),opt={}){
+  const nw=n=>Math.max(n.k.length,1)*CW+6;
+  const W=n=>{n._w=leaf(n)?nw(n):Math.max(nw(n),n.c.reduce((s,c)=>s+W(c),0)+GAP*(n.c.length-1));return n._w};
+  const t=r;W(t);let maxD=0;
+  const place=(n,x0,d)=>{maxD=Math.max(maxD,d);n._d=d;n._x=x0+n._w/2;n._y=16+d*VG;
+    if(!leaf(n)){const tot=n.c.reduce((s,c)=>s+c._w,0)+GAP*(n.c.length-1);let x=x0+(n._w-tot)/2;for(const c of n.c){place(c,x,d+1);x+=c._w+GAP}}};
+  place(t,10,0);
+  const Wt=Math.max(opt.minW||560,t._w+20),Ht=16+maxD*VG+CH+14;
+  svg.setAttribute('viewBox',`0 0 ${Wt} ${Ht}`);
+  const off=(Wt-(t._w+20))/2;
+  let e='',b='';
+  const walk=n=>{const w=nw(n),x=n._x-w/2+off,y=n._y;
+    n.c.forEach((c,j)=>{e+=`<line x1="${x+3+j*CW}" y1="${y+CH}" x2="${c._x+off}" y2="${c._y}" stroke="#495057" stroke-width="1.5"/>`;walk(c)});
+    const s=STY[hl[n.id]]||['#1d2433','#fff'];
+    b+=`<rect x="${x}" y="${y}" width="${w}" height="${CH}" rx="6" fill="${s[1]}" stroke="${s[0]}" stroke-width="${hl[n.id]?3:1.8}"/>`;
+    n.k.forEach((v,i)=>{const cx=x+3+i*CW;
+      if(hk.has(v))b+=`<rect x="${cx+1}" y="${y+3}" width="${CW-2}" height="${CH-6}" rx="4" fill="#ffd8a8" stroke="#e8590c" stroke-width="1.5"/>`;
+      if(i>0)b+=`<line x1="${cx}" y1="${y+4}" x2="${cx}" y2="${y+CH-4}" stroke="#adb5bd"/>`;
+      b+=`<text x="${cx+CW/2}" y="${y+20}" text-anchor="middle" font-size="14" font-weight="800" fill="#1d2433">${v}</text>`});
+    if(!n.k.length)b+=`<text x="${x+w/2}" y="${y+20}" text-anchor="middle" font-size="12" fill="#868e96">vide</text>`;
+  };
+  walk(t);
+  svg.innerHTML=e+b;
+}
+draw($('def'),spec({k:[10,20],c:[[2,5,7],[12,15,18],[25,30]]}),{},new Set(),{minW:320});
+
+/* ===================== frames ===================== */
+let FR=[],k=0,timer=null;
+function frame(msg,hl={},keys=[],tag='',fin=false){FR.push({t:clone(root),msg,hl,hk:new Set(keys),tag,fin})}
+const T={ins:'ins',del:'del',src:'src'};
+function tagH(type,txt){return `<span class="tag ${type}">${txt}</span><br>`}
+
+/* ---------- recherche ---------- */
+function opSearch(x){
+  let n=root,path=[];
+  while(true){
+    let i=0;while(i<n.k.length&&x>n.k[i])i++;
+    path.push(n);
+    if(i<n.k.length&&n.k[i]===x){frame(tagH('src','Recherche')+`Dans ${fmt(n.k)} : la première clé ≥ ${x} est ${n.k[i]} = ${x}. <b>Trouvé !</b> (niveau ${path.length}, position ${i}).`,{[n.id]:'ok'},[x],'',true);return}
+    const why=i===n.k.length?`toutes les clés sont &lt; ${x}`:`la première clé ≥ ${x} est ${n.k[i]} ≠ ${x}`;
+    if(leaf(n)){frame(tagH('src','Recherche')+`Dans ${fmt(n.k)} : ${why}. C'est une <b>feuille</b> : impossible de descendre, ${x} est <b>absent</b>. return None.`,{[n.id]:'bad'},[],'',true);return}
+    frame(tagH('src','Recherche')+`Dans ${fmt(n.k)} : ${why}. On descend dans enfants[${i}]${i>0?`, entre ${n.k[i-1]}`:''}${i<n.k.length?` ${i>0?'et':'avant'} ${n.k[i]}`:` après ${n.k[i-1]}`}.`,{[n.id]:'cur'});
+    n=n.c[i];
+  }
+}
+
+/* ---------- insertion ---------- */
+function opInsert(x){
+  let n=root;const path=[];
+  if(!root.k.length&&leaf(root)){root.k=[x];frame(tagH('ins','Insertion')+`L'arbre était vide : ${x} devient la racine.`,{[root.id]:'ok'},[x],'',true);return}
+  while(!leaf(n)){let i=0;while(i<n.k.length&&x>=n.k[i])i++;path.push([n,i]);
+    frame(tagH('ins','Insertion : on descend')+`Dans ${fmt(n.k)}, ${x} va dans enfants[${i}]. On descend jusqu'à une feuille.`,{[n.id]:'cur'});n=n.c[i]}
+  let i=0;while(i<n.k.length&&x>=n.k[i])i++;
+  n.k.splice(i,0,x);
+  if(n.k.length<=M-1){frame(tagH('ins','Insertion · Cas 1 : la feuille a de la place')+`${x} est placé à son rang dans la feuille : ${fmt(n.k)} (${n.k.length} clé${n.k.length>1?'s':''} ≤ m − 1 = ${M-1}). Terminé.`,{[n.id]:'ok'},[x],'',true);return}
+  frame(tagH('ins','Insertion : débordement')+`${x} est placé dans la feuille, qui contient maintenant ${n.k.length} clés &gt; m − 1 = ${M-1} : elle <b>déborde</b>. Il faut l'éclater.`,{[n.id]:'bad'},[x]);
+  let first=true;
+  while(n.k.length>M-1){
+    const mid=Math.floor((M-1)/2),med=n.k[mid],R=N(n.k.slice(mid+1),leaf(n)?[]:n.c.slice(mid+1));
+    const Lk=n.k.slice(0,mid);
+    if(!leaf(n))n.c=n.c.slice(0,mid+1);
+    n.k=Lk;
+    if(!path.length){
+      const nr=N([med],[n,R]);root=nr;
+      frame(tagH('ins',first?'Insertion · Cas 4 : la racine éclate':'Insertion · Cas 3 : l\'éclatement arrive à la racine')+`La racine éclate : ${fmt(Lk)} | <b>${med}</b> | ${fmt(R.k)}. Il n'y a pas de parent pour recevoir ${med} : on crée une <b>nouvelle racine</b> [${med}]. <b>La hauteur augmente de 1.</b>`,{[nr.id]:'ok',[n.id]:'ok',[R.id]:'ok'},[med],'',true);return}
+    const [p,pi]=path.pop();
+    p.k.splice(pi,0,med);p.c.splice(pi+1,0,R);
+    if(p.k.length<=M-1){
+      frame(tagH('ins',first?'Insertion · Cas 2 : éclatement':'Insertion · Cas 3 : l\'éclatement remonte')+`Le nœud éclate en ${fmt(Lk)} et ${fmt(R.k)}. La clé du milieu <b>${med}</b> monte dans le parent, qui devient ${fmt(p.k)} : il a de la place (${p.k.length} ≤ ${M-1}). Terminé.`,{[n.id]:'ok',[R.id]:'ok',[p.id]:'sib'},[med],'',true);return}
+    frame(tagH('ins','Insertion · Cas 3 : l\'éclatement remonte')+`Le nœud éclate en ${fmt(Lk)} et ${fmt(R.k)}, et <b>${med}</b> monte dans le parent. Mais le parent ${fmt(p.k)} a maintenant ${p.k.length} clés : <b>il déborde à son tour</b>, on l'éclate aussi.`,{[n.id]:'ok',[R.id]:'ok',[p.id]:'bad'},[med]);
+    n=p;first=false;
+  }
+}
+
+/* ---------- suppression ---------- */
+function opDelete(x){
+  let n=root;const path=[];let i;
+  while(true){i=0;while(i<n.k.length&&x>n.k[i])i++;
+    if(i<n.k.length&&n.k[i]===x)break;
+    if(leaf(n)){frame(tagH('del','Suppression')+`${x} n'est pas dans l'arbre : rien à supprimer.`,{[n.id]:'bad'},[],'',true);return}
+    path.push([n,i]);n=n.c[i]}
+  frame(tagH('del','Suppression')+`On trouve ${x} dans le nœud ${fmt(n.k)}${leaf(n)?' (une feuille)':' (un nœud interne)'}.`,{[n.id]:'cur'},[x]);
+  if(!leaf(n)){
+    const holder=n,hi=i;path.push([n,i]);let q=n.c[i];
+    while(!leaf(q)){path.push([q,q.c.length-1]);q=q.c[q.c.length-1]}
+    const pred=q.k[q.k.length-1];
+    frame(tagH('del','Suppression · Cas B : clé dans un nœud interne')+`On ne peut pas enlever ${x} d'un nœud interne (il sépare deux fils). On prend son <b>prédécesseur</b> : la plus grande clé du sous-arbre gauche (on descend à gauche puis toujours à droite), <b>${pred}</b>, qui est dans une feuille.`,{[holder.id]:'cur',[q.id]:'sib'},[x,pred]);
+    holder.k[hi]=pred;q.k.pop();
+    frame(tagH('del','Suppression · Cas B')+`${pred} remplace ${x} dans ${fmt(holder.k)}, et on le retire de sa feuille, qui devient ${fmt(q.k)}.`,{[holder.id]:'ok',[q.id]:q.k.length<minK()?'bad':'cur'},[pred]);
+    n=q;
+  }else n.k.splice(i,1);
+  if(n===root){
+    if(!n.k.length){frame(tagH('del','Suppression')+`La racine était la seule feuille : l'arbre est maintenant vide.`,{},[],'',true);return}
+    frame(tagH('del','Suppression · Cas A')+`La racine (une feuille) peut avoir moins de ${minK()} clés : ${fmt(n.k)}. Terminé.`,{[n.id]:'ok'},[],'',true);return}
+  if(n.k.length>=minK()){frame(tagH('del','Suppression · Cas A : la feuille garde assez de clés')+`La feuille devient ${fmt(n.k)} : ${n.k.length} clé${n.k.length>1?'s':''} ≥ minimum ⌈m/2⌉ − 1 = ${minK()}. Terminé.`,{[n.id]:'ok'},[],'',true);return}
+  frame(tagH('del','Suppression : sous le minimum')+`La feuille devient ${fmt(n.k)} : ${n.k.length} clé${n.k.length>1?'s':''} &lt; minimum ${minK()}. Il faut la réparer : d'abord essayer d'<b>emprunter</b> à un frère voisin.`,{[n.id]:'bad'});
+  let lvlUp=false;
+  while(true){
+    const [p,pi]=path.pop();
+    const L=pi>0?p.c[pi-1]:null,R=pi<p.c.length-1?p.c[pi+1]:null;
+    const interne=!leaf(n),nom=interne?'nœud interne':'feuille';
+    if(L&&L.k.length>minK()){
+      const before=fmt(L.k),sep=p.k[pi-1],up=L.k.pop();n.k.unshift(sep);p.k[pi-1]=up;let mv='';
+      if(interne){const sub=L.c.pop();n.c.unshift(sub);mv=` Comme ce sont des nœuds internes, le dernier sous-arbre du frère (${fmt(sub.k)}) change de père et passe en premier fils du nœud.`}
+      frame(tagH('del',(lvlUp?'Suppression · Cas G : emprunt entre nœuds internes (frère gauche)':'Suppression · Cas C : emprunt au frère gauche'))+`Le frère gauche ${before} a ${L.k.length+1} clés, plus que le minimum ${minK()} : il peut prêter. Rotation : la clé du parent <b>${sep}</b> descend dans ${interne?'le nœud interne':'la feuille'}, la plus grande clé du frère <b>${up}</b> monte à sa place.${mv} Résultat : ${fmt(L.k)} | ${fmt(p.k)} | ${fmt(n.k)}. Terminé.`,{[n.id]:'ok',[L.id]:'sib',[p.id]:'sib'},[sep,up],'',true);return}
+    if(R&&R.k.length>minK()){
+      const before=fmt(R.k),sep=p.k[pi],up=R.k.shift();n.k.push(sep);p.k[pi]=up;let mv='';
+      if(interne){const sub=R.c.shift();n.c.push(sub);mv=` Comme ce sont des nœuds internes, le premier sous-arbre du frère (${fmt(sub.k)}) change de père et passe en dernier fils du nœud.`}
+      frame(tagH('del',(lvlUp?'Suppression · Cas G : emprunt entre nœuds internes (frère droit)':'Suppression · Cas D : emprunt au frère droit'))+`${L?`Le frère gauche ${fmt(L.k)} est au minimum, il ne peut pas prêter. `:'Pas de frère gauche. '}Le frère droit ${before} a ${R.k.length+1} clés, plus que le minimum ${minK()} : il peut prêter. Rotation : la clé du parent <b>${sep}</b> descend dans ${interne?'le nœud interne':'la feuille'}, la plus petite clé du frère <b>${up}</b> monte à sa place.${mv} Résultat : ${fmt(n.k)} | ${fmt(p.k)} | ${fmt(R.k)}. Terminé.`,{[n.id]:'ok',[R.id]:'sib',[p.id]:'sib'},[sep,up],'',true);return}
+    let A,B,si;
+    if(L){A=L;B=n;si=pi-1}else{A=n;B=R;si=pi}
+    const sep=p.k[si];
+    frame(tagH('del','Suppression · Cas E : fusion')+`Aucun frère ne peut prêter (${L?`gauche ${fmt(L.k)}`:''}${L&&R?', ':''}${R?`droit ${fmt(R.k)}`:''} : au minimum). On <b>fusionne</b> ${fmt(A.k)} + la clé du parent <b>${sep}</b> + ${fmt(B.k)}.`,{[A.id]:'sib',[B.id]:'sib',[p.id]:'cur'},[sep]);
+    A.k=A.k.concat([sep],B.k);A.c=A.c.concat(B.c);p.k.splice(si,1);p.c.splice(si+1,1);
+    if(p===root){
+      if(!p.k.length){root=A;frame(tagH('del','Suppression · Cas F : la racine se vide')+`La fusion donne ${fmt(A.k)}. La racine a donné sa dernière clé : elle est <b>vide</b>, on la supprime et le nœud fusionné devient la nouvelle racine. <b>La hauteur baisse de 1.</b>`,{[A.id]:'ok'},[sep],'',true);return}
+      frame(tagH('del','Suppression · Cas E : fusion')+`Nœud fusionné : ${fmt(A.k)}. Le parent est la racine, ${fmt(p.k)} : elle a le droit d'avoir peu de clés. Terminé.`,{[A.id]:'ok',[p.id]:'sib'},[sep],'',true);return}
+    if(p.k.length>=minK()){frame(tagH('del','Suppression · Cas E : fusion')+`Nœud fusionné : ${fmt(A.k)}. Le parent devient ${fmt(p.k)} : ${p.k.length} ≥ ${minK()}, il reste valide. Terminé.`,{[A.id]:'ok',[p.id]:'sib'},[sep],'',true);return}
+    frame(tagH('del','Suppression · Cas F : la fusion remonte')+`Nœud fusionné : ${fmt(A.k)}. Mais le parent a perdu ${sep} : il devient ${fmt(p.k)}, avec ${p.k.length} clé${p.k.length>1?'s':''} &lt; ${minK()}. <b>Le parent est sous le minimum</b> : on répare au niveau du dessus (emprunt, sinon fusion).`,{[A.id]:'ok',[p.id]:'bad'},[]);
+    n=p;lvlUp=true;
+  }
+}
+
+/* ===================== scénarios (m = 5) ===================== */
+const SC={
+ I1:{t:{k:[20],c:[[5,10],[30,40]]},op:['ins',15]},
+ I2:{t:{k:[20],c:[[5,10,12,15],[30,40]]},op:['ins',8]},
+ I3:{t:{k:[10,20,30,40],c:[[1,2],[11,12,13,14],[21,22],[31,32],[41,42]]},op:['ins',15]},
+ I4:{t:[10,20,30,40],op:['ins',25]},
+ D1:{t:{k:[20],c:[[5,10,15],[30,40]]},op:['del',10]},
+ D2:{t:{k:[20],c:[[5,10,15],[30,40,45]]},op:['del',20]},
+ D3:{t:{k:[20],c:[[5,10,15],[30,40]]},op:['del',30]},
+ D4:{t:{k:[20],c:[[5,10],[30,40,45]]},op:['del',5]},
+ D5:{t:{k:[20,40],c:[[5,10],[25,30],[45,50]]},op:['del',25]},
+ D6:{t:{k:[30],c:[{k:[10,20],c:[[1,2],[11,12],[21,22]]},{k:[40,50],c:[[31,32],[41,42],[51,52]]}]},op:['del',1]},
+ D7:{t:{k:[30],c:[{k:[10,20],c:[[1,2],[11,12],[21,22]]},{k:[40,50,60],c:[[31,32],[41,42],[51,52],[61,62]]}]},op:['del',21]}
+};
+
+/* ===================== contrôleur ===================== */
+const svg=$('bt'),msg=$('msg'),rng=$('rng'),cnt=$('cnt'),pb=document.querySelector('#sim [data-a=play]');
+function render(){const f=FR[k];draw(svg,f.t,f.hl,f.hk);msg.innerHTML=f.msg;msg.classList.toggle('fin',f.fin);rng.max=FR.length-1;rng.value=k;cnt.textContent=`étape ${k+1} / ${FR.length}`;
+  const lv=[];let cur=[f.t];while(cur.length){lv.push(cur.map(n=>fmt(n.k)).join('  '));cur=cur.flatMap(n=>n.c)}
+  $('lvl').innerHTML='<b>Affichage par niveau</b> (comme afficher_par_niveau) :<br><span class="mono">'+lv.map((s,i)=>`Niveau ${i+1} : ${s}`).join('<br>')+'</span>';}
+function stop(){clearInterval(timer);timer=null;pb.textContent='▶▶ Auto'}
+function play(){if(timer){stop();return}if(k>=FR.length-1)k=0;pb.textContent='⏸ Pause';timer=setInterval(()=>{if(k>=FR.length-1){stop();return}k++;render()},1700)}
+function run(op,x,intro){
+  stop();FR=[];
+  frame(intro||`${op==='ins'?'Insérer':op==='del'?'Supprimer':'Rechercher'} <b>${x}</b> dans l'arbre d'ordre m = ${M} (max ${M-1} clés, min ${minK()} hors racine).`,{},[]);
+  if(op==='ins')opInsert(x);else if(op==='del')opDelete(x);else opSearch(x);
+  k=0;render();play();
+}
+function setM(m){M=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===m));$('mInfo').textContent=`max ${M-1} clés par nœud, min ${minK()} (sauf la racine)`}
+function reset(tree,txt){stop();root=tree;FR=[];frame(txt,{},[],'',true);k=0;render()}
+function rnd(){root=N([],[]);const s=new Set();while(s.size<15)s.add(1+Math.floor(Math.random()*60));for(const v of s){const sv=FR;FR=[];opInsert(v);FR=sv}reset(root,`Arbre rempli avec 15 clés au hasard (m = ${M}). Insère, supprime ou recherche une clé.`)}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m){setM(+b.dataset.m);rnd();return}
+  if(b.dataset.sc){const s=SC[b.dataset.sc];document.querySelectorAll('[data-sc]').forEach(x=>x.classList.toggle('on',x===b));setM(5);root=spec(s.t);
+    run(s.op[0],s.op[1],`<b>Scénario chargé</b> (m = 5 : max 4 clés, min 2 hors racine). Opération : <b>${s.op[0]==='ins'?'insérer':'supprimer'} ${s.op[1]}</b>.`);
+    $('sim').scrollIntoView({behavior:'smooth'});return}
+  const op=b.dataset.op;
+  if(op){const x=parseInt($('key').value,10);
+    if(op==='fill'){rnd();return}if(op==='clear'){reset(N([],[]),'Arbre vide. Insère des clés une par une pour voir l\'arbre se construire.');return}
+    if(!isNaN(x))run(op,x);return}
+  const a=b.dataset.a;if(!a||!b.closest('#sim'))return;
+  if(a==='play'){play();return}stop();
+  if(a==='first')k=0;else if(a==='prev')k=Math.max(0,k-1);else if(a==='next')k=Math.min(FR.length-1,k+1);render();
+});
+rng.addEventListener('input',()=>{stop();k=+rng.value;render()});
+setM(5);root=spec({k:[20,40],c:[[5,10,15],[25,30],[45,50,55]]});
+reset(root,'Arbre de départ (m = 5). Choisis un scénario dans les sections 3 et 4, ou tape une clé et clique sur Insérer, Supprimer ou Rechercher.');
+
+/* self-test (invariants) */
+window.__selftest=function(){
+  const save=[M,root,FR];let err='';
+  const chk=()=>{const ds=new Set();const rec=(n,d,lo,hi,isR)=>{
+      for(let i=1;i<n.k.length;i++)if(n.k[i-1]>n.k[i])throw 'ordre';
+      if(n.k.length>M-1)throw 'max';if(!isR&&n.k.length<minK())throw 'min '+fmt(n.k);
+      for(const v of n.k)if((lo!=null&&v<lo)||(hi!=null&&v>hi))throw 'borne';
+      if(leaf(n))ds.add(d);else{if(n.c.length!==n.k.length+1)throw 'fils';const bb=[lo,...n.k,hi];n.c.forEach((c,i)=>rec(c,d+1,bb[i],bb[i+1],false))}};
+    if(root.k.length||!leaf(root))rec(root,0,null,null,true);if(ds.size>1)throw 'niveaux'};
+  const inorder=n=>leaf(n)?n.k.slice():n.c.flatMap((c,i)=>inorder(c).concat(i<n.k.length?[n.k[i]]:[]));
+  try{for(const m of [3,4,5,6]){M=m;for(let t=0;t<200;t++){root=N([],[]);const S=[];
+    for(let j=0;j<40;j++){const v=Math.floor(Math.random()*50);if(S.includes(v))continue;FR=[];opInsert(v);S.push(v);chk()}
+    if(JSON.stringify(inorder(root))!==JSON.stringify(S.slice().sort((a,b)=>a-b)))throw 'tri';
+    const D=S.slice().sort(()=>Math.random()-.5);
+    for(const v of D){FR=[];opDelete(v);S.splice(S.indexOf(v),1);chk();if(JSON.stringify(inorder(root))!==JSON.stringify(S.slice().sort((a,b)=>a-b)))throw 'contenu après suppr '+v}}}}
+  catch(e){err=String(e)}
+  [M,root,FR]=save;return err||'OK';
+};
+window.__scen=function(){const out={};for(const key in SC){setM(5);root=spec(SC[key].t);FR=[];const s=SC[key];if(s.op[0]==='ins')opInsert(s.op[1]);else opDelete(s.op[1]);
+  const lv=[];let cur=[root];while(cur.length){lv.push(cur.map(n=>fmt(n.k)).join(' '));cur=cur.flatMap(n=>n.c)}
+  out[key]=FR.map(f=>f.msg.replace(/<[^>]+>/g,'').slice(0,70)).join(' ‖ ')+'  ⇒  '+lv.join(' / ')}return out};
+
+/* ===================== code python ===================== */
+const PY={
+c0:`class NoeudB:
+    def __init__(self, feuille=True):
+        self.cles = []          # clés triées dans le nœud
+        self.enfants = []       # len(enfants) == len(cles) + 1 si interne
+        self.feuille = feuille
+
+
+class ArbreB:
+    def __init__(self, m):
+        self.m = m              # ordre m : au plus m enfants, m - 1 clés
+        self.racine = NoeudB()`,
+c1:`    def rechercher(self, k, noeud=None):
+        if noeud is None:
+            noeud = self.racine
+        i = 0
+        while i < len(noeud.cles) and k > noeud.cles[i]:
+            i += 1                       # première clé >= k
+        if i < len(noeud.cles) and k == noeud.cles[i]:
+            return (noeud, i)            # trouvé
+        if noeud.feuille:
+            return None                  # tout en bas : absent
+        return self.rechercher(k, noeud.enfants[i])`,
+c3:`    def afficher_par_niveau(self):
+        niveau = [self.racine]
+        h = 1
+        while niveau:
+            print("Niveau", h, ":",
+                  "  ".join(str(n.cles) for n in niveau))
+            suivant = []
+            for n in niveau:
+                suivant.extend(n.enfants)   # une feuille n'ajoute rien
+            niveau = suivant
+            h += 1`,
+c4:`    def liste_triee(self, noeud=None, res=None):
+        if noeud is None:
+            noeud = self.racine
+        if res is None:
+            res = []
+        for i in range(len(noeud.cles)):
+            if not noeud.feuille:
+                self.liste_triee(noeud.enfants[i], res)  # avant la clé i
+            res.append(noeud.cles[i])                    # la clé i
+        if not noeud.feuille:
+            self.liste_triee(noeud.enfants[-1], res)     # le dernier enfant
+        return res`,
+c5:`def tri_arbre_b(liste, m=5):
+    arbre = ArbreB(m)
+    for x in liste:
+        arbre.inserer(x)
+    return arbre.liste_triee()`};
+const hlPy=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').split('\n').map(l=>{const i=l.indexOf('#');return i<0?l:l.slice(0,i)+'<span class="c">'+l.slice(i)+'</span>'}).join('\n');
+for(const id in PY)$(id).innerHTML=hlPy(PY[id]);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AFC : analyse factorielle des correspondances</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--mute:#5b6475;--pl:#e3e6ec;--pl2:#f4f5f8;--page:#fbfaf7;--b:#1c7ed6;--ok:#2b8a3e;--bad:#e03131;--or:#f08c00;--c:#0b7285}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1100px;margin:0 auto;padding:0 20px}
+section{padding:16px 0}
+.in{background:#fff;border:1px solid var(--pl);border-radius:18px;padding:26px 28px}
+.kick{font-size:.78rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--c);margin:0 0 2px}
+h1{font-size:2.5rem;line-height:1.05;margin:0 0 10px;font-weight:900}
+h2{font-size:1.6rem;line-height:1.15;margin:0 0 6px;font-weight:900}
+h3{font-size:1.08rem;margin:0 0 6px;font-weight:900}
+.lead{font-size:1.04rem;color:#343a40;max-width:72ch;margin:0 0 14px}
+p{margin:0 0 8px;max-width:72ch}
+.mut{color:var(--mute);font-size:.92rem}
+.f{font-family:"JetBrains Mono",monospace;font-size:.9em;background:#f1f3f5;border-radius:6px;padding:1px 6px}
+.big{font-family:"JetBrains Mono",monospace;font-size:1rem;font-weight:700;background:#e3fafc;border:2px solid #66d9e8;border-radius:12px;padding:8px 14px;display:inline-block;margin:4px 0 10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:880px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;align-items:stretch}
+.stage{background:linear-gradient(180deg,#f8f9fb,#eef1f6);border-radius:16px;padding:12px}
+svg{display:block;width:100%;height:auto}svg text{font-family:"Source Sans 3",sans-serif}
+.tile{border-radius:16px;padding:12px 14px;background:var(--pl2)}
+.tile p{font-size:.94rem;margin:0}
+button{font:inherit;font-size:14.5px;font-weight:700;min-height:36px;padding:0 12px;border:1.5px solid var(--pl);border-radius:20px;background:#fff;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.lbl{font-size:.78rem;color:var(--mute);font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+.say{background:#fff9db;border-radius:14px;padding:12px 16px;font-size:.98rem;line-height:1.6}
+.say.warn{background:#fff4e6;border-left:5px solid var(--or)}
+.rule{display:flex;gap:10px;align-items:center;background:#fff;border:1.5px solid var(--pl);border-radius:14px;padding:8px 12px;font-size:.93rem}
+.rule svg{width:46px;flex:none}
+.steps{display:flex;flex-wrap:wrap;gap:8px;counter-reset:s}
+.steps span{counter-increment:s;background:#fff;border:1.5px solid var(--pl);border-radius:20px;padding:6px 14px 6px 8px;font-weight:700;font-size:.93rem}
+.steps span::before{content:counter(s);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font-size:.8rem;margin-right:6px}
+.dict{display:grid;grid-template-columns:170px 1fr;border:1px solid var(--pl);border-radius:12px;overflow:hidden;font-size:.95rem}
+.dict>div{padding:7px 12px;border-bottom:1px solid var(--pl)}
+.dict>div:nth-child(odd){font-weight:900;background:var(--pl2)}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.toc a{text-decoration:none;color:var(--ink);background:#fff;border:1.5px solid var(--pl);border-radius:20px;padding:6px 14px;font-weight:700;font-size:.92rem}
+.toc a:hover{border-color:var(--ink)}
+.sig{margin-top:26px;padding-top:14px;border-top:1px solid var(--pl);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<header style="padding:36px 0 6px"><div class="w">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+<p class="kick">Analyse de données</p>
+<h1>L'AFC, en une histoire</h1>
+<p class="lead">On a interrogé 440 personnes dans 5 villes : « quelle est votre boisson préférée ? ». L'<b>AFC</b> (Analyse Factorielle des Correspondances) transforme ce tableau de chiffres en une <b>carte</b> : les villes aux goûts proches sont proches, et chaque ville est attirée par les boissons qu'elle aime plus que la moyenne.</p>
+<nav class="toc"><a href="#s0">Le but</a><a href="#s1">Les profils</a><a href="#s2">Ce qui rend une ville spéciale</a><a href="#s3">Distance du χ²</a><a href="#s4">Inertie</a><a href="#s5">La carte</a><a href="#s6">Qui fait les axes</a><a href="#s7">Le cours</a></nav>
+</div></header>
+
+<!-- 0 -->
+<section id="s0"><div class="w"><div class="in">
+<p class="kick">Le but</p>
+<h2>Du tableau illisible à la carte</h2>
+<div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin-top:10px">
+<div class="stage"><svg id="heat" viewBox="0 0 440 280"></svg><p class="mut" style="margin:4px 4px 0;text-align:center">Le tableau de contingence : <b>deux variables qualitatives</b> croisées.</p></div>
+<div class="stage"><svg id="mini" viewBox="0 0 440 280"></svg><p class="mut" style="margin:4px 4px 0;text-align:center">La carte de l'AFC : on <b>voit</b> qui ressemble à qui.</p></div>
+</div>
+<p class="mut" style="margin-top:10px">ACP : des variables <b>quantitatives</b>. AFC : <b>deux</b> variables <b>qualitatives</b>. ACM : <b>plusieurs</b> variables qualitatives.</p>
+</div></div></section>
+
+<!-- 1 -->
+<section id="s1"><div class="w"><div class="in">
+<p class="kick">Étape 1 · Le profil</p>
+<h2>Un profil, c'est la forme du camembert</h2>
+<p class="lead">Oran a autant de personnes qu'Alger, Tlemcen moins. Pour comparer des <b>goûts</b>, on oublie la taille : on divise chaque case par le total de sa ligne (la <b>marge</b>). Chaque profil somme à 100 %.</p>
+<div class="bar"><button data-ps="1" aria-pressed="false">Taille réelle (effectifs)</button><button data-ps="0" aria-pressed="true">Même taille (profils)</button></div>
+<div class="stage"><svg id="pies" viewBox="0 0 900 230"></svg></div>
+<div class="bar" style="margin-top:6px" id="legend"></div>
+<p class="mut">Profil-ligne : <span class="f">p<sub>ij</sub> = n<sub>ij</sub> / n<sub>i·</sub></span> = P(boisson j | ville i). Le <b>profil moyen</b> (« le pays ») = les marges des colonnes divisées par n : c'est le <b>centre de gravité</b>.</p>
+</div></div></section>
+
+<!-- 2 -->
+<section id="s2"><div class="w"><div class="in">
+<p class="kick">Étape 2 · L'écart à la moyenne</p>
+<h2>Ce qui rend une ville spéciale</h2>
+<p class="lead">Une ville n'intéresse l'AFC que par ce qu'elle fait <b>différemment de la moyenne</b>. Choisis une ville.</p>
+<div class="bar" id="cityB"></div>
+<div class="grid2">
+<div class="stage"><svg id="dev" viewBox="0 0 560 292"></svg></div>
+<div class="say" id="devO"></div>
+</div>
+</div></div></section>
+
+<!-- 3 -->
+<section id="s3"><div class="w"><div class="in">
+<p class="kick">Étape 3 · Comparer deux villes</p>
+<h2>La distance du khi-deux</h2>
+<div class="big">d²(i, i′) = Σ<sub>j</sub> (p<sub>ij</sub> − p<sub>i′j</sub>)² / c<sub>j</sub></div>
+<div class="grid2">
+<div><div class="stage"><svg id="dmat" viewBox="0 0 460 330"></svg></div><p class="mut" style="margin:6px 4px 0">Clique sur une case pour voir le détail. Plus c'est clair, plus les goûts se ressemblent.</p></div>
+<div><div class="say" id="dO"></div>
+<div class="tile" style="margin-top:10px"><b>Pourquoi diviser par c<sub>j</sub> ?</b><p>c<sub>j</sub> = part de la boisson j dans tout le pays. Un écart sur une boisson <b>rare</b> compte plus qu'un écart sur une boisson que tout le monde boit déjà.</p></div>
+<p class="mut" style="margin-top:8px">Exemple du cours (A, B, C) : d²(A,B) = 0,0134, d²(A,C) = 0,1117, d²(B,C) = 0,1723 → B et C les plus éloignées.</p></div>
+</div>
+</div></div></section>
+
+<!-- 4 -->
+<section id="s4"><div class="w"><div class="in">
+<p class="kick">Étape 4 · L'inertie</p>
+<h2>Combien les villes s'éloignent-elles de la moyenne ?</h2>
+<p class="lead">L'<b>inertie</b> totale additionne les écarts de toutes les villes au profil moyen. Si toutes les villes avaient le même camembert, elle vaudrait <b>0</b> : il n'y aurait rien à montrer. C'est exactement le <b>χ² du tableau divisé par n</b>.</p>
+<div class="stage"><svg id="inert" viewBox="0 0 900 290"></svg></div>
+<div class="cols" style="margin-top:10px">
+<div class="tile"><b>Valeur propre λ</b><p>la part d'inertie qu'un axe « montre ». Comme choisir le meilleur angle pour photographier un objet 3D.</p></div>
+<div class="tile"><b>% d'inertie</b><p><span class="f">λ<sub>k</sub> / Σλ × 100</span>. Ici, axe 1 + axe 2 = <b>94,8 %</b> : la carte en 2D raconte presque toute l'histoire.</p></div>
+</div>
+</div></div></section>
+
+<!-- 5 -->
+<section id="s5"><div class="w"><div class="in">
+<p class="kick">Étape 5 · La carte</p>
+<h2>Chaque ville est attirée par ses boissons préférées</h2>
+<div class="bar"><span class="lbl">Clique une ville ou une boisson</span><button id="mapReset">Tout voir</button></div>
+<div class="grid2">
+<div class="stage"><svg id="map" viewBox="0 0 600 470"></svg></div>
+<div>
+<div class="say" id="mapO"></div>
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
+<div class="rule"><svg viewBox="0 0 46 30"><line x1="0" y1="15" x2="46" y2="15" stroke="#adb5bd"/><line x1="23" y1="0" x2="23" y2="30" stroke="#adb5bd"/><circle cx="25" cy="13" r="5" fill="#1c7ed6"/></svg><span><b>Près du centre</b> = goûts comme la moyenne</span></div>
+<div class="rule"><svg viewBox="0 0 46 30"><line x1="0" y1="15" x2="46" y2="15" stroke="#adb5bd"/><line x1="23" y1="0" x2="23" y2="30" stroke="#adb5bd"/><circle cx="42" cy="8" r="5" fill="#1c7ed6"/></svg><span><b>Loin du centre</b> = goûts très particuliers</span></div>
+<div class="rule"><svg viewBox="0 0 46 30"><circle cx="16" cy="15" r="5" fill="#1c7ed6"/><circle cx="28" cy="13" r="5" fill="#1c7ed6"/></svg><span><b>Deux villes proches</b> = profils semblables</span></div>
+<div class="rule"><svg viewBox="0 0 46 30"><circle cx="10" cy="15" r="5" fill="#1c7ed6"/><path d="M16 15 L34 15" stroke="#e8590c" stroke-width="2.5"/><rect x="36" y="10" width="10" height="10" fill="#e8590c"/></svg><span><b>Ville du côté d'une boisson</b> = elle en boit plus que la moyenne</span></div>
+</div>
+</div>
+</div>
+<div class="say warn" style="margin-top:12px"><b>Deux pièges</b> : ① ne lis pas directement la distance entre une ville et une boisson ; compare les villes entre elles et les boissons entre elles. ② Une ville <b>mal représentée</b> (cos² faible, comme Annaba ici) peut sembler au centre alors qu'elle se distingue sur un autre axe.</div>
+</div></div></section>
+
+<!-- 6 -->
+<section id="s6"><div class="w"><div class="in">
+<p class="kick">Étape 6 · Contributions absolues</p>
+<h2>Qui fabrique chaque axe ?</h2>
+<p class="lead">La <b>coordonnée</b> dit <b>où</b> est une modalité. La <b>contribution</b> dit combien elle a <b>tiré</b> l'axe. On nomme un axe avec les modalités au-dessus de la contribution moyenne (ligne pointillée).</p>
+<div class="bar"><button data-ax="0" aria-pressed="true">Axe 1 (63 %)</button><button data-ax="1" aria-pressed="false">Axe 2 (31,8 %)</button></div>
+<div class="grid2">
+<div class="stage"><svg id="ctr" viewBox="0 0 600 260"></svg></div>
+<div class="say" id="ctrO"></div>
+</div>
+</div></div></section>
+
+<!-- 7 -->
+<section id="s7"><div class="w"><div class="in">
+<p class="kick">Dans le cours</p>
+<h2>Les 13 émissions télé et leurs appréciations</h2>
+<div class="grid2">
+<div class="stage"><svg id="course" viewBox="0 0 600 430"></svg></div>
+<div>
+<div class="say"><b>Inertie</b> : axe 1 = 0,2330 (<b>70,6 %</b>), axe 2 = 0,0718 (<b>21,8 %</b>) → plan 1–2 = <b>92,4 %</b>.<br><br><b>Axe 1 = notoriété</b> : « Inconnue » fait 70 % de l'axe, avec e10, e11, e9 (≈ 58 %) tout à droite. À droite : émissions peu connues.<br><br><b>Axe 2 = qualité</b> : Très mauvais, Bon, Mauvais, Très bon (≈ 92 %). En haut les bonnes notes, avec e2 et e12 (≈ 56 %), en bas les mauvaises.</div>
+<p class="mut" style="margin-top:8px">C'est la même lecture que pour les villes : chaque émission est tirée vers les appréciations qu'elle reçoit plus que la moyenne.</p>
+</div>
+</div>
+<h3 style="margin:22px 0 8px">En exercice</h3>
+<div class="steps"><span>Tableau de contingence</span><span>Marges et total</span><span>Profils</span><span>Distances du χ²</span><span>Valeurs propres → plan</span><span>Coordonnées</span><span>Contributions → nommer les axes</span><span>Vérifier avec les profils</span></div>
+<div class="dict" style="margin-top:14px">
+<div>Marge</div><div>total d'une ligne ou d'une colonne</div>
+<div>Profil</div><div>la forme du camembert : la ligne divisée par sa marge</div>
+<div>Distance du χ²</div><div>différence entre deux camemberts, boissons rares pondérées plus fort</div>
+<div>Inertie / λ</div><div>écart total à la moyenne (= χ² / n) / la part qu'en montre un axe</div>
+<div>Coordonnée</div><div><b>où</b> se trouve la modalité</div>
+<div>Contribution</div><div>combien elle a <b>construit</b> l'axe</div>
+</div>
+<div class="sig"><span class="mut">Fiche de révision : Analyse factorielle des correspondances (AFC)</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div></div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const press=(sel,b)=>document.querySelectorAll(sel).forEach(x=>x.setAttribute('aria-pressed',x===b));
+const f=(x,d=2)=>(Math.abs(x)<5e-10?0:x).toFixed(d).replace('.',',');
+const R=['Alger','Oran','Tlemcen','Constantine','Annaba'],C=['Café','Thé','Jus','Soda'],CC=['#7a4b2a','#2f9e44','#f59f00','#e03131'];
+const N=[[50,10,15,25],[20,10,30,40],[15,45,10,10],[40,20,10,10],[25,15,25,15]];
+const F=[[-0.2502,0.3041],[-0.4078,-0.3653],[0.7735,-0.1968],[0.1444,0.3635],[-0.0954,-0.0902]];
+const G=[[-0.0927,0.3966],[0.728,-0.1226],[-0.2505,-0.268],[-0.3635,-0.2311]];
+const LAM=[0.16625,0.08388,0.01383],CTRR=[[0.0856,0.2505],[0.2274,0.3615],[0.6543,0.084],[0.0228,0.2864],[0.01,0.0176]],CTRC=[[0.0176,0.6394],[0.7246,0.0407],[0.0772,0.1751],[0.1806,0.1448]],COS2=[[0.386,0.57],[0.545,0.437],[0.934,0.06],[0.136,0.861],[0.124,0.111]];
+const rs=N.map(r=>r.reduce((a,b)=>a+b)),cs=[0,1,2,3].map(j=>N.reduce((s,r)=>s+r[j],0)),n=rs.reduce((a,b)=>a+b),c=cs.map(v=>v/n);
+const prof=N.map((r,i)=>r.map(v=>v/rs[i]));
+
+/* ---- heat ---- */
+(function(){let h='';C.forEach((cn,j)=>h+=`<text x="${150+j*72}" y="24" text-anchor="middle" font-size="13" font-weight="900" fill="${CC[j]}">${cn}</text>`);
+  N.forEach((r,i)=>{h+=`<text x="100" y="${60+i*46}" text-anchor="end" font-size="13.5" font-weight="800">${R[i]}</text>`;r.forEach((v,j)=>h+=`<rect x="${116+j*72}" y="${38+i*46}" width="66" height="40" rx="8" fill="#fff" stroke="#dee2e6"/><text x="${149+j*72}" y="${64+i*46}" text-anchor="middle" font-size="15" font-family="JetBrains Mono" font-weight="700">${v}</text>`)});
+  h+=`<text x="220" y="276" text-anchor="middle" font-size="12" fill="#868e96">20 nombres… qui ressemble à qui ?</text>`;$('heat').innerHTML=h})();
+const MX=(x,s=1)=>({x:300+x*s,y:0});
+function plot(svg,W,H,sc,opts={}){const X=x=>W/2+x*sc,Y=y=>H/2-y*sc;let h=`<line x1="10" y1="${Y(0)}" x2="${W-10}" y2="${Y(0)}" stroke="#ced4da"/><line x1="${X(0)}" y1="10" x2="${X(0)}" y2="${H-10}" stroke="#ced4da"/>`;
+  if(opts.arrows)h+=opts.arrows(X,Y);
+  G.forEach((g,j)=>{const hl=opts.selC===j;h+=`<g data-c="${j}" style="cursor:pointer"><rect x="${X(g[0])-9}" y="${Y(g[1])-9}" width="18" height="18" rx="4" fill="${CC[j]}" stroke="${hl?'#1d2433':'#fff'}" stroke-width="${hl?3:1.5}"/><text x="${X(g[0])+(j===0||j===3?-13:13)}" y="${Y(g[1])+5}" text-anchor="${j===0||j===3?'end':'start'}" font-size="${opts.fs||14}" font-weight="900" fill="${CC[j]}">${C[j]}</text></g>`});
+  F.forEach((p,i)=>{const hl=opts.selR===i,dim=opts.dim&&opts.dim(i);h+=`<g data-r="${i}" style="cursor:pointer" opacity="${dim?.35:1}"><circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${opts.r?opts.r(i):10}" fill="#1c7ed6" stroke="${hl?'#1d2433':'#fff'}" stroke-width="${hl?3:2}"/><text x="${X(p[0])+(p[0]>0.5?-14:14)}" y="${Y(p[1])+(i===4?18:5)}" text-anchor="${p[0]>0.5?'end':'start'}" font-size="${opts.fs||14}" font-weight="800" fill="#1864ab">${R[i]}</text></g>`});
+  svg.innerHTML=h;return{X,Y}}
+plot($('mini'),440,280,190,{fs:12.5});
+
+/* ---- pies ---- */
+let ps=0;
+function arc(cx,cy,r,a0,a1){const L=a1-a0>Math.PI?1:0,x0=cx+r*Math.sin(a0),y0=cy-r*Math.cos(a0),x1=cx+r*Math.sin(a1),y1=cy-r*Math.cos(a1);return`M${cx} ${cy} L${x0} ${y0} A${r} ${r} 0 ${L} 1 ${x1} ${y1} Z`}
+function pies(){let h='';const all=[...N.map((r,i)=>[R[i],r,rs[i]]),['Moyenne',cs,n]];
+  all.forEach(([nm,r,t],k)=>{const cx=75+k*150,cy=100,rad=ps?Math.sqrt(t/(k===5?n:120))*55*(k===5?1:1):62;let a=0;
+    r.forEach((v,j)=>{const da=v/t*2*Math.PI;h+=`<path d="${arc(cx,cy,Math.min(rad,70),a,a+da)}" fill="${CC[j]}" stroke="#fff" stroke-width="2"/>`;if(!ps&&da>.45){const m=a+da/2;h+=`<text x="${cx+Math.min(rad,70)*.62*Math.sin(m)}" y="${cy-Math.min(rad,70)*.62*Math.cos(m)+4}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">${Math.round(v/t*100)}%</text>`}a+=da});
+    h+=`<text x="${cx}" y="200" text-anchor="middle" font-size="14.5" font-weight="900" fill="${k===5?'#0b7285':'#1d2433'}">${nm}</text><text x="${cx}" y="218" text-anchor="middle" font-size="11.5" fill="#868e96">${ps?'n = '+t:'100 %'}</text>`;
+    if(k===5)h+=`<line x1="${cx-75}" y1="20" x2="${cx-75}" y2="215" stroke="#ced4da" stroke-dasharray="4 4"/>`});
+  $('pies').innerHTML=h;$('legend').innerHTML=C.map((cn,j)=>`<span style="display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:.9rem;margin-right:10px"><i style="width:14px;height:14px;border-radius:4px;background:${CC[j]};display:inline-block"></i>${cn}</span>`).join('')}
+document.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{ps=+b.dataset.ps;press('[data-ps]',b);pies()});pies();
+
+/* ---- deviation ---- */
+let city=2;
+function dev(){$('cityB').innerHTML=R.map((r,i)=>`<button data-city="${i}" aria-pressed="${i===city}">${r}</button>`).join('');
+  let h='';const p=prof[city];
+  C.forEach((cn,j)=>{const y=20+j*62,ratio=p[j]/c[j],X=v=>130+v*500;
+    h+=`<text x="120" y="${y+30}" text-anchor="end" font-size="14" font-weight="900" fill="${CC[j]}">${cn}</text>`;
+    h+=`<rect x="130" y="${y+8}" width="${c[j]*500}" height="16" rx="4" fill="#ced4da"/><rect x="130" y="${y+28}" width="${p[j]*500}" height="20" rx="4" fill="${CC[j]}"/>`;
+    h+=`<text x="${134+Math.max(p[j],c[j])*500}" y="${y+43}" font-size="13" font-weight="900" fill="${ratio>1.15?'#2b8a3e':ratio<0.87?'#e03131':'#868e96'}">${f(p[j]*100,0)} % ${ratio>1.15?'▲ ×'+f(ratio,1):ratio<0.87?'▼ ×'+f(ratio,1):'≈'}</text>`});
+  h+=`<text x="130" y="286" font-size="12" fill="#5b6475"><tspan fill="#868e96" font-weight="800">gris</tspan> = moyenne du pays · <tspan font-weight="800">couleur</tspan> = ${R[city]}</text>`;
+  $('dev').innerHTML=h;
+  const hi=C.filter((_,j)=>p[j]/c[j]>1.15),lo=C.filter((_,j)=>p[j]/c[j]<0.87);
+  $('devO').innerHTML=`<b>${R[city]}</b> boit <b style="color:#2b8a3e">plus</b> que la moyenne : ${hi.join(', ')||'rien de marquant'}.<br>Elle boit <b style="color:#e03131">moins</b> : ${lo.join(', ')||'rien de marquant'}.<br><br>${city===4?'Annaba ressemble beaucoup à la moyenne : elle sera <b>près du centre</b> de la carte.':`Sur la carte, ${R[city]} sera <b>tirée vers</b> ${hi.join(' et ')}.`}<br><span class="mut">C'est le même « + / − » que le tableau des signes du χ².</span>`}
+$('cityB').addEventListener('click',e=>{const b=e.target.closest('[data-city]');if(b){city=+b.dataset.city;dev()}});dev();
+
+/* ---- distances ---- */
+const D=(i,k)=>prof[i].reduce((s,v,j)=>s+(v-prof[k][j])**2/c[j],0);
+let dp=[0,3];
+function dmat(){let h='';const mx=1.45;
+  R.forEach((r,i)=>{h+=`<text x="${150+i*62}" y="${28}" text-anchor="middle" font-size="11.5" font-weight="800" transform="rotate(-25 ${150+i*62} 28)">${r}</text><text x="110" y="${66+i*58}" text-anchor="end" font-size="12.5" font-weight="800">${r}</text>`;
+    R.forEach((_,k)=>{const d=D(i,k),a=d/mx,sel=(dp[0]===i&&dp[1]===k)||(dp[0]===k&&dp[1]===i);h+=`<g data-d="${i},${k}" style="cursor:pointer"><rect x="${120+k*62}" y="${40+i*58}" width="58" height="52" rx="8" fill="rgba(11,114,133,${i===k?0:.08+a*.85})" stroke="${sel?'#1d2433':'#fff'}" stroke-width="${sel?3:1}"/><text x="${149+k*62}" y="${71+i*58}" text-anchor="middle" font-size="12.5" font-family="JetBrains Mono" font-weight="700" fill="${a>.5?'#fff':'#1d2433'}">${i===k?'·':f(d,2)}</text></g>`})});
+  $('dmat').innerHTML=h;
+  const [i,k]=dp,t=C.map((_,j)=>(prof[i][j]-prof[k][j])**2/c[j]),d2=t.reduce((a,b)=>a+b);
+  $('dO').innerHTML=`<b>${R[i]} – ${R[k]}</b><br>`+C.map((cn,j)=>`<span style="color:${CC[j]};font-weight:800">${cn}</span> : (${f(prof[i][j],2)} − ${f(prof[k][j],2)})² / ${f(c[j],3)} = <b>${f(t[j],3)}</b>`).join('<br>')+`<br>d² = <b>${f(d2,3)}</b>, d = <b>${f(Math.sqrt(d2),3)}</b><br><span class="mut">${d2<.2?'Goûts très proches.':d2>1?'Goûts très différents.':'Goûts assez différents.'} Les plus proches : Alger – Constantine. Les plus éloignées : Oran – Tlemcen.</span>`}
+$('dmat').addEventListener('click',e=>{const g=e.target.closest('[data-d]');if(!g)return;const [i,k]=g.dataset.d.split(',').map(Number);if(i!==k){dp=[i,k];dmat()}});dmat();
+
+/* ---- inertie ---- */
+(function(){const tot=LAM.reduce((a,b)=>a+b),cont=R.map((_,i)=>rs[i]/n*prof[i].reduce((s,v,j)=>s+(v-c[j])**2/c[j],0));let h='';
+  const panel=(x0,title,items,col)=>{let s=`<text x="${x0}" y="24" font-size="13" font-weight="900" fill="#5b6475">${title}</text>`;
+    const sc=300/Math.max(...items.map(t=>t[1]));items.forEach(([nm,v,cl],k)=>{const y=40+k*40,w=v*sc;s+=`<text x="${x0+100}" y="${y+20}" text-anchor="end" font-size="14" font-weight="800">${nm}</text><rect x="${x0+108}" y="${y+4}" width="${w}" height="24" rx="5" fill="${cl}"/><text x="${x0+114+w}" y="${y+21}" font-size="13" font-family="JetBrains Mono" font-weight="700">${f(v*100,0)} %</text>`});return s};
+  const ci=cont.map((v,i)=>[R[i],v/tot,i===2?'#1c7ed6':'#74c0fc']).sort((a,b)=>b[1]-a[1]);
+  h+=panel(0,"QUI CRÉE L'INERTIE (villes)",ci);
+  h+=panel(470,'CE QUE MONTRE CHAQUE AXE',LAM.map((l,k)=>['axe '+(k+1),l/tot,['#0b7285','#3bc9db','#c5f6fa'][k]]));
+  h+=`<text x="578" y="190" font-size="12.5" fill="#5b6475">axe 1 + axe 2 = <tspan font-weight="900" fill="#0b7285">94,8 %</tspan></text>`;
+  h+=`<text x="0" y="262" font-size="14" font-weight="900">Inertie totale = Σλ = ${f(tot,3)} = χ² / n = 116,14 / 440</text><text x="0" y="282" font-size="12.5" fill="#5b6475">Tlemcen (avec son thé) porte à elle seule près de la moitié de l'inertie : elle va dominer l'axe 1.</text>`;
+  $('inert').innerHTML=h})();
+
+/* ---- carte ---- */
+let sr=null,sc=null;
+function map(){const ratio=(i,j)=>prof[i][j]/c[j];
+  const o={selR:sr,selC:sc,
+    arrows:(X,Y)=>{let a='';if(sr!==null)C.forEach((_,j)=>{const r=ratio(sr,j);if(r>1.15)a+=`<line x1="${X(F[sr][0])}" y1="${Y(F[sr][1])}" x2="${X(G[j][0])}" y2="${Y(G[j][1])}" stroke="${CC[j]}" stroke-width="${2+r*2}" stroke-dasharray="7 5" opacity=".75"/>`});
+      if(sc!==null)R.forEach((_,i)=>{const r=ratio(i,sc);if(r>1.15)a+=`<line x1="${X(F[i][0])}" y1="${Y(F[i][1])}" x2="${X(G[sc][0])}" y2="${Y(G[sc][1])}" stroke="${CC[sc]}" stroke-width="${2+r*2}" stroke-dasharray="7 5" opacity=".75"/>`});
+      a+=`<text x="590" y="${Y(0)-8}" text-anchor="end" font-size="12" font-weight="800" fill="#5b6475">axe 1 (63 %)</text><text x="${X(0)+8}" y="22" font-size="12" font-weight="800" fill="#5b6475">axe 2 (31,8 %)</text>`;return a},
+    dim:i=>i===4};
+  plot($('map'),600,470,330,o);
+  if(sr!==null){const p=prof[sr];$('mapO').innerHTML=`<b>${R[sr]}</b> : ${C.map((cn,j)=>{const r=ratio(sr,j);return`<span style="color:${CC[j]};font-weight:800">${cn}</span> ${f(p[j]*100,0)} % ${r>1.15?'<b style="color:#2b8a3e">▲</b>':r<.87?'<b style="color:#e03131">▼</b>':'≈'}`}).join(' · ')}<br>Les pointillés relient ${R[sr]} aux boissons qu'elle boit <b>plus que la moyenne</b> : c'est vers elles qu'elle est tirée.<br><span class="mut">Qualité de représentation (cos² sur le plan) : <b>${f((COS2[sr][0]+COS2[sr][1])*100,0)} %</b>${sr===4?' : mal représentée, ne pas sur-interpréter sa position.':'.'}</span>`}
+  else if(sc!==null){$('mapO').innerHTML=`<b style="color:${CC[sc]}">${C[sc]}</b> : relié aux villes qui en boivent plus que la moyenne (${R.filter((_,i)=>ratio(i,sc)>1.15).join(', ')}).`}
+  else $('mapO').innerHTML='<b>Axe 1</b> (gauche ↔ droite) : <b>Thé</b> et <b>Tlemcen</b> tout à droite, les autres à gauche. <b>Axe 2</b> (haut ↔ bas) : <b>Café</b> en haut avec Alger et Constantine, <b>Jus/Soda</b> en bas avec Oran.<br>Clique une ville pour voir ce qui la tire.'}
+$('map').addEventListener('click',e=>{const r=e.target.closest('[data-r]'),cc=e.target.closest('[data-c]');if(r){sr=+r.dataset.r;sc=null}else if(cc){sc=+cc.dataset.c;sr=null}map()});
+$('mapReset').onclick=()=>{sr=sc=null;map()};map();
+
+/* ---- contributions ---- */
+let ax=0;
+function ctr(){let h='';const bl=(D,names,cols,x0,mean,t)=>{let s=`<text x="${x0}" y="20" font-size="13.5" font-weight="900">${t}</text>`;const S=names.map((nm,i)=>[nm,D[i][ax],cols?cols[i]:'#1c7ed6']).sort((a,b)=>b[1]-a[1]);
+    S.forEach(([nm,v,col],i)=>{const y=32+i*40,w=v*230,big=v>mean;s+=`<text x="${x0+88}" y="${y+22}" text-anchor="end" font-size="13" font-weight="${big?900:600}">${nm}</text><rect x="${x0+96}" y="${y+6}" width="${Math.max(w,2)}" height="24" rx="5" fill="${big?col:'#ced4da'}"/><text x="${x0+100+Math.max(w,2)}" y="${y+23}" font-size="12" font-family="JetBrains Mono" font-weight="700">${f(v*100,0)} %</text>`});
+    s+=`<line x1="${x0+96+mean*230}" y1="28" x2="${x0+96+mean*230}" y2="${36+S.length*40}" stroke="#1d2433" stroke-dasharray="4 3"/>`;return s};
+  h+=bl(CTRC,C,CC,0,1/4,'Boissons')+bl(CTRR,R,null,300,1/5,'Villes');$('ctr').innerHTML=h;
+  $('ctrO').innerHTML=ax===0?'<b>Axe 1</b> : le <b>Thé</b> (72 %) et <b>Tlemcen</b> (65 %) le fabriquent presque seuls.<br>→ axe « <b>thé</b> » : Tlemcen d\'un côté, le reste du pays de l\'autre.':'<b>Axe 2</b> : le <b>Café</b> (64 %) d\'un côté, <b>Jus et Soda</b> de l\'autre ; <b>Oran</b>, <b>Constantine</b> et <b>Alger</b> le construisent.<br>→ axe « <b>café</b> contre <b>jus/soda</b> ».<br><span class="mut">Annaba contribue presque à rien (1–2 %) : elle est « moyenne ».</span>'}
+document.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{ax=+b.dataset.ax;press('[data-ax]',b);ctr()});ctr();
+
+/* ---- cours ---- */
+(function(){const CO=[['Très bon',-.4316,.5512],['Bon',-.4633,.4770],['Moyen',-.3181,.1362],['Mauvais',-.2191,-.2437],['Très mauvais',-.2887,-.4573],['Sans avis',.0755,-.0708],['Inconnue',.7742,.0530]];
+  const RO=[['e1',-.1624,-.1974],['e2',-.6010,.5284],['e3',.0021,-.3391],['e4',-.3275,-.2209],['e5',-.5549,-.2041],['e6',-.4404,-.2575],['e7',.2388,-.1839],['e8',-.0803,.1078],['e9',.6480,.0878],['e10',.9387,.1705],['e11',.6650,.0912],['e12',-.4568,.4960],['e13',.1300,-.0809]];
+  const OFF={e2:[-1,4],e12:[-1,18],'Très bon':[1,-6],Bon:[1,10],e9:[-1,20],e11:[-1,-8],e10:[-1,-6],Inconnue:[0,0],e5:[-1,4],e6:[1,16],e4:[1,-6],'Sans avis':[1,-8],e13:[1,14]};
+  const X=x=>300+x*265,Y=y=>215-y*290;let h=`<line x1="10" y1="${Y(0)}" x2="590" y2="${Y(0)}" stroke="#ced4da"/><line x1="${X(0)}" y1="10" x2="${X(0)}" y2="420" stroke="#ced4da"/>`;
+  h+=`<text x="20" y="${Y(0)-8}" font-size="12" font-weight="800" fill="#0b7285">← connues</text><text x="585" y="${Y(0)+18}" text-anchor="end" font-size="12" font-weight="800" fill="#0b7285">peu connues →</text><text x="${X(0)+8}" y="24" font-size="12" font-weight="800" fill="#2b8a3e">↑ bien appréciées</text><text x="${X(0)+8}" y="414" font-size="12" font-weight="800" fill="#e03131">↓ mal appréciées</text>`;
+  const lab=(d,r,col,fw)=>{const o=OFF[d[0]]||[1,4];return`<text x="${X(d[1])+o[0]*(r+3)}" y="${Y(d[2])+(o[0]===0?r+15:o[1])}" text-anchor="${o[0]<0?'end':o[0]===0?'middle':'start'}" font-size="11.5" font-weight="${fw}" fill="${col}">${d[0]}</text>`};
+  RO.forEach(d=>h+=`<circle cx="${X(d[1])}" cy="${Y(d[2])}" r="7" fill="#1c7ed6" stroke="#fff" stroke-width="1.5"/>`+lab(d,7,'#1864ab',700));
+  CO.forEach(d=>h+=`<rect x="${X(d[1])-7}" y="${Y(d[2])-7}" width="14" height="14" rx="3" fill="#e8590c" stroke="#fff" stroke-width="1.5"/>`+lab(d,7,'#e8590c',900));
+  $('course').innerHTML=h})();
+}
+</script>
+</body>
+</html>

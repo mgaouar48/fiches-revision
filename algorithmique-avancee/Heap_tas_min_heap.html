@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le tas (Heap) : min-heap pas à pas</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--mute:#5b6475;--pl:#e3e6ec;--pl2:#f4f5f8;--bg:#fff;--page:#fbfaf7;--y:#ffe066;--b:#1c7ed6;--okc:#2b8a3e;--bad:#c92a2a;--rem:#f08c00;--rec:#7048e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1120px;margin:0 auto;padding:0 20px}
+h1{font-size:2.1rem;line-height:1.12;margin:0 0 8px;font-weight:800}
+h2{font-size:1.4rem;line-height:1.2;margin:0 0 12px;font-weight:800;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;min-width:32px;height:30px;padding:0 8px;border-radius:15px;background:var(--ink);color:#fff;font-size:.95rem;flex:none}
+h3{font-size:1.06rem;margin:18px 0 6px;font-weight:700}
+p{margin:0 0 10px;max-width:80ch}
+section{padding:12px 0}
+.in{background:var(--bg);border:1px solid var(--pl);border-radius:14px;padding:22px 24px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px;align-items:start}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.idea{border-left:5px solid var(--b);background:#eef5fd;border-radius:10px;padding:12px 16px;margin:4px 0 12px}
+.idea p:last-child{margin-bottom:0}
+.rem{border:2px dashed var(--rem);border-radius:12px;padding:12px 14px;margin:12px 0;background:#fffaf2}
+.rem .k,.app .k{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--rem);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.app{border:2px solid #8ce99a;border-radius:12px;padding:12px 14px;margin:12px 0;background:#f4fcf5}.app .k{background:var(--okc)}
+.pt{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--pl2);margin:8px 0}
+.pt b.k{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--ink);color:#fff}
+pre{font-family:"JetBrains Mono",monospace;font-size:.8rem;background:#1d2433;color:#e9ecef;border-radius:10px;padding:10px 0;margin:0;overflow-x:auto;line-height:1.55}
+pre .l{display:block;padding:0 12px;white-space:pre;border-left:4px solid transparent}
+pre .l.on{background:#5c4a00;border-left-color:var(--y);color:#fff}
+pre .c{color:#8ce99a}
+.mono{font-family:"JetBrains Mono",monospace;font-size:.9em}
+button{font:inherit;font-size:15px;font-weight:600;min-height:38px;padding:0 12px;border:1px solid var(--pl);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+input[type=number]{font:inherit;width:84px;min-height:38px;border:1px solid var(--pl);border-radius:9px;padding:0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.lbl{font-size:.85rem;color:var(--mute);font-weight:700;margin-right:2px}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--pl2);border-radius:12px;padding:8px 10px;margin:10px 0}
+.player input[type=range]{flex:1;min-width:140px;accent-color:var(--ink)}
+.player .cnt{font-family:"JetBrains Mono",monospace;font-size:.85rem;color:var(--mute);min-width:96px;text-align:right}
+.tgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.tgrid{grid-template-columns:minmax(0,1fr)}}
+.fig{background:var(--pl2);border-radius:12px;padding:10px}
+svg{display:block;width:100%;height:auto}svg text{font-family:"Source Sans 3",sans-serif}
+.arr{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+.arr .cell{min-width:44px;text-align:center;border:1.5px solid var(--ink);border-radius:7px;background:#fff;padding:2px 4px;cursor:default}
+.arr .cell b{display:block;font-size:1.05rem}
+.arr .cell small{display:block;font-family:"JetBrains Mono",monospace;font-size:.7rem;color:var(--mute)}
+.arr .cell i{display:block;font-style:normal;font-size:.68rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px}
+.click .cell{cursor:pointer}
+.msg{background:#fff3bf;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:.98rem;min-height:64px}
+.msg.fin{background:#d3f9d8}
+.status{font-size:.88rem;margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);vertical-align:-1px;margin-right:4px}
+table{border-collapse:collapse;margin:8px 0;font-size:.95rem}td,th{padding:6px 10px;border-bottom:1px solid var(--pl);text-align:left;vertical-align:top}th{font-weight:700}
+.scroll{overflow-x:auto}
+.out{font-size:.98rem;line-height:1.7}
+.hl{background:var(--y);padding:0 4px;border-radius:3px;font-weight:700}
+.mut{color:var(--mute);font-size:.92rem}
+.chip{display:inline-block;font-family:"JetBrains Mono",monospace;font-size:.85rem;background:#ffc9c9;border-radius:6px;padding:1px 7px;margin:2px}
+.sig{margin-top:26px;padding-top:14px;border-top:1px solid var(--pl);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<header style="padding:34px 0 10px"><div class="w">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+<h1>Le tas (Heap) : comprendre le min-heap</h1>
+<p class="mut" style="font-size:17px">Algorithmique avancée. Les paradigmes du cours avec l'arbre et la liste côte à côte, le tas comparé à l'ABR, puis l'implémentation du min-heap : <b>insertKey</b> et <b>removeMin</b> exécutés pas à pas, avec heapifyUp et heapifyDown.</p>
+</div></header>
+
+<!-- 1 -->
+<section id="s1"><div class="w"><div class="in">
+<h2><span class="n">1</span>Quelques paradigmes de programmation</h2>
+<div class="g2">
+<div>
+<div class="pt"><b class="k">1</b><div>Un tas (heap) est un <b>arbre binaire équilibré</b>, rempli <b>niveau par niveau, de gauche à droite</b> : aucun trou, seul le dernier niveau peut être incomplet (et il se remplit par la gauche).</div></div>
+<div class="pt"><b class="k">2</b><div>La valeur de chaque nœud est le <b>min</b> (ou le <b>max</b>) de tous ses descendants : on parle de <b>min-heap</b> ou de <b>max-heap</b>. Donc le min (ou le max) est toujours à la racine.</div></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
+<div class="fig"><svg id="smin" viewBox="0 0 300 200"></svg><p class="mut" style="margin:4px 0 0;text-align:center"><b>min-heap</b> : chaque parent ≤ ses fils</p></div>
+<div class="fig"><svg id="smax" viewBox="0 0 300 200"></svg><p class="mut" style="margin:4px 0 0;text-align:center"><b>max-heap</b> : chaque parent ≥ ses fils</p></div>
+</div>
+</div>
+<div class="rem"><span class="k">Attention</span><br>La règle ne compare un nœud qu'à <b>ses descendants</b>, jamais à ses frères ou cousins. Dans le min-heap ci-dessus, le 7 (à gauche) est plus grand que le 5 (à droite, un niveau plus bas) : c'est autorisé. Un tas n'est <b>pas trié</b>, il garantit seulement que le min est en haut.</div>
+
+<div class="pt"><b class="k">3</b><div>Un tas peut être représenté par une <b>liste heap</b> dont <span class="mono">heap[0]</span> est la racine (le min ou le max). On lit l'arbre <b>niveau par niveau, de gauche à droite</b>, et on range les valeurs dans cet ordre.</div></div>
+<div class="pt"><b class="k">4</b><div>Propriétés des clés (indices) : <span class="mono">heap[(i − 1)//2]</span> donne le <b>père</b> du nœud i ; <span class="mono">heap[2*i + 1]</span> son <b>fils gauche</b> ; <span class="mono">heap[2*i + 2]</span> son <b>fils droit</b>.</div></div>
+<h3>Manipule : clique sur un nœud ou une case de la liste</h3>
+<div class="tgrid">
+<div class="fig"><svg id="ix"></svg><div class="arr click" id="ixa"></div>
+<div class="legend"><span><i style="background:#ffe066"></i>nœud i</span><span><i style="background:#e5dbff"></i>père</span><span><i style="background:#c5f6fa"></i>fils gauche</span><span><i style="background:#d3f9d8"></i>fils droit</span></div></div>
+<div class="fig out" id="ixo"></div>
+</div>
+<div class="idea"><p><b>Pourquoi ces formules marchent.</b> Chaque niveau contient deux fois plus de cases que le précédent, et chaque nœud a exactement 2 places de fils, rangées à la suite. Le nœud i a donc ses fils juste après les fils des nœuds 0 à i − 1, qui en occupent 2i : on tombe sur les cases 2i + 1 et 2i + 2. Le père fait le chemin inverse : on enlève 1, puis on divise par 2 (division entière, qui donne le même père aux deux fils).</p></div>
+
+<div class="pt"><b class="k">5</b><div>Les opérations basiques ont une complexité <b>logarithmique</b>. Comme l'arbre est rempli sans trou, sa hauteur est ⌊log₂ n⌋ : avec 15 éléments, 4 niveaux ; avec 1 000 000, seulement 20. Insérer ou retirer ne fait monter ou descendre un élément que le long d'<b>une seule branche</b> : au plus log₂ n échanges.</div></div>
+<div class="pt"><b class="k">6</b><div>Après chaque modification, on applique une opération <b>heapify</b> pour garder les propriétés du tas : <b>heapifyUp</b> (l'élément remonte) après une insertion, <b>heapifyDown</b> (l'élément descend) après une suppression du min.</div></div>
+</div></div></section>
+
+<!-- 2 -->
+<section id="s2"><div class="w"><div class="in">
+<h2><span class="n">2</span>Heaps vs arbre binaire de recherche (ABR)</h2>
+<div class="g2">
+<div>
+<p>• Un <b>ABR</b> sert à trouver efficacement <b>chacune</b> de ses valeurs.</p>
+<p>• Un <b>heap</b> sert à trouver efficacement <b>uniquement le min/max</b> de ses valeurs.</p>
+<div class="row"><span class="lbl">Chercher :</span><button data-s="1">1 (le min)</button><button data-s="5" class="pri">5</button><button data-s="7">7</button></div>
+<div class="fig out" id="vso"></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
+<div class="fig"><svg id="vabr" viewBox="0 0 300 200"></svg><p class="mut" style="margin:4px 0 0;text-align:center"><b>ABR</b> : gauche &lt; nœud &lt; droite</p></div>
+<div class="fig"><svg id="vheap" viewBox="0 0 300 200"></svg><p class="mut" style="margin:4px 0 0;text-align:center"><b>min-heap</b> : parent ≤ fils</p></div>
+</div>
+</div>
+<h3>Exemples d'applications</h3>
+<div class="g3">
+<div class="pt" style="margin:0"><b class="k">→</b><div><b>Gestion de priorités</b> en général (on parle aussi de <b>liste de priorité</b>) : on sort toujours l'élément le plus prioritaire.</div></div>
+<div class="pt" style="margin:0"><b class="k">→</b><div><b>Demandes de soin médical</b> reçues en temps réel : on exécute les plus urgentes en premier (voir la section 4).</div></div>
+<div class="pt" style="margin:0"><b class="k">→</b><div><b>Gestion d'évènements</b> : on s'occupe d'abord des évènements les plus proches (la clé est la date).</div></div>
+</div>
+</div></div></section>
+
+<!-- 3 -->
+<section id="s3"><div class="w"><div class="in">
+<h2><span class="n">3</span>Implémentation d'un min-heap</h2>
+<div class="g2">
+<pre id="cskel"></pre>
+<div>
+<div class="idea"><p>Le tas est <b>une simple liste</b> <span class="mono">self.minheap</span>. Les trois fonctions d'indices sont les formules du point 4, et <span class="mono">swap</span> échange deux cases de la liste, ce qui revient à échanger deux nœuds de l'arbre.</p></div>
+<div class="idea" style="border-left-color:var(--okc);background:#f4fcf5"><p><b>insertKey = la bulle qui remonte.</b> On ajoute la clé à la fin de la liste : c'est la seule place libre qui garde l'arbre sans trou. Puis <b>heapifyUp</b> : tant que la clé est plus petite que son père, on les échange. Elle remonte comme une bulle jusqu'à trouver un père plus petit, ou jusqu'à la racine.</p></div>
+<div class="idea" style="border-left-color:var(--rem);background:#fffaf2"><p><b>removeMin = le caillou qui coule.</b> Le min est en <span class="mono">heap[0]</span>. Pour boucher le trou sans casser la forme, on met à la racine le <b>dernier</b> élément (la seule feuille qu'on peut enlever sans créer de trou). Il est sûrement trop grand pour être en haut, donc <b>heapifyDown</b> : on le compare à ses deux fils et on l'échange avec <b>le plus petit des deux</b>, tant qu'il est plus grand qu'un fils. Il coule comme un caillou.</p></div>
+</div>
+</div>
+<h3>Manipule : insère et retire, puis avance pas à pas</h3>
+<div id="hp"></div>
+<div class="rem"><span class="k">Pourquoi le plus petit des deux fils ?</span><br>Dans heapifyDown, si on échangeait avec le plus grand fils, celui-ci deviendrait le père du plus petit : la règle « parent ≤ fils » serait cassée. Avec le plus petit, le nouveau père est ≤ à l'autre fils. C'est le rôle de <span class="mono">minIndex</span>, qui part de i et garde l'indice de la plus petite des trois valeurs (le nœud, le fils gauche, le fils droit).</div>
+<div class="scroll"><table>
+<tr><th>Opération</th><th>Ce qui se passe</th><th>Complexité</th></tr>
+<tr><td>Lire le min</td><td>heap[0]</td><td>O(1)</td></tr>
+<tr><td>insertKey</td><td>append puis heapifyUp : au plus une remontée par niveau</td><td>O(log n)</td></tr>
+<tr><td>removeMin</td><td>dernier → racine, puis heapifyDown : au plus une descente par niveau</td><td>O(log n)</td></tr>
+</table></div>
+</div></div></section>
+
+<!-- 4 -->
+<section id="s4"><div class="w"><div class="in">
+<h2><span class="n">4</span>Application : les urgences médicales</h2>
+<p>Chaque patient arrive avec une clé de priorité : <b>1 = le plus urgent</b>. Le min-heap garde toujours le plus urgent à la racine, quel que soit l'ordre d'arrivée. « Soigner » = removeMin.</p>
+<div id="er"></div>
+</div></div></section>
+
+<section><div class="w"><div class="in">
+<h2><span class="n">✓</span>À relire la veille</h2>
+<ol style="margin:0;padding-left:22px">
+<li style="margin:6px 0"><b>Tas</b> = arbre binaire rempli niveau par niveau de gauche à droite + chaque parent ≤ ses descendants (min-heap) ou ≥ (max-heap).</li>
+<li style="margin:6px 0"><b>Liste</b> : heap[0] = racine ; père (i − 1)//2 ; fils gauche 2i + 1 ; fils droit 2i + 2.</li>
+<li style="margin:6px 0"><b>insertKey</b> : append à la fin, puis heapifyUp (échanger avec le père tant que plus petit).</li>
+<li style="margin:6px 0"><b>removeMin</b> : garder heap[0], mettre le dernier à la racine, puis heapifyDown (échanger avec le plus petit fils tant que plus grand).</li>
+<li style="margin:6px 0"><b>Complexité</b> : hauteur log₂ n → insertKey et removeMin en O(log n), lire le min en O(1).</li>
+<li style="margin:6px 0"><b>Heap vs ABR</b> : l'ABR retrouve n'importe quelle valeur, le heap seulement le min/max (file de priorité).</li>
+</ol>
+</div>
+<div class="sig"><span class="mut">Fiche de révision : Algorithmique avancée, le tas (heap)</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const K=x=>typeof x==='object'?x.k:x;
+const LB=x=>typeof x==='object'?x.lab:'';
+const COL={cur:'#ffe066',cmp:'#d0ebff',new:'#d3f9d8',out:'#ffc9c9',par:'#e5dbff',l:'#c5f6fa',r:'#d3f9d8',path:'#ffe066',dim:'#f1f3f5'};
+
+/* ---------- dessin d'un tas (liste → arbre) ---------- */
+function pos(i,W){const d=Math.floor(Math.log2(i+1)),p=i-(2**d-1);return [16+(p+0.5)*(W-32)/2**d,30+d*62]}
+function drawHeap(svg,a,o={}){
+  const W=o.W||640,n=a.length,depth=n?Math.floor(Math.log2(n))+1:1,H=o.H||(30+(Math.max(depth,o.minD||1)-1)*62+(o.labels?44:30));
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const hl=o.hl||{},r=o.r||17;let h='';
+  for(let i=1;i<n;i++){const p=(i-1)>>1,[x1,y1]=pos(p,W),[x2,y2]=pos(i,W),bad=o.viol&&(o.max?K(a[p])<K(a[i]):K(a[p])>K(a[i]));
+    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${bad?'#c92a2a':'#1d2433'}" stroke-width="${bad?3.5:1.8}" ${bad?'stroke-dasharray="6 4"':''}/>`;
+    if(o.side){h+=`<text x="${(x1+x2)/2+(i%2?-10:10)}" y="${(y1+y2)/2}" text-anchor="middle" font-size="11" fill="#868e96">${i%2?'g':'d'}</text>`}}
+  for(let i=0;i<n;i++){const [x,y]=pos(i,W),c=COL[hl[i]]||'#fff';
+    h+=`<g data-i="${i}" style="${o.click?'cursor:pointer':''}"><circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#1d2433" stroke-width="${hl[i]==='cur'?3:2}"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="${r>15?17:15}" font-weight="800" fill="#1d2433">${K(a[i])}</text>`;
+    if(o.idx)h+=`<text x="${x}" y="${y-r-4}" text-anchor="middle" font-size="11" font-family="JetBrains Mono" fill="#868e96">[${i}]</text>`;
+    if(o.labels&&LB(a[i]))h+=`<text x="${x}" y="${y+r+13}" text-anchor="middle" font-size="11" fill="#495057">${esc(LB(a[i]).slice(0,14))}</text>`;
+    h+='</g>'}
+  if(o.extra)h+=o.extra;
+  svg.innerHTML=h;
+}
+function arrHTML(a,hl={}){return a.map((x,i)=>`<div class="cell" data-i="${i}" style="background:${COL[hl[i]]||'#fff'}"><small>[${i}]</small><b>${K(x)}</b>${LB(x)?`<i>${esc(LB(x))}</i>`:''}</div>`).join('')||'<span class="mut">liste vide : []</span>'}
+
+/* point 1-2 */
+drawHeap($('smin'),[1,7,2,8,9,5,3],{W:300,H:180,r:15});
+drawHeap($('smax'),[9,8,5,2,7,1,3],{W:300,H:180,r:15,max:true});
+
+/* point 3-4 : explorateur d'indices */
+const IX=[1,3,2,7,4,5,8,9,10,6];let ixi=1;
+function ix(){
+  const n=IX.length,p=ixi>0?(ixi-1)>>1:null,l=2*ixi+1,r=2*ixi+2,hl={[ixi]:'cur'};
+  if(p!==null)hl[p]='par';if(l<n)hl[l]='l';if(r<n)hl[r]='r';
+  drawHeap($('ix'),IX,{W:560,hl,idx:true,click:true,side:true});
+  $('ixa').innerHTML=arrHTML(IX,hl);
+  $('ixo').innerHTML=`<b>Nœud i = ${ixi}</b>, valeur heap[${ixi}] = <span class="hl">${IX[ixi]}</span><br><br>`+
+   `<b>Père</b> : (i − 1)//2 = (${ixi} − 1)//2 = ${ixi>0?`${ixi-1}//2 = <b>${p}</b> → heap[${p}] = ${IX[p]}`:'−1//2 → <b>pas de père</b> : i = 0 est la racine'}<br>`+
+   `<b>Fils gauche</b> : 2i + 1 = 2×${ixi} + 1 = <b>${l}</b> → ${l<n?`heap[${l}] = ${IX[l]}`:`${l} ≥ len = ${n} : <b>pas de fils gauche</b>`}<br>`+
+   `<b>Fils droit</b> : 2i + 2 = 2×${ixi} + 2 = <b>${r}</b> → ${r<n?`heap[${r}] = ${IX[r]}`:`${r} ≥ len = ${n} : <b>pas de fils droit</b>`}<br><br>`+
+   `<span class="mut">Un indice qui dépasse la longueur de la liste veut dire : ce fils n'existe pas. C'est exactement le test <span class="mono">left_child_index &lt; len(...)</span> de heapifyDown.</span>`;
+}
+$('ix').addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g){ixi=+g.dataset.i;ix()}});
+$('ixa').addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g){ixi=+g.dataset.i;ix()}});
+ix();
+
+/* section 2 : ABR vs heap */
+const ABR=[4,2,6,1,3,5,7],HP=[1,3,2,7,4,5,6];
+function vs(t){
+  const ha={},hh={};let i=0,path=[];
+  while(i<7){path.push(ABR[i]);ha[i]='cur';if(ABR[i]===t)break;i=t<ABR[i]?2*i+1:2*i+2}
+  const j=HP.indexOf(t);
+  if(t===1)hh[0]='cur';else{for(let k=0;k<=j;k++)hh[k]='cmp';hh[j]='cur'}
+  drawHeap($('vabr'),ABR,{W:300,H:180,r:15,hl:ha});drawHeap($('vheap'),HP,{W:300,H:180,r:15,hl:hh});
+  document.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('pri',+b.dataset.s===t));
+  $('vso').innerHTML=`<b>Dans l'ABR</b> : à chaque nœud on sait de quel côté aller (plus petit → gauche, plus grand → droite). Chemin : ${path.join(' → ')}, soit ${path.length} nœud${path.length>1?'s':''} regardé${path.length>1?'s':''} (au plus la hauteur).<br><br>`+
+   (t===1?`<b>Dans le heap</b> : le min est <b>toujours</b> en heap[0]. Un seul accès, sans chercher.`:`<b>Dans le heap</b> : la règle parent ≤ fils ne dit pas de quel côté se trouve ${t}. Il faut regarder les cases une par une : ici ${j+1} cases (en bleu) avant de trouver ${t}, et jusqu'à n dans le pire cas. Le heap n'est pas fait pour ça.`);
+}
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>vs(+b.dataset.s)));
+vs(5);
+
+/* section 3 : code */
+const SKEL=['class MinHeap:','    def __init__(self):','        self.minheap = []','','    def parentIndex(self, i):','        return (i - 1) // 2','','    def leftChildIndex(self, i):','        return 2 * i + 1','','    def rightChildIndex(self, i):','        return 2 * i + 2','','    def swap(self, i, j):','        self.minheap[i], self.minheap[j] = \\','            self.minheap[j], self.minheap[i]'];
+const CINS=['def insertKey(self, key):','    self.minheap.append(key)','    self.heapifyUp(len(self.minheap) - 1)','','def heapifyUp(self, i):','    if (i > 0 and self.minheap[i]','            < self.minheap[self.parentIndex(i)]):','        self.swap(i, self.parentIndex(i))','        self.heapifyUp(self.parentIndex(i))'];
+const CREM=['def removeMin(self):','    if not self.minheap:','        return None','    if len(self.minheap) == 1:','        return self.minheap.pop()','    minKey = self.minheap[0]','    self.minheap[0] = self.minheap.pop()','    self.heapifyDown(0)','    return minKey','','def heapifyDown(self, i):','    minIndex = i','    left_child_index = self.leftChildIndex(i)','    right_child_index = self.rightChildIndex(i)','    if (left_child_index < len(self.minheap) and','        self.minheap[left_child_index] < self.minheap[i]):','        minIndex = left_child_index','    if (right_child_index < len(self.minheap) and','        self.minheap[right_child_index] < self.minheap[minIndex]):','        minIndex = right_child_index','    if minIndex != i:','        self.swap(i, minIndex)','        self.heapifyDown(minIndex)'];
+const codeHTML=c=>c.map(l=>`<span class="l">${esc(l).replace(/(#.*)$/,'<span class="c">$1</span>')}</span>`).join('');
+$('cskel').innerHTML=codeHTML(SKEL);
+const L=(c,s)=>{const i=c.findIndex(x=>x.includes(s));if(i<0)throw new Error(s);return i};
+
+/* ---------- génération des étapes ---------- */
+const nm=x=>LB(x)?`${K(x)} (${LB(x)})`:String(K(x));
+function framesInsert(a0,key){
+  const a=a0.slice(),F=[];const fr=(hl,line,msg,extra={})=>F.push({a:a.slice(),hl,line,msg,...extra});
+  a.push(key);let i=a.length-1;
+  fr({[i]:'new'},[0,1],`<b>append</b> : ${nm(key)} va à la fin de la liste, case [${i}]. Dans l'arbre, c'est la prochaine place libre du dernier niveau (de gauche à droite) : la forme reste sans trou.`);
+  fr({[i]:'new'},2,`On appelle <b>heapifyUp(${i})</b> sur la nouvelle case.`);
+  let sw=0;
+  while(true){
+    if(i===0){fr({0:'cur'},5,`i = 0 : ${nm(a[0])} est arrivé à la <b>racine</b>, il n'a plus de père. On s'arrête.`);break}
+    const p=(i-1)>>1;
+    if(K(a[i])<K(a[p])){
+      fr({[i]:'cur',[p]:'cmp'},[5,6],`heapifyUp(${i}) : père = (${i} − 1)//2 = ${p}. Est-ce que ${K(a[i])} &lt; ${K(a[p])} ? <b>Oui</b> : la bulle est plus petite que son père, elle doit monter.`);
+      [a[i],a[p]]=[a[p],a[i]];sw++;
+      fr({[p]:'cur',[i]:'cmp'},7,`<b>swap(${i}, ${p})</b> : ${nm(a[p])} monte en case [${p}], ${nm(a[i])} descend en case [${i}]. On continue avec heapifyUp(${p}).`);
+      i=p;
+    }else{fr({[i]:'cur',[p]:'cmp'},[5,6],`heapifyUp(${i}) : père = (${i} − 1)//2 = ${p}. Est-ce que ${K(a[i])} &lt; ${K(a[p])} ? <b>Non</b> : le père est plus petit, ${nm(a[i])} est à sa place. On s'arrête.`);break}
+  }
+  const h=Math.floor(Math.log2(a.length));
+  F.push({a:a.slice(),hl:{[i]:'new'},line:-1,fin:true,msg:`<b>Inséré.</b> ${sw} échange${sw>1?'s':''} pour ${a.length} éléments (hauteur ⌊log₂ ${a.length}⌋ = ${h} : jamais plus de ${h} échanges). Le min est en heap[0] = ${nm(a[0])}.`});
+  return {F,a};
+}
+function framesRemove(a0){
+  const a=a0.slice(),F=[];const fr=(hl,line,msg,extra={})=>F.push({a:a.slice(),hl,line,msg,...extra});
+  if(!a.length){fr({},[1,2],'La liste est vide : <b>return None</b>.');F[F.length-1].fin=true;return {F,a,out:null}}
+  if(a.length===1){const m=a.pop();fr({},[3,4],`Un seul élément : <b>pop()</b> l'enlève et le renvoie, ${nm(m)}.`,{out:m});F[F.length-1].fin=true;return {F,a,out:m}}
+  const m=a[0];
+  fr({0:'out'},5,`<b>minKey = heap[0] = ${nm(m)}</b> : le min est toujours à la racine. On le garde de côté.`,{out:m});
+  const last=a.length-1;
+  fr({0:'out',[last]:'new'},6,`Il faut boucher le trou de la racine sans créer de trou ailleurs : on prend le <b>dernier</b> élément, ${nm(a[last])} (case [${last}]).`,{out:m});
+  a[0]=a.pop();
+  fr({0:'cur'},6,`<b>heap[0] = heap.pop()</b> : ${nm(a[0])} est maintenant à la racine. Il est sûrement trop grand pour être en haut (traits rouges).`,{out:m});
+  let i=0,sw=0;
+  while(true){
+    const l=2*i+1,r=2*i+2,n=a.length;let mi=i;const hl={[i]:'cur'};
+    if(l<n)hl[l]='cmp';if(r<n)hl[r]='cmp';
+    let t=`heapifyDown(${i}) : fils gauche ${l}, fils droit ${r}. `;
+    if(l>=n){fr(hl,[14,15],t+`${l} ≥ ${n} : <b>pas de fils</b>, ${nm(a[i])} est une feuille. On s'arrête.`,{out:m});break}
+    if(K(a[l])<K(a[i])){mi=l;t+=`${K(a[l])} &lt; ${K(a[i])} → minIndex = ${l}. `}else t+=`${K(a[l])} ≥ ${K(a[i])} → minIndex reste ${i}. `;
+    if(r<n){if(K(a[r])<K(a[mi])){t+=`${K(a[r])} &lt; ${K(a[mi])} → minIndex = ${r}.`;mi=r}else t+=`${K(a[r])} ≥ ${K(a[mi])} → minIndex reste ${mi}.`}else t+=`${r} ≥ ${n} : pas de fils droit.`;
+    fr(hl,[11,19],t,{out:m});
+    if(mi===i){fr({[i]:'cur'},20,`minIndex == i : ${nm(a[i])} est plus petit que ses fils, il est à sa place. On s'arrête.`,{out:m});break}
+    const before=a[i];[a[i],a[mi]]=[a[mi],a[i]];sw++;
+    fr({[mi]:'cur',[i]:'new'},[20,22],`<b>swap(${i}, ${mi})</b> : ${nm(before)} coule en case [${mi}], le plus petit fils ${nm(a[i])} remonte en [${i}]. On continue avec heapifyDown(${mi}).`,{out:m});
+    i=mi;
+  }
+  const h=a.length?Math.floor(Math.log2(a.length)):0;
+  F.push({a:a.slice(),hl:{0:'new'},line:8,fin:true,out:m,msg:`<b>return minKey = ${nm(m)}.</b> ${sw} échange${sw>1?'s':''} (au plus la hauteur, ${h}). Nouveau min : heap[0] = ${a.length?nm(a[0]):'aucun'}.`});
+  return {F,a,out:m};
+}
+
+/* ---------- widget tas pas à pas ---------- */
+function heapWidget(el,cfg){
+  el.innerHTML=`<div class="row">${cfg.controls}</div>
+  <div class="player"><button data-a="first">⏮</button><button data-a="prev">◀ Précédent</button><button data-a="next">Suivant ▶</button><button data-a="play">▶▶ Auto</button><input type="range" min="0" value="0" aria-label="Étape"><span class="cnt"></span></div>
+  <div class="tgrid"><div class="fig"><svg></svg><div class="arr"></div><div class="status"></div>
+  <div class="legend"><span><i style="background:#ffe066"></i>élément qui bouge</span><span><i style="background:#d0ebff"></i>comparé</span><span><i style="background:#d3f9d8"></i>nouveau / placé</span><span><i style="background:#ffc9c9"></i>min retiré</span><span style="color:#c92a2a;font-weight:700">- - - parent &gt; fils</span></div></div>
+  <div><pre></pre><div class="msg"></div><div class="extra mut" style="margin-top:8px"></div></div></div>`;
+  const svg=el.querySelector('svg'),arr=el.querySelector('.arr'),pre=el.querySelector('pre'),msg=el.querySelector('.msg'),st=el.querySelector('.status'),ex=el.querySelector('.extra'),rng=el.querySelector('input[type=range]'),cnt=el.querySelector('.cnt'),pb=el.querySelector('[data-a=play]');
+  let heap=cfg.init.slice(),F=[{a:heap.slice(),hl:{},line:-1,fin:true,msg:cfg.intro}],code=CINS,k=0,timer=null;const outs=[];
+  function render(){
+    const f=F[k];
+    drawHeap(svg,f.a,{W:640,hl:f.hl,viol:true,idx:true,labels:cfg.labels,minD:4});
+    arr.innerHTML=arrHTML(f.a,f.hl);
+    const bad=f.a.some((x,i)=>i>0&&K(f.a[(i-1)>>1])>K(x));
+    st.innerHTML=bad?'<span style="color:#c92a2a;font-weight:700">Propriété du tas pas encore respectée</span> (trait rouge) : heapify est en train de réparer.':'<span style="color:#2b8a3e;font-weight:700">Propriété du tas respectée ✓</span> : chaque parent ≤ ses fils.';
+    pre.innerHTML=codeHTML(code);
+    [...pre.children].forEach((s,i)=>s.classList.toggle('on',Array.isArray(f.line)?i>=f.line[0]&&i<=f.line[1]:i===f.line));
+    msg.innerHTML=f.msg;msg.classList.toggle('fin',!!f.fin);
+    ex.innerHTML=(cfg.outLabel&&outs.length?`${cfg.outLabel} ${outs.map(x=>`<span class="chip">${esc(nm(x))}</span>`).join(' ')}`:'');
+    rng.max=F.length-1;rng.value=k;cnt.textContent=`étape ${k+1} / ${F.length}`;
+    el.querySelectorAll('[data-op]').forEach(b=>{if(b.dataset.op==='rem')b.disabled=!heap.length;else b.disabled=heap.length>=15});
+  }
+  function stop(){clearInterval(timer);timer=null;pb.textContent='▶▶ Auto'}
+  function play(){if(timer){stop();return}if(k>=F.length-1)k=0;pb.textContent='⏸ Pause';timer=setInterval(()=>{if(k>=F.length-1){stop();return}k++;render()},cfg.speed||1100)}
+  function run(op,val){
+    stop();
+    if(op==='ins'&&heap.length>=15)return;
+    let r;
+    if(op==='rem'){r=framesRemove(heap);code=CREM;if(r.out!==null)outs.push(r.out)}
+    else{r=framesInsert(heap,val);code=CINS}
+    heap=r.a;F=r.F;k=0;render();play();
+  }
+  function reset(){stop();heap=cfg.init.slice();outs.length=0;F=[{a:heap.slice(),hl:{},line:-1,fin:true,msg:cfg.intro}];code=CINS;k=0;render()}
+  cfg.bind(el,run,reset);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+    if(a==='play'){play();return}stop();
+    if(a==='first')k=0;else if(a==='prev')k=Math.max(0,k-1);else if(a==='next')k=Math.min(F.length-1,k+1);render()});
+  rng.addEventListener('input',()=>{stop();k=+rng.value;render()});
+  render();
+}
+heapWidget($('hp'),{init:[2,4,3,9,7,8,5],speed:1100,
+  intro:'Le tas de départ : [2, 4, 3, 9, 7, 8, 5]. Tape une clé puis <b>insertKey</b>, ou clique sur <b>removeMin</b>. Les étapes défilent toutes seules, et tu peux mettre en pause, revenir ou avancer.',
+  outLabel:'Retirés par removeMin, dans l\'ordre :',
+  controls:`<span class="lbl">Clé :</span><input type="number" value="1" min="-99" max="99"><button data-op="ins" class="pri">insertKey</button><button data-op="rem">removeMin</button><span class="lbl" style="margin-left:10px">Essais :</span><button data-q="1">insérer 1</button><button data-q="6">insérer 6</button><button data-q="0">insérer 0</button><button data-op="reset">Réinitialiser</button>`,
+  bind:(el,run,reset)=>{const inp=el.querySelector('input[type=number]');
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-op],[data-q]');if(!b)return;
+      if(b.dataset.q!==undefined){run('ins',+b.dataset.q);return}
+      if(b.dataset.op==='ins'){const v=parseInt(inp.value,10);if(!isNaN(v))run('ins',v)}
+      else if(b.dataset.op==='rem')run('rem');
+      else if(b.dataset.op==='reset')reset()})}
+});
+
+/* urgences */
+const PAT=[[3,'Fracture'],[5,'Fièvre'],[1,'Crise cardiaque'],[4,'Coupure'],[6,'Migraine'],[2,'Brûlure grave'],[7,'Toux']];
+heapWidget($('er'),{init:[],labels:true,speed:900,
+  intro:'Salle d\'attente vide. Fais arriver des patients dans n\'importe quel ordre, puis soigne-les : le plus urgent (clé la plus petite) sort toujours en premier.',
+  outLabel:'Patients soignés, dans l\'ordre :',
+  controls:`<span class="lbl">Arrivée :</span>${PAT.map(([k,l])=>`<button data-p="${k}" data-l="${l}">${l} (${k})</button>`).join('')}<button data-op="rem" class="pri">Soigner le plus urgent (removeMin)</button>`,
+  bind:(el,run)=>{el.addEventListener('click',e=>{const b=e.target.closest('[data-p],[data-op]');if(!b)return;
+    if(b.dataset.p)run('ins',{k:+b.dataset.p,lab:b.dataset.l});else if(b.dataset.op==='rem')run('rem')})}
+});
+}
+</script>
+</body>
+</html>
