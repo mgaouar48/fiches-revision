@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche logiques de description</title>
+<meta name="claude:search" content="Fiche de révision illustrée sur les logiques de description (AL, ALC, TBox, ABox, raisonneur). Elle suit un cours étape par étape, avec des dessins, des exemples et des pièges à retenir. Elle grandit à chaque étape étudiée. Aussi appelée fiche de cours ou aide-mémoire sur les ontologies et OWL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F6FB;--card:#FFFFFF;--ink:#1B2140;--muted:#5B627F;--line:#DDE1EE;--a1:#0F8B8D;--a2:#6C4DD3;--warm:#D9692A;--ok:#1F9D63;--bad:#D64550;color-scheme:light}
+/* layout idea: sticky step strip on top, one wide card per étape, drawing first, text last */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12152B;--card:#1B1F3A;--ink:#E8EAF6;--muted:#A3A9C8;--line:#2C3257;--a1:#3FC1C3;--a2:#A794FF;--warm:#F2A15C;--ok:#4FD08D;--bad:#FF7B84;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12152B;--card:#1B1F3A;--ink:#E8EAF6;--muted:#A3A9C8;--line:#2C3257;--a1:#3FC1C3;--a2:#A794FF;--warm:#F2A15C;--ok:#4FD08D;--bad:#FF7B84;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "IBM Plex Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Sora","IBM Plex Sans",sans-serif;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+.f{font-family:"STIX Two Math","Cambria Math","Noto Sans Math","IBM Plex Sans",serif;font-weight:500}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px 64px}
+header.top{padding:40px 0 20px}
+header.top p{margin:6px 0 0;color:var(--muted)}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.15}
+.steps{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -16px;padding:10px 16px;display:flex;gap:8px;overflow-x:auto}
+.steps a{flex:none;text-decoration:none;color:var(--ink);font-size:13px;font-weight:500;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);white-space:nowrap}
+.steps a.done{border-color:var(--a1)}
+.steps a.done::before{content:"✓ ";color:var(--a1)}
+.steps a.next{border-style:dashed;color:var(--muted)}
+.steps a.todo{color:var(--muted);opacity:.7;pointer-events:none}
+.steps a:focus-visible,.chip:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin-top:24px;scroll-margin-top:64px}
+.tag{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--a1);margin-bottom:6px}
+h2{font-size:clamp(20px,3.6vw,26px);line-height:1.2;margin-bottom:16px}
+h3{font-size:16px;margin:20px 0 8px}
+svg.fig{width:100%;height:auto;display:block;margin:4px 0 8px}
+svg text{font-family:"IBM Plex Sans",system-ui,sans-serif}
+.st{fill:var(--ink);font-size:14px;font-weight:600}.ss{fill:var(--muted);font-size:12px}
+.keep{margin:16px 0 0;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,var(--a1) 12%,transparent);border:1px solid color-mix(in srgb,var(--a1) 40%,transparent)}
+.keep b{color:var(--a1)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (max-width:620px){.grid3,.grid2{grid-template-columns:1fr}}
+.mini{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.mini .big{font-size:22px;line-height:1.2}
+.mini p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.dotc{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.trap{border-color:color-mix(in srgb,var(--warm) 55%,transparent);background:color-mix(in srgb,var(--warm) 9%,transparent)}
+.trap b{color:var(--warm)}
+</style>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+<header class="top">
+<h1>Logiques de description</h1>
+<p>Fiche de révision du chapitre LD (Tlemcen, 2025-2026). Elle grandit à chaque étape.</p>
+</header>
+<nav class="steps" aria-label="Étapes">
+<a class="done" href="#e1">1 · Les 3 briques</a>
+<a class="done" href="#e2">2 · TBox / ABox</a>
+<a class="done" href="#e3">3 · La logique AL</a>
+<a class="done" href="#e4">4 · Sémantique</a>
+<a class="done" href="#e5">5 · ALC</a>
+<a class="done" href="#e6">6 · Compter (F, N, Q)</a>
+<a class="done" href="#e7">7 · S, H, I, O et complexité</a>
+<a class="done" href="#e8">8 · Inférences TBox</a>
+<a class="done" href="#e9">9 · Tableaux</a>
+<a class="done" href="#e10">10 · Manchester, FOL</a>
+</nav>
+
+<section class="card" id="e1">
+<style>
+.ell-t{fill:color-mix(in srgb,var(--a1) 14%,transparent);stroke:var(--a1);stroke-width:1}
+.ell-g{fill:color-mix(in srgb,var(--muted) 14%,transparent);stroke:var(--muted);stroke-width:1}
+.rol{fill:none;stroke:var(--warm);stroke-width:1.8}.rl{fill:var(--warm);font-size:12px;font-weight:600}
+.world{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:6 4}
+.tradeoff{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tradeoff span{padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:14px}
+.tradeoff i{font-style:normal;color:var(--muted)}
+</style>
+<div class="tag">ÉTAPE 1</div>
+<h2>Un monde, trois briques</h2>
+<svg class="fig" viewBox="0 0 680 390" role="img" aria-labelledby="t1 d1"><title id="t1">Un monde avec individus, concepts et rôles</title><desc id="d1">Trois ellipses : Hommes, Femmes, Voitures. Des points à l'intérieur sont les individus h1, h2, f1, v1. Des flèches orange sont les rôles mariéAvec, aEnfant, possèdeVoiture.</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L8 5L1 9" fill="none" stroke="var(--warm)" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<rect class="world" x="10" y="10" width="660" height="360" rx="14"/>
+<text class="ss" x="30" y="352">Monde = ensemble de tous les individus</text>
+<ellipse class="ell-t" cx="135" cy="215" rx="90" ry="80"/>
+<ellipse class="ell-t" cx="340" cy="215" rx="90" ry="80"/>
+<ellipse class="ell-g" cx="545" cy="215" rx="90" ry="80"/>
+<text class="st" x="135" y="318" text-anchor="middle">Hommes</text>
+<text class="st" x="340" y="318" text-anchor="middle">Femmes</text>
+<text class="st" x="545" y="318" text-anchor="middle">Voitures</text>
+<path class="rol" d="M100 208 Q220 -18 340 208" marker-end="url(#ar)"/>
+<path class="rol" d="M340 208 Q255 72 170 208" marker-end="url(#ar)"/>
+<path class="rol" d="M340 208 Q442 -48 545 208" marker-end="url(#ar)"/>
+<text class="rl" x="220" y="82" text-anchor="middle">mariéAvec</text>
+<text class="rl" x="255" y="124" text-anchor="middle">aEnfant</text>
+<text class="rl" x="442" y="66" text-anchor="middle">possèdeVoiture</text>
+<g fill="var(--ink)"><circle cx="100" cy="215" r="5"/><circle cx="170" cy="215" r="5"/><circle cx="340" cy="215" r="5"/><circle cx="545" cy="215" r="5"/></g>
+<text class="ss" x="100" y="238" text-anchor="middle">h1</text><text class="ss" x="170" y="238" text-anchor="middle">h2</text><text class="ss" x="340" y="238" text-anchor="middle">f1</text><text class="ss" x="545" y="238" text-anchor="middle">v1</text>
+</svg>
+<div class="grid3">
+<div class="mini"><div class="big">●</div><b>Individu</b><p>une chose précise<br>h1, f1, hassan</p></div>
+<div class="mini"><div class="big" style="color:var(--a1)">⬭</div><b>Concept</b><p>un groupe d'individus : « c'est quoi ? »<br>Homme, Voiture</p></div>
+<div class="mini"><div class="big" style="color:var(--warm)">⤼</div><b>Rôle</b><p>un lien entre 2 individus : « avec qui ? »<br>mariéAvec, aEnfant</p></div>
+</div>
+<h3>Le compromis de toutes les LD</h3>
+<div class="tradeoff"><span>+ de constructeurs</span><i>→</i><span>+ expressif</span><i>→</i><span>raisonnement + coûteux</span><i>→</i><span>parfois indécidable</span></div>
+<div class="keep"><b>À retenir.</b> Une personne mariée possédant une voiture se décrit avec des concepts (Personne, Voiture) et des rôles (mariéAvec, possèdeVoiture). Les individus servent aux cas précis.</div>
+</section>
+
+<section class="card" id="e2">
+<style>
+.bx-p{fill:color-mix(in srgb,var(--a2) 14%,transparent);stroke:var(--a2);stroke-width:1}
+.bx-t{fill:color-mix(in srgb,var(--a1) 14%,transparent);stroke:var(--a1);stroke-width:1}
+.bx-g{fill:color-mix(in srgb,var(--muted) 12%,transparent);stroke:var(--muted);stroke-width:1}
+.bx-w{fill:color-mix(in srgb,var(--warm) 14%,transparent);stroke:var(--warm);stroke-width:1}
+.ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+.axiom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.axiom .chip{padding:6px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+.axiom .arr{font-size:22px;color:var(--a2)}
+</style>
+<div class="tag">ÉTAPE 2</div>
+<h2>TBox, ABox, raisonneur : un jeu de société</h2>
+<svg class="fig" viewBox="0 0 680 370" role="img" aria-labelledby="t2 d2"><title id="t2">TBox, ABox et raisonneur</title><desc id="d2">La TBox (règles) et la ABox (faits) alimentent le raisonneur, qui produit de nouveaux faits.</desc>
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<rect class="bx-p" x="30" y="16" width="290" height="124" rx="12"/>
+<text class="st" x="175" y="44" text-anchor="middle">TBox : le livret de règles</text>
+<text class="ss" x="175" y="68" text-anchor="middle">concepts et rôles, en général</text>
+<text class="f" x="175" y="98" text-anchor="middle" fill="var(--ink)" font-size="15">Père ⊑ Homme ⊓ Parent</text>
+<text class="f" x="175" y="122" text-anchor="middle" fill="var(--ink)" font-size="15">Parent ≡ ∃enfant.⊤</text>
+<rect class="bx-t" x="360" y="16" width="290" height="124" rx="12"/>
+<text class="st" x="505" y="44" text-anchor="middle">ABox : la partie en cours</text>
+<text class="ss" x="505" y="68" text-anchor="middle">individus précis</text>
+<text class="f" x="505" y="98" text-anchor="middle" fill="var(--ink)" font-size="15">karim : Père</text>
+<text class="f" x="505" y="122" text-anchor="middle" fill="var(--ink)" font-size="15">enfant(karim, yasmine)</text>
+<line class="ln" x1="175" y1="142" x2="300" y2="190" marker-end="url(#ar2)"/>
+<line class="ln" x1="505" y1="142" x2="380" y2="190" marker-end="url(#ar2)"/>
+<rect class="bx-g" x="230" y="194" width="220" height="48" rx="10"/>
+<text class="st" x="340" y="224" text-anchor="middle">Raisonneur (l'arbitre)</text>
+<line class="ln" x1="340" y1="244" x2="340" y2="278" marker-end="url(#ar2)"/>
+<rect class="bx-w" x="140" y="282" width="400" height="70" rx="12"/>
+<text class="st" x="340" y="308" text-anchor="middle">Nouveaux faits déduits</text>
+<text class="f" x="340" y="334" text-anchor="middle" fill="var(--ink)" font-size="15">karim : Homme   et   karim : Parent</text>
+</svg>
+<h3>Deux symboles à ne pas confondre</h3>
+<div class="grid2">
+<div class="mini"><div class="axiom"><span class="chip f">Père</span><span class="arr">→</span><span class="chip f">Homme ⊓ Parent</span></div><p><b class="f">⊑</b> « cas particulier de » : sens unique. Tout Père est Homme, pas l'inverse.</p></div>
+<div class="mini"><div class="axiom"><span class="chip f">Parent</span><span class="arr">↔</span><span class="chip f">∃enfant.⊤</span></div><p><b class="f">≡</b> « exactement pareil » : deux sens. Un enfant suffit pour être Parent.</p></div>
+</div>
+<div class="mini trap" style="margin-top:12px"><b>Piège.</b> <span class="f">karim : Homme ⊓ Parent</span> ne donne pas <span class="f">karim : Père</span>. Avec ⊑ on ne remonte pas.</div>
+<div class="keep"><b>À retenir.</b> TBox = règles. ABox = faits. Une même TBox se réutilise avec plusieurs ABox. Si <span class="f">enfant(hassan, x)</span> alors <span class="f">hassan : Parent</span>.</div>
+</section>
+
+<section class="card" id="e3">
+<style>
+.pc{fill:color-mix(in srgb,var(--a2) 18%,transparent);stroke:var(--a2);stroke-width:1}
+.pg{fill:color-mix(in srgb,var(--muted) 16%,transparent);stroke:var(--muted);stroke-width:1}
+.okb{fill:color-mix(in srgb,var(--ok) 18%,transparent);stroke:var(--ok);stroke-width:1}
+.kob{fill:color-mix(in srgb,var(--bad) 18%,transparent);stroke:var(--bad);stroke-width:1}
+.lnk{stroke:var(--muted);stroke-width:1.4;fill:none}
+.pieces{display:grid;gap:8px}
+.pieces .row{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:baseline;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
+.pieces .sym{font-size:18px;color:var(--a2)}
+.pieces .ex{font-size:14px;color:var(--muted)}
+@media (max-width:620px){.pieces .row{grid-template-columns:72px 1fr}.pieces .ex{grid-column:1 / -1}}
+.lim{border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
+.lim .x{color:var(--bad);font-weight:600}
+</style>
+<div class="tag">ÉTAPE 3</div>
+<h2>La logique AL : peu de pièces, des limites claires</h2>
+<div class="pieces">
+<div class="row"><span class="sym f">A</span><span>concept atomique</span><span class="ex f">Femme</span></div>
+<div class="row"><span class="sym f">⊤  ⊥</span><span>tout le monde / personne</span><span class="ex f">C ⊑ ⊤ , C ⊑ ⊥</span></div>
+<div class="row"><span class="sym f">¬A</span><span>non-A, seulement sur un atome</span><span class="ex f">Homme ⊓ ¬Femme</span></div>
+<div class="row"><span class="sym f">C ⊓ D</span><span>C et D à la fois</span><span class="ex f">Homme ⊓ ∃aEnfant.⊤</span></div>
+<div class="row"><span class="sym f">∀R.C</span><span>tous les R-successeurs sont des C</span><span class="ex f">∀aEnfant.Femme</span></div>
+<div class="row"><span class="sym f">∃R.⊤</span><span>au moins un R-successeur, peu importe lequel</span><span class="ex f">∃aEnfant.⊤</span></div>
+</div>
+<h3>∃ contre ∀ : le test du contre-exemple</h3>
+<svg class="fig" viewBox="0 0 680 310" role="img" aria-labelledby="t3 d3"><title id="t3">∃aEnfant.Femme contre ∀aEnfant.Femme</title><desc id="d3">Trois situations. Deux filles : les deux formules sont vraies. Une fille et un garçon : ∃ vrai, ∀ faux. Aucun enfant : ∃ faux, ∀ vrai.</desc>
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<text class="st f" x="430" y="30" text-anchor="middle">∃aEnfant.Femme</text><text class="st f" x="570" y="30" text-anchor="middle">∀aEnfant.Femme</text>
+<g fill="var(--ink)"><circle cx="60" cy="100" r="6"/><circle cx="60" cy="180" r="6"/><circle cx="60" cy="260" r="6"/></g>
+<line class="lnk" x1="68" y1="98" x2="152" y2="84" marker-end="url(#ar3)"/><line class="lnk" x1="68" y1="102" x2="152" y2="116" marker-end="url(#ar3)"/>
+<circle class="pc" cx="170" cy="82" r="14"/><text class="st" x="170" y="87" text-anchor="middle">F</text>
+<circle class="pc" cx="170" cy="118" r="14"/><text class="st" x="170" y="123" text-anchor="middle">F</text>
+<text class="ss" x="215" y="104">2 filles</text>
+<line class="lnk" x1="68" y1="178" x2="152" y2="164" marker-end="url(#ar3)"/><line class="lnk" x1="68" y1="182" x2="152" y2="196" marker-end="url(#ar3)"/>
+<circle class="pc" cx="170" cy="162" r="14"/><text class="st" x="170" y="167" text-anchor="middle">F</text>
+<circle class="pg" cx="170" cy="198" r="14"/><text class="st" x="170" y="203" text-anchor="middle">H</text>
+<text class="ss" x="215" y="184">1 fille, 1 garçon</text>
+<text class="ss" x="215" y="264">aucun enfant</text>
+<rect class="okb" x="370" y="82" width="120" height="36" rx="8"/><text class="st" x="430" y="105" text-anchor="middle">vrai</text>
+<rect class="okb" x="510" y="82" width="120" height="36" rx="8"/><text class="st" x="570" y="105" text-anchor="middle">vrai</text>
+<rect class="okb" x="370" y="162" width="120" height="36" rx="8"/><text class="st" x="430" y="185" text-anchor="middle">vrai</text>
+<rect class="kob" x="510" y="162" width="120" height="36" rx="8"/><text class="st" x="570" y="185" text-anchor="middle">faux</text>
+<rect class="kob" x="370" y="242" width="120" height="36" rx="8"/><text class="st" x="430" y="265" text-anchor="middle">faux</text>
+<rect class="okb" x="510" y="242" width="120" height="36" rx="8"/><text class="st" x="570" y="265" text-anchor="middle">vrai</text>
+</svg>
+<div class="grid2">
+<div class="mini"><b>∃</b> cherche un <b>témoin</b>.<p>Sans enfant, pas de témoin : faux.</p></div>
+<div class="mini"><b>∀</b> cherche un <b>contre-exemple</b>.<p>Sans enfant, pas de contre-exemple : vrai.</p></div>
+</div>
+<h3>L'astuce du ⊥</h3>
+<div class="mini"><span class="f">PersonneSansEnfant ≡ Humain ⊓ ∀aEnfant.⊥</span><p>Tous ses enfants devraient être dans ⊥ (vide) : il n'en a donc aucun.</p></div>
+<div class="mini" style="margin-top:8px"><span class="f">Père ≡ Homme ⊓ ∃aEnfant.⊤</span> &nbsp; <span class="f">Mère ≡ Femme ⊓ ∃aEnfant.⊤</span></div>
+<h3>Ce que AL ne sait pas faire</h3>
+<div class="grid2">
+<div class="mini lim"><span class="x">✗</span> <span class="f">¬(Homme ⊓ Femme)</span><p>négation d'un concept composé</p></div>
+<div class="mini lim"><span class="x">✗</span> <span class="f">∃aEnfant.Femme</span><p>le ∃ ne précise pas la cible</p></div>
+</div>
+<div class="keep"><b>À retenir.</b> ∀ est vrai « à vide » quand il n'y a rien. En AL : négation sur atomes seulement, ∃ sans cible. C'est ce que ALC corrige.</div>
+</section>
+
+<section class="card" id="e4">
+<style>
+.sm{width:100%;border-collapse:collapse;font-size:15px}
+.sm td,.sm th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.sm th{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.sm td:first-child{white-space:nowrap}
+.tblw{overflow-x:auto}
+.set{display:flex;flex-wrap:wrap;gap:4px}
+.set i{font-style:normal;font-size:12px;padding:2px 7px;border-radius:6px;border:1px solid color-mix(in srgb,var(--a1) 50%,transparent);background:color-mix(in srgb,var(--a1) 12%,transparent)}
+.set i.x{border-color:color-mix(in srgb,var(--warm) 60%,transparent);background:color-mix(in srgb,var(--warm) 14%,transparent)}
+.photo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:620px){.photo{grid-template-columns:repeat(2,1fr)}}
+.photo .mini{text-align:center}
+.photo .big{font-size:20px}
+</style>
+<div class="tag">ÉTAPE 4</div>
+<h2>Sémantique : une interprétation est une photo du monde</h2>
+<div class="photo">
+<div class="mini"><div class="big f">Δ</div><b>le monde</b><p>tous les individus</p></div>
+<div class="mini"><div class="big">●</div><b>individu</b><p class="f">a<sup>I</sup> ∈ Δ</p></div>
+<div class="mini"><div class="big" style="color:var(--a1)">⬭</div><b>concept</b><p class="f">A<sup>I</sup> ⊆ Δ</p></div>
+<div class="mini"><div class="big" style="color:var(--warm)">⤼</div><b>rôle</b><p class="f">r<sup>I</sup> ⊆ Δ × Δ</p></div>
+</div>
+<h3>Une formule est un filtre sur Δ</h3>
+<div class="tblw"><table class="sm"><thead><tr><th>FORMULE</th><th>ENSEMBLE</th><th>IMAGE</th></tr></thead><tbody>
+<tr><td class="f">⊤ &nbsp; ⊥</td><td class="f">Δ &nbsp; ∅</td><td>tout / personne</td></tr>
+<tr><td class="f">C ⊓ D</td><td class="f">C<sup>I</sup> ∩ D<sup>I</sup></td><td>dans les deux ellipses</td></tr>
+<tr><td class="f">¬A</td><td class="f">Δ \ A<sup>I</sup></td><td>hors de l'ellipse</td></tr>
+<tr><td class="f">∃r.⊤</td><td class="f">{x | ∃y, (x,y) ∈ r<sup>I</sup>}</td><td>une flèche sortante</td></tr>
+<tr><td class="f">∀r.C</td><td class="f">{x | ∀y, (x,y) ∈ r<sup>I</sup> ⇒ y ∈ C<sup>I</sup>}</td><td>aucun contre-exemple</td></tr>
+</tbody></table></div>
+<h3>Inclusion et équivalence</h3>
+<div class="grid2">
+<div class="mini"><span class="f">C ⊑ D</span> ⇔ <span class="f">C<sup>I</sup> ⊆ D<sup>I</sup></span><p>l'ellipse C est dans l'ellipse D</p></div>
+<div class="mini"><span class="f">C ≡ D</span> ⇔ <span class="f">C<sup>I</sup> = D<sup>I</sup></span><p>idem que C ⊑ D et D ⊑ C</p></div>
+</div>
+<div class="mini" style="margin-top:12px"><span class="f">¬⊤ ≡ ⊥ &nbsp; ¬⊥ ≡ ⊤ &nbsp; C ⊓ ¬C ≡ ⊥</span></div>
+<h3>L'exemple du cours : calculer les filtres</h3>
+<p style="margin:0 0 8px;color:var(--muted);font-size:14px">Δ = H1…H8, F1…F7, V1…V5. Orange : des individus qu'on n'attendait pas.</p>
+<div class="tblw"><table class="sm"><thead><tr><th>FORMULE</th><th>RÉSULTAT</th></tr></thead><tbody>
+<tr><td class="f">Parent ≡ ∃aEnfant.⊤</td><td><div class="set"><i>H2</i><i>H4</i><i>H5</i><i>H7</i><i>F1</i><i>F7</i></div></td></tr>
+<tr><td class="f">HommeMarié ≡ Homme ⊓ ∃mariéAvec.⊤</td><td><div class="set"><i>H2</i><i>H5</i><i>H6</i></div></td></tr>
+<tr><td class="f">ParentDeFemme ≡ Parent ⊓ ∀aEnfant.¬Homme</td><td><div class="set"><i>H4</i><i>H7</i></div></td></tr>
+<tr><td class="f">ParentVéhiculé ≡ Parent ⊓ ∃possèdeVoiture.⊤</td><td><div class="set"><i>H2</i><i>H4</i><i>H7</i><i>F7</i></div></td></tr>
+<tr><td class="f">Célibataire ≡ ∀mariéAvec.⊥</td><td><div class="set"><i>H1</i><i>H3</i><i>H4</i><i>H7</i><i>H8</i><i>F2</i><i>F3</i><i>F6</i><i class="x">V1</i><i class="x">V2</i><i class="x">V3</i><i class="x">V4</i><i class="x">V5</i></div></td></tr>
+<tr><td class="f">GrandParentChoyé ≡ ∀aEnfant.(∃aEnfant.⊤)</td><td><div class="set"><i>H1</i><i>H3</i><i>H6</i><i>H8</i><i>F2</i><i>F3</i><i>F4</i><i>F5</i><i>F6</i><i class="x">V1</i><i class="x">V2</i><i class="x">V3</i><i class="x">V4</i><i class="x">V5</i></div></td></tr>
+</tbody></table></div>
+<div class="mini trap" style="margin-top:12px"><b>Pièges.</b> Célibataire contient les voitures (∀ vrai à vide). GrandParentChoyé ne contient aucun parent : chacun a un enfant qui n'a pas d'enfant. Pour exclure les voitures : <span class="f">Personne ⊓ ∀mariéAvec.⊥</span>.</div>
+<div class="mini" style="margin-top:12px"><b>Note sur le slide.</b> <span style="color:var(--muted);font-size:14px">Δ et I(Voiture) s'arrêtent à V4, mais (F4, V5) existe et V5 est dessinée. Ici V5 est incluse.</span></div>
+<div class="keep"><b>À retenir.</b> Concept = ensemble. Rôle = ensemble de paires. ⊑ = ⊆, ≡ = égalité d'ensembles. ¬Homme = tout Δ moins les Hommes (pas « Femme »).</div>
+</section>
+
+<section class="card" id="e5">
+<style>
+.eqn{font-size:20px;text-align:center;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.eqn b{color:var(--a2)}
+.dual{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.dual i{font-style:normal;font-size:20px;color:var(--a2)}
+@media (max-width:620px){.dual{grid-template-columns:1fr;text-align:center}}
+</style>
+<div class="tag">ÉTAPE 5</div>
+<h2>ALC : la logique booléenne complète</h2>
+<div class="eqn f">ALC = AL + <b>¬C</b> + <b>⊔</b> + <b>∃R.C</b></div>
+<div class="grid3">
+<div class="mini"><div class="big f" style="color:var(--a2)">C ⊔ D</div><b>union</b><p>C ou D<br><span class="f">Étudiant ⊔ Enseignant</span></p></div>
+<div class="mini"><div class="big f" style="color:var(--a2)">¬C</div><b>complément</b><p>sur n'importe quoi<br><span class="f">¬(Homme ⊔ Femme)</span></p></div>
+<div class="mini"><div class="big f" style="color:var(--a2)">∃R.C</div><b>∃ qualifié</b><p>un successeur dans C<br><span class="f">∃aEnfant.Femme</span></p></div>
+</div>
+<h3>Sémantique</h3>
+<div class="tblw"><table class="sm"><tbody>
+<tr><td class="f">C ⊔ D</td><td class="f">C<sup>I</sup> ∪ D<sup>I</sup></td></tr>
+<tr><td class="f">¬C</td><td class="f">Δ \ C<sup>I</sup></td></tr>
+<tr><td class="f">∃R.C</td><td class="f">{x | ∃y, (x,y) ∈ R<sup>I</sup> et y ∈ C<sup>I</sup>}</td></tr>
+</tbody></table></div>
+<h3>Exemples du cours</h3>
+<div class="mini"><span class="f">Librairie ⊓ ∀Vend.(Roman ⊔ LivreScolaire)</span><p>ne vend que des romans ou des manuels</p></div>
+<div class="mini" style="margin-top:8px"><span class="f">Célibataire ≡ ¬(HommeMarié ⊔ FemmeMariée)</span></div>
+<div class="mini" style="margin-top:8px"><span class="f">Personne ⊓ ∃possèdeVoiture.Voiture</span></div>
+<h3>Dualité (hors slide, utile pour les tableaux)</h3>
+<div class="dual"><span class="f">¬∃R.C</span><i>≡</i><span class="f">∀R.¬C</span></div>
+<div class="dual"><span class="f">¬∀R.C</span><i>≡</i><span class="f">∃R.¬C</span></div>
+<div class="dual"><span class="f">¬(C ⊔ D)</span><i>≡</i><span class="f">¬C ⊓ ¬D</span></div>
+<div class="dual"><span class="f">¬(C ⊓ D)</span><i>≡</i><span class="f">¬C ⊔ ¬D</span></div>
+<h3>Sur l'exemple de l'étape 4</h3>
+<div class="tblw"><table class="sm"><tbody>
+<tr><td class="f">∃aEnfant.Femme</td><td><div class="set"><i>H4</i><i>H7</i></div></td></tr>
+<tr><td class="f">∃mariéAvec.Homme</td><td><div class="set"><i>F1</i><i>F4</i><i>F5</i><i>F7</i></div></td></tr>
+<tr><td class="f">¬(Homme ⊔ Femme)</td><td><div class="set"><i class="x">V1</i><i class="x">V2</i><i class="x">V3</i><i class="x">V4</i><i class="x">V5</i></div></td></tr>
+<tr><td class="f">∀aEnfant.Femme</td><td>16 individus : H4, H7 et tous ceux sans enfant (à vide)</td></tr>
+</tbody></table></div>
+<div class="mini trap" style="margin-top:12px"><b>Pièges.</b> ∃aEnfant.Femme (2 individus) ≠ ∀aEnfant.Femme (16). ¬(Homme ⊔ Femme) contient les voitures, pas « rien ».</div>
+<div class="keep"><b>À retenir.</b> ∃R.⊤ est le cas particulier de ∃R.C avec C = ⊤. ALC est la base de toutes les LD pratiques. Prix : raisonnement PSPACE-complet.</div>
+</section>
+
+<section class="card" id="e6">
+<style>
+.cnt3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:620px){.cnt3{grid-template-columns:1fr}}
+.cnt3 .mini .big{font-size:20px;color:var(--a2)}
+.kidrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.kidrow:first-of-type{border-top:0}
+.kidrow .nm{width:70px;font-size:14px;color:var(--muted)}
+.kd{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;font-weight:600;margin-right:4px}
+.kd.F{background:color-mix(in srgb,var(--a2) 20%,transparent);border:1px solid var(--a2)}
+.kd.H{background:color-mix(in srgb,var(--muted) 18%,transparent);border:1px solid var(--muted)}
+.kidrow .res{margin-left:auto;font-size:13px;color:var(--muted)}
+</style>
+<div class="tag">ÉTAPE 6</div>
+<h2>Compter : N, Q et F</h2>
+<div class="cnt3">
+<div class="mini"><div class="big f">≥ n R &nbsp; ≤ n R</div><b>N</b><p>compter tous les successeurs<br><span class="f">Équipe ⊓ ≤ 5 aMembre</span></p></div>
+<div class="mini"><div class="big f">≥ n R.C &nbsp; ≤ n R.C</div><b>Q</b><p>compter ceux qui sont dans C<br><span class="f">≥ 2 aMembre.Développeur</span></p></div>
+<div class="mini"><div class="big f">Fun(R)</div><b>F</b><p>au plus un successeur<br><span class="f">Fun(aPourMère)</span></p></div>
+</div>
+<h3>Compter les filles, pas les enfants</h3>
+<div class="mini">
+<div class="kidrow"><span class="nm">Parent A</span><span><span class="kd F">F</span><span class="kd F">F</span></span><span class="res">2 enfants, 2 filles</span></div>
+<div class="kidrow"><span class="nm">Parent B</span><span><span class="kd F">F</span><span class="kd F">F</span><span class="kd H">H</span></span><span class="res">3 enfants, 2 filles</span></div>
+<div class="kidrow"><span class="nm">Parent D</span><span><span class="kd H">H</span><span class="kd H">H</span><span class="kd H">H</span></span><span class="res">3 enfants, 0 fille</span></div>
+<div class="kidrow"><span class="nm">Parent E</span><span class="res" style="margin-left:0">aucun enfant</span></div>
+</div>
+<div class="tblw" style="margin-top:12px"><table class="sm"><thead><tr><th>FORMULE</th><th>A</th><th>B</th><th>D</th><th>E</th></tr></thead><tbody>
+<tr><td class="f">≥ 2 aEnfant.Femme</td><td>✓</td><td>✓</td><td>✗</td><td>✗</td></tr>
+<tr><td class="f">≤ 2 aEnfant.Femme</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td class="f">≤ 2 aEnfant</td><td>✓</td><td>✗</td><td>✗</td><td>✓</td></tr>
+<tr><td class="f">= 2 aEnfant.Femme</td><td>✓</td><td>✓</td><td>✗</td><td>✗</td></tr>
+</tbody></table></div>
+<h3>Sémantique</h3>
+<div class="mini"><span class="f">(≥ n R.C)<sup>I</sup> = {a | |{b | (a,b) ∈ R<sup>I</sup> et b ∈ C<sup>I</sup>}| ≥ n}</span><p>on compte les flèches R qui arrivent dans C, puis on compare à n</p></div>
+<h3>Les liens utiles (hors slide)</h3>
+<div class="grid2">
+<div class="mini"><span class="f">exactement n R.C</span><p class="f">≥ n R.C ⊓ ≤ n R.C</p></div>
+<div class="mini"><span class="f">≥ 1 R.C ≡ ∃R.C</span><p class="f">≤ 0 R.C ≡ ∀R.¬C</p></div>
+</div>
+<div class="mini trap" style="margin-top:12px"><b>Pièges.</b> « Au plus » est vrai à vide : un parent sans enfant satisfait ≤ 2 aEnfant. Q compte une sous-catégorie : un père de 2 filles et 3 garçons satisfait ≤ 2 aEnfant.Femme, mais pas ≤ 2 aEnfant.</div>
+<div class="mini trap" style="margin-top:12px"><b>Note sur le slide (p. 43).</b> Il écrit Fun(R) ⇔ (≤ 1 R ∧ ≥ 1 R), ce qui donne « exactement un ». Une fonction se définit comme <span class="f">Fun(R) ≡ ≤ 1 R</span> : au plus un.</div>
+<div class="keep"><b>À retenir.</b> Q généralise N (N = Q avec C = ⊤). ALCN compte tout, ALCQ compte par type, ALCF impose un successeur au plus.</div>
+</section>
+
+<section class="card" id="e7">
+<style>
+.nd{fill:color-mix(in srgb,var(--a1) 16%,transparent);stroke:var(--a1);stroke-width:1}
+.fa{fill:none;stroke:var(--muted);stroke-width:1.5}
+.fd{fill:none;stroke:var(--warm);stroke-width:1.6;stroke-dasharray:5 4}
+.lets{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+@media (max-width:620px){.lets{grid-template-columns:repeat(4,1fr)}}
+.lets .mini{padding:10px;text-align:center}
+.lets .big{font-size:22px;color:var(--a2);font-weight:600}
+.lets p{font-size:12px;margin:2px 0 0}
+.scale{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scale .p{padding:8px 12px;border-radius:12px;border:1px solid var(--line);font-size:14px}
+.scale .p:nth-child(3){border-color:color-mix(in srgb,var(--warm) 50%,transparent)}
+.scale .p:nth-child(5){border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.scale i{font-style:normal;color:var(--muted)}
+</style>
+<div class="tag">ÉTAPE 7</div>
+<h2>S, H, I, O : lire le nom d'une logique</h2>
+<svg class="fig" viewBox="0 0 680 230" role="img" aria-labelledby="t7 d7"><title id="t7">Les extensions de rôles S, H et I</title><desc id="d7">S : a vers b et b vers c donnent a vers c. H : aEnfant implique aDescendant. I : mariéAvecFemme de x vers y implique mariéAvecHomme de y vers x. Traits pleins : faits. Pointillés : déduits.</desc>
+<defs><marker id="ar7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-linecap="round"/></marker><marker id="ar7d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9" fill="none" stroke="var(--warm)" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<text class="st" x="120" y="26" text-anchor="middle">S : transitivité</text><text class="ss" x="120" y="44" text-anchor="middle">Tr(R)</text>
+<circle class="nd" cx="45" cy="110" r="14"/><circle class="nd" cx="120" cy="110" r="14"/><circle class="nd" cx="195" cy="110" r="14"/>
+<text class="st" x="45" y="115" text-anchor="middle">a</text><text class="st" x="120" y="115" text-anchor="middle">b</text><text class="st" x="195" y="115" text-anchor="middle">c</text>
+<line class="fa" x1="60" y1="110" x2="104" y2="110" marker-end="url(#ar7)"/><line class="fa" x1="135" y1="110" x2="179" y2="110" marker-end="url(#ar7)"/>
+<path class="fd" d="M48 96 Q120 36 192 96" marker-end="url(#ar7d)"/>
+<text class="ss" x="120" y="150" text-anchor="middle">frère de</text>
+<text class="st" x="340" y="26" text-anchor="middle">H : hiérarchie</text><text class="ss" x="340" y="44" text-anchor="middle">aEnfant ⊑ aDescendant</text>
+<circle class="nd" cx="265" cy="110" r="14"/><circle class="nd" cx="415" cy="110" r="14"/>
+<text class="st" x="265" y="115" text-anchor="middle">a</text><text class="st" x="415" y="115" text-anchor="middle">b</text>
+<line class="fa" x1="281" y1="110" x2="399" y2="110" marker-end="url(#ar7)"/><text class="ss" x="340" y="98" text-anchor="middle">aEnfant</text>
+<path class="fd" d="M270 124 Q340 190 410 124" marker-end="url(#ar7d)"/><text class="ss" x="340" y="178" text-anchor="middle">aDescendant</text>
+<text class="st" x="560" y="26" text-anchor="middle">I : inverse</text><text class="ss" x="560" y="44" text-anchor="middle">R2 ≡ R1⁻</text>
+<circle class="nd" cx="485" cy="110" r="14"/><circle class="nd" cx="635" cy="110" r="14"/>
+<text class="st" x="485" y="115" text-anchor="middle">x</text><text class="st" x="635" y="115" text-anchor="middle">y</text>
+<path class="fa" d="M490 96 Q560 46 630 96" marker-end="url(#ar7)"/><text class="ss" x="560" y="66" text-anchor="middle">mariéAvecFemme</text>
+<path class="fd" d="M630 124 Q560 190 490 124" marker-end="url(#ar7d)"/><text class="ss" x="560" y="178" text-anchor="middle">mariéAvecHomme</text>
+<line class="fa" x1="230" y1="206" x2="260" y2="206"/><text class="ss" x="268" y="210">fait</text>
+<line class="fd" x1="330" y1="206" x2="360" y2="206"/><text class="ss" x="368" y="210">déduit par le raisonneur</text>
+</svg>
+<h3>Les individus entrent dans la TBox (O)</h3>
+<div class="grid2">
+<div class="mini"><span class="f">{a<sub>1</sub>, …, a<sub>n</sub>}</span><p>MembrePermanent ≡ {USA, France, Russie, UK, Chine}</p></div>
+<div class="mini"><span class="f">R : a</span><p>CitoyenAlgérien ≡ (LieuNaissance : Algérie) ⊔ (naturaliséPar : Algérie)</p></div>
+</div>
+<h3>Les lettres</h3>
+<div class="lets">
+<div class="mini"><div class="big">S</div><p>transitif Tr(R)</p></div>
+<div class="mini"><div class="big">H</div><p>R1 ⊑ R2</p></div>
+<div class="mini"><div class="big">O</div><p>individus</p></div>
+<div class="mini"><div class="big">I</div><p>inverse R⁻</p></div>
+<div class="mini"><div class="big">N</div><p>≥ n R</p></div>
+<div class="mini"><div class="big">Q</div><p>≥ n R.C</p></div>
+<div class="mini"><div class="big">F</div><p>Fun(R)</p></div>
+</div>
+<h3>Les noms qui comptent</h3>
+<div class="grid2">
+<div class="mini"><div class="big f">SHIF</div><p>= OWL-Lite</p></div>
+<div class="mini"><div class="big f">SHOIN</div><p>= OWL-DL (le standard, Protégé)</p></div>
+</div>
+<p style="margin:8px 0 0;color:var(--muted);font-size:14px">Lecture : ALC comme base, puis on ajoute les lettres. SHOIN = ALC + S + H + O + I + N.</p>
+<h3>Chaque gain d'expressivité se paie</h3>
+<div class="scale"><span class="p f">ALC<br><small>PSpace</small></span><i>→</i><span class="p f">SHIQ<br><small>ExpTime</small></span><i>→</i><span class="p f">SHOIN, SHOIQ<br><small>NExpTime</small></span></div>
+<div class="mini trap" style="margin-top:12px"><b>Note sur le slide (p. 45).</b> Le texte dit « AL + H + S », mais la carte p. 20 place SH après ALC. Retenir : <span class="f">SH = ALC + S + H</span>.</div>
+<div class="keep"><b>À retenir.</b> S, H, I enrichissent les rôles (le pointillé est déduit). O met des individus dans la TBox. Plus de lettres = raisonnement plus coûteux, mais décidable.</div>
+</section>
+
+<section class="card" id="e8">
+<style>
+.tx-n{fill:var(--card);stroke:var(--muted);stroke-width:1}
+.tx-bad{fill:color-mix(in srgb,var(--bad) 14%,transparent);stroke:var(--bad);stroke-width:1}
+.tx-l{stroke:var(--muted);stroke-width:1.2;fill:none}
+.tx-d{stroke:var(--bad);stroke-width:1.2;fill:none;stroke-dasharray:5 4}
+.svc{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:620px){.svc{grid-template-columns:repeat(2,1fr)}}
+.svc .mini .big{font-size:15px;color:var(--a2)}
+.world3 .mini.c{border-color:var(--a1);background:color-mix(in srgb,var(--a1) 9%,transparent)}
+.world3 .mini.o{border-color:var(--warm);background:color-mix(in srgb,var(--warm) 10%,transparent)}
+</style>
+<div class="tag">ÉTAPE 8</div>
+<h2>Quatre questions sur les concepts, un seul test</h2>
+<div class="svc">
+<div class="mini"><div class="big f">C satisfaisable ?</div><b>Satisfaisabilité</b><p>au moins un individu possible</p></div>
+<div class="mini"><div class="big f">C1 ⊑ C2 ?</div><b>Subsomption</b><p>cas particulier de</p></div>
+<div class="mini"><div class="big f">C1 ≡ C2 ?</div><b>Équivalence</b><p>mêmes individus</p></div>
+<div class="mini"><div class="big f">C1 ⊓ C2 ⊑ ⊥ ?</div><b>Disjonction</b><p>rien en commun</p></div>
+</div>
+<h3>Tout se ramène à l'insatisfaisabilité</h3>
+<div class="tblw"><table class="sm"><tbody>
+<tr><td class="f">C1 ⊑ C2</td><td class="f">C1 ⊓ ¬C2 insatisfaisable</td></tr>
+<tr><td class="f">C1 ≡ C2</td><td class="f">C1 ⊓ ¬C2 et ¬C1 ⊓ C2 insatisfaisables</td></tr>
+<tr><td class="f">C1, C2 disjoints</td><td class="f">C1 ⊓ C2 insatisfaisable</td></tr>
+</tbody></table></div>
+<p style="margin:8px 0 0;color:var(--muted);font-size:14px">Prouver « tout A est B », c'est chercher un A qui n'est pas B et ne pas en trouver.</p>
+<h3>Classification : la hiérarchie complète</h3>
+<svg class="fig" viewBox="0 0 680 245" role="img" aria-labelledby="t8 d8"><title id="t8">Hiérarchie des concepts d'une TBox</title><desc id="d8">Doctorant sous Étudiant sous Personne, Enseignant sous Personne. Étudiant et Enseignant sont disjoints, leur intersection est insatisfaisable.</desc>
+<defs><marker id="ar8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<line class="tx-l" x1="210" y1="92" x2="292" y2="48" marker-end="url(#ar8)"/><line class="tx-l" x1="470" y1="92" x2="388" y2="48" marker-end="url(#ar8)"/>
+<line class="tx-l" x1="155" y1="172" x2="168" y2="130" marker-end="url(#ar8)"/><line class="tx-l" x1="300" y1="172" x2="226" y2="130" marker-end="url(#ar8)"/><line class="tx-l" x1="380" y1="172" x2="454" y2="130" marker-end="url(#ar8)"/>
+<line class="tx-d" x1="242" y1="110" x2="438" y2="110"/><text class="ss" x="340" y="102" text-anchor="middle">disjoints</text>
+<rect class="tx-n" x="280" y="12" width="120" height="36" rx="8"/><text class="st" x="340" y="35" text-anchor="middle">Personne</text>
+<rect class="tx-n" x="120" y="92" width="120" height="36" rx="8"/><text class="st" x="180" y="115" text-anchor="middle">Étudiant</text>
+<rect class="tx-n" x="440" y="92" width="120" height="36" rx="8"/><text class="st" x="500" y="115" text-anchor="middle">Enseignant</text>
+<rect class="tx-n" x="90" y="172" width="120" height="36" rx="8"/><text class="st" x="150" y="195" text-anchor="middle">Doctorant</text>
+<rect class="tx-bad" x="255" y="172" width="170" height="36" rx="8"/><text class="st" x="340" y="195" text-anchor="middle" style="fill:var(--bad)">Étudiant ⊓ Enseignant</text>
+<text class="ss" x="340" y="228" text-anchor="middle">= ⊥ : aucun individu ne peut l'être</text>
+</svg>
+<h3>Monde fermé contre monde ouvert</h3>
+<div class="grid3 world3">
+<div class="mini c"><b>CWA</b><p>ce qui n'est pas écrit est faux</p><p class="f">aEnfant(ahmed, walid) : un seul enfant</p></div>
+<div class="mini o"><b>OWA</b><p>ce qui n'est pas écrit est inconnu</p><p class="f">ahmed a peut-être d'autres enfants</p></div>
+<div class="mini c"><b>OWA + contrainte</b><p>on écrit ce qu'on veut exclure</p><p class="f">(≤ 1 aEnfant)(ahmed)</p></div>
+</div>
+<div class="mini trap" style="margin-top:12px"><b>Piège.</b> Absence d'information ne veut pas dire faux. Les raisonneurs OWL travaillent en OWA ; une base de données classique en CWA.</div>
+<div class="keep"><b>À retenir.</b> Les 4 services portent sur les concepts (TBox). Ils se testent tous par une contradiction, c'est la méthode des tableaux.</div>
+</section>
+
+<section class="card" id="e9">
+<style>
+.flow4{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+.flow4 .s{flex:1 1 140px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.flow4 .s b{display:block;color:var(--a2);font-size:13px}
+.flow4 .s p{margin:2px 0 0;font-size:14px}
+.flow4 .a{align-self:center;color:var(--muted)}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:620px){.rules{grid-template-columns:1fr}}
+.rules .mini .big{font-size:20px;color:var(--a2)}
+.tab-ln{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
+.tab-ln:first-of-type{border-top:0}
+.tab-ln .n{color:var(--muted);font-size:12px}
+.tab-ln small{display:block;color:var(--muted);font-size:12px}
+.brs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+@media (max-width:620px){.brs{grid-template-columns:1fr}}
+.brs .mini.cl{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.brs .x{color:var(--bad);font-weight:600;font-size:13px}
+.verd{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:620px){.verd{grid-template-columns:1fr}}
+.verd .u{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.verd .s{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,transparent)}
+</style>
+<div class="tag">ÉTAPE 9</div>
+<h2>Tableaux : le détective qui cherche une contradiction</h2>
+<div class="flow4">
+<div class="s"><b>1 · FNN</b><p>pousser les ¬ vers les atomes</p></div><span class="a">→</span>
+<div class="s"><b>2 · Départ</b><p class="f">C(a)</p></div><span class="a">→</span>
+<div class="s"><b>3 · Règles</b><p>jusqu'à contradiction ou fin</p></div><span class="a">→</span>
+<div class="s"><b>4 · Verdict</b><p>branches fermées ou non</p></div>
+</div>
+<h3>Les règles</h3>
+<div class="rules">
+<div class="mini"><div class="big f">⊓</div><b>on ajoute les deux</b><p class="f">(C1 ⊓ C2)(x) ⇒ C1(x), C2(x)</p></div>
+<div class="mini"><div class="big f">⊔</div><b>on branche</b><p class="f">(C1 ⊔ C2)(x) ⇒ C1(x) | C2(x)</p></div>
+<div class="mini"><div class="big f">∃</div><b>nouvel individu</b><p class="f">(∃R.C)(x) ⇒ R(x,y), C(y)</p></div>
+<div class="mini"><div class="big f">∀</div><b>on propage</b><p class="f">(∀R.C)(x), R(x,y) ⇒ C(y)</p></div>
+<div class="mini"><div class="big f">≥ n R</div><b>n individus distincts</b><p class="f">y<sub>i</sub> ≠ y<sub>j</sub></p></div>
+<div class="mini"><div class="big f">≤ n R</div><b>on identifie deux</b><p class="f">branche avec y<sub>i</sub> = y<sub>j</sub></p></div>
+</div>
+<h3>FNN</h3>
+<div class="tblw"><table class="sm"><tbody>
+<tr><td class="f">¬(C ⊓ D)</td><td class="f">¬C ⊔ ¬D</td><td class="f">¬∃R.C</td><td class="f">∀R.¬C</td></tr>
+<tr><td class="f">¬(C ⊔ D)</td><td class="f">¬C ⊓ ¬D</td><td class="f">¬∀R.C</td><td class="f">∃R.¬C</td></tr>
+</tbody></table></div>
+<h3>Verdict</h3>
+<div class="verd">
+<div class="mini u"><b>Toutes les branches fermées</b><p>contradiction partout : <b>insatisfaisable</b></p></div>
+<div class="mini s"><b>Une branche complète et ouverte</b><p>modèle construit : <b>satisfaisable</b></p></div>
+</div>
+<p style="margin:8px 0 0;color:var(--muted);font-size:14px">Branche fermée : C(x) et ¬C(x), ou ⊥(x). Branche complète : plus aucune règle applicable.</p>
+<h3>L'exemple du cours</h3>
+<p style="margin:0 0 8px;font-size:14px">Prouver <span class="f">∃possède.(Livre ⊓ Antique) ⊑ ∃possède.Livre ⊓ ∃possède.Antique</span>, donc tester l'insatisfaisabilité de <span class="f">(∃possède.(Livre ⊓ Antique) ⊓ (∀possède.¬Livre ⊔ ∀possède.¬Antique))(a)</span>.</p>
+<div class="mini">
+<div class="tab-ln"><span class="n">1</span><span class="f">(∃possède.(Livre ⊓ Antique))(a) &nbsp; (∀possède.¬Livre ⊔ ∀possède.¬Antique)(a)<small>règle ⊓</small></span></div>
+<div class="tab-ln"><span class="n">2</span><span class="f">possède(a, b) &nbsp; (Livre ⊓ Antique)(b)<small>règle ∃ : b est nouveau</small></span></div>
+<div class="tab-ln"><span class="n">3</span><span class="f">Livre(b) &nbsp; Antique(b)<small>règle ⊓</small></span></div>
+<div class="tab-ln"><span class="n">4</span><span class="f">branche selon ⊔<small>règle ⊔ sur (∀possède.¬Livre ⊔ ∀possède.¬Antique)(a)</small></span></div>
+</div>
+<div class="brs">
+<div class="mini cl"><span class="f">(∀possède.¬Livre)(a) &rarr; ¬Livre(b)</span><p><span class="x">✖</span> contradiction avec Livre(b)</p></div>
+<div class="mini cl"><span class="f">(∀possède.¬Antique)(a) &rarr; ¬Antique(b)</span><p><span class="x">✖</span> contradiction avec Antique(b)</p></div>
+</div>
+<p style="margin:8px 0 0;font-size:14px">Deux branches fermées : insatisfaisable, donc la subsomption est <b>vraie</b>.</p>
+<h3>Un exemple hors cours : satisfaisable, donc pas de subsomption</h3>
+<div class="mini"><span class="f">∃aTâche.Urgente ⊑ ∀aTâche.Urgente ?</span><p class="f">∃aTâche.Urgente ⊓ ∃aTâche.¬Urgente : b Urgente, c ¬Urgente, aucune contradiction : subsomption <b>fausse</b></p></div>
+<h3>Avec ≥ et ≤ (hors cours)</h3>
+<div class="mini" style="margin-top:10px"><b>C · (≥2 aEnfant ⊓ ≤3 aEnfant)(x)</b><p class="f" style="margin:4px 0 0">y<sub>1</sub> ≠ y<sub>2</sub>, 2 enfants ≤ 3 : aucune règle ne s'applique. Branche complète et ouverte : <b>satisfaisable</b></p></div>
+<div class="keep"><b>≥ et ≤.</b> ≥ n R crée n individus <b>distincts</b> (≠). ≤ n R, s'il y a trop de successeurs, les <b>identifie</b> (=), avec une branche par paire possible. Clash si on identifie deux individus déclarés ≠, ou si leurs concepts se contredisent.</div>
+<div class="mini trap" style="margin-top:12px"><b>Notes sur les slides.</b> P. 63 : la règle ≤ écrit « y<sub>i</sub> ≠ y<sub>j</sub> » mais on <b>identifie</b> deux successeurs (y<sub>i</sub> = y<sub>j</sub>). P. 62 : la règle ∀ écrit C(z) pour C(y).</div>
+<div class="keep"><b>À retenir.</b> Prouver C1 ⊑ C2, c'est partir de (C1 ⊓ ¬C2)(a) et montrer que tout se ferme. Une seule branche ouverte et complète suffit pour dire « satisfaisable ».</div>
+</section>
+
+<section class="card" id="e10">
+<style>
+.mn td:nth-child(2n){font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--a2)}
+.fol .row{display:grid;grid-template-columns:150px 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.fol .row:first-of-type{border-top:0}
+.fol .row .l{color:var(--muted)}
+@media (max-width:620px){.fol .row{grid-template-columns:1fr;gap:2px}}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:620px){.sw{grid-template-columns:1fr}}
+</style>
+<div class="tag">ÉTAPE 10</div>
+<h2>Manchester et FOL : deux écritures des mêmes idées</h2>
+<h3>Manchester : les DL en mots (Protégé)</h3>
+<div class="tblw"><table class="sm mn"><tbody>
+<tr><td class="f">⊤ / ⊥</td><td>Thing / Nothing</td><td class="f">¬C</td><td>not C</td></tr>
+<tr><td class="f">C ⊓ D</td><td>C and D</td><td class="f">C ⊔ D</td><td>C or D</td></tr>
+<tr><td class="f">∃R.C</td><td>R some C</td><td class="f">∀R.C</td><td>R only C</td></tr>
+<tr><td class="f">≥n R.C</td><td>R min n C</td><td class="f">≤n R.C</td><td>R max n C</td></tr>
+<tr><td class="f">=n R.C</td><td>R exactly n C</td><td class="f">∃R.{a}</td><td>R value a</td></tr>
+<tr><td class="f">R⁻</td><td>inverse R</td><td class="f">C ⊑ D / C ≡ D</td><td>subClassOf / equivalentTo</td></tr>
+</tbody></table></div>
+<p style="margin:6px 0 0;font-size:14px;color:var(--muted)"><b>some</b> = il en existe. <b>only</b> = pas d'autre que (vrai aussi sans aucun successeur).</p>
+<h3>FOL : concept = prédicat, rôle = relation</h3>
+<div class="mini fol">
+<div class="row"><span class="l">Concept atomique</span><span class="f">A → A(x)</span></div>
+<div class="row"><span class="l">⊓, ⊔, ¬</span><span class="f">∧, ∨, ¬</span></div>
+<div class="row"><span class="l">∃r.C</span><span class="f">∃y ( r(x,y) ∧ ST<sub>y</sub>(C) )</span></div>
+<div class="row"><span class="l">∀r.C</span><span class="f">∀y ( r(x,y) → ST<sub>y</sub>(C) )</span></div>
+<div class="row"><span class="l">TBox C ⊑ D</span><span class="f">∀x ( ST<sub>x</sub>(C) → ST<sub>x</sub>(D) )</span></div>
+<div class="row"><span class="l">TBox C ≡ D</span><span class="f">∀x ( ST<sub>x</sub>(C) ↔ ST<sub>x</sub>(D) )</span></div>
+<div class="row"><span class="l">ABox</span><span class="f">A(a) et r(a,b) restent tels quels</span></div>
+</div>
+<h3>Exemples</h3>
+<div class="sw">
+<div class="mini"><b>Du cours</b><p class="f" style="margin:4px 0 0">Parent ≡ Person ⊓ ∃hasChild.Person</p><p class="f" style="margin:4px 0 0;color:var(--a2)">∀x [ Parent(x) ↔ Person(x) ∧ ∃y ( hasChild(x,y) ∧ Person(y) ) ]</p></div>
+<div class="mini"><b>Hors cours, imbriqué</b><p class="f" style="margin:4px 0 0">∃aMembre.(Dev ⊓ ∃dirige.Équipe)</p><p class="f" style="margin:4px 0 0;color:var(--a2)">∃y ( aMembre(x,y) ∧ Dev(y) ∧ ∃x ( dirige(y,x) ∧ Équipe(x) ) )</p><small style="color:var(--muted)">les variables x et y sont réutilisées en alternance</small></div>
+</div>
+<div class="mini trap" style="margin-top:12px"><b>Notes sur les slides.</b> P. 51 : pas de ligne pour ≡, mais p. 53 utilise bien ↔. P. 53 : l'axiome Range est donné sous une forme réécrite équivalente, pas la sortie brute de ST. Les compteurs (≥, ≤) ne sont pas dans la table ST des slides : en FOL ils demandent l'égalité (y<sub>1</sub> ≠ y<sub>2</sub>).</div>
+<div class="keep"><b>À retenir.</b> Manchester = DL écrite en mots, ce qu'on tape dans Protégé. ST = traducteur DL vers FOL, une variable libre à la fois. On garde les DL parce que FOL est plus expressive mais seulement semi-décidable : les DL sacrifient des constructions pour avoir des raisonneurs (tableaux) qui terminent.</div>
+</section>
+</div>
+</body>
+</html>

@@ -44,6 +44,18 @@ input[type=range]{accent-color:var(--ink);width:100%}
 .vs{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;font-size:.93rem;border-radius:12px;overflow:hidden;border:1px solid var(--pl)}
 .vs>div{padding:7px 10px;border-bottom:1px solid var(--pl)}
 .vs .h{font-weight:900;background:var(--pl2)}
+.ex{border-left:5px solid var(--tl);background:#f1fafb;border-radius:0 14px 14px 0;padding:14px 18px;margin:14px 0}
+.ex.n{border-color:var(--or);background:#fff8ee}.ex.k{border-color:var(--ok);background:#effbf1}
+.ex>b:first-child{display:block;font-size:.8rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--tl);margin-bottom:4px}
+.ex.n>b:first-child{color:#b35c00}.ex.k>b:first-child{color:var(--ok)}
+.ex p{max-width:80ch}.ex p:last-child,.ex ol:last-child,.ex ul:last-child{margin-bottom:0}
+ol,ul{margin:0 0 8px;padding-left:22px;max-width:80ch}li{margin:4px 0}
+@media(max-width:600px){.vs{font-size:.78rem}.vs>div{padding:6px 5px;overflow-wrap:anywhere}.tb{min-width:520px}}
+.tw{overflow-x:auto;margin:8px 0}.tb{border-collapse:collapse;font-size:.95rem;background:#fff;border-radius:10px}
+.tb th,.tb td{padding:6px 12px;border:1px solid var(--pl);text-align:left}.tb th{background:var(--pl2);font-size:.86rem}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}.dl dt{font-weight:900}.dl dd{margin:0}
+@media(max-width:600px){.in{padding:20px 16px}.dl{grid-template-columns:1fr;gap:0}.dl dd{margin-bottom:8px}}
+details{border:1.5px solid var(--pl);border-radius:12px;padding:10px 14px;margin:8px 0}summary{cursor:pointer;font-weight:800}details p{margin:8px 0 0}
 .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .toc a{text-decoration:none;color:var(--ink);background:#fff;border:1.5px solid var(--pl);border-radius:20px;padding:6px 14px;font-weight:700;font-size:.92rem}
 .toc a:hover{border-color:var(--ink)}
@@ -52,11 +64,18 @@ input[type=range]{accent-color:var(--ink);width:100%}
 </head>
 <body>
 <header style="padding:36px 0 6px"><div class="w">
-<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
 <p class="kick">Apprentissage automatique</p>
 <h1>L'ensemble learning</h1>
 <p class="lead"><b>La sagesse des foules</b> : l'avis d'une foule d'amateurs peut battre celui d'un expert. On combine beaucoup de modèles moyens pour obtenir un modèle excellent.</p>
-<nav class="toc"><a href="#s1">La foule</a><a href="#s2">Bagging</a><a href="#s3">Random forest</a><a href="#s4">Boosting</a><a href="#s5">Bagging ou boosting</a><a href="#s6">Stacking</a></nav>
+<div class="ex"><b>Les mots à connaître avant de commencer</b>
+<dl class="dl">
+<dt>Modèle faible</dt><dd>un modèle très simple, à peine meilleur que le hasard (ex. un arbre avec une seule question).</dd>
+<dt>Modèle fort</dt><dd>un modèle puissant, qui peut apprendre les données par cœur (ex. un arbre très profond).</dd>
+<dt>Biais</dt><dd>le modèle est <b>trop simple</b> : il se trompe toujours du même côté (sous-apprentissage).</dd>
+<dt>Variance</dt><dd>le modèle est <b>trop sensible</b> : on change un peu les données, ses réponses changent beaucoup (surapprentissage).</dd>
+</dl></div>
+<p class="lead">Il y a trois façons de construire une foule : <b>bagging</b> (des copies en parallèle), <b>boosting</b> (des modèles en série qui se corrigent) et <b>stacking</b> (des modèles différents, et un chef qui apprend qui écouter).</p>
+<nav class="toc"><a href="#s1">La foule</a><a href="#s2">Bagging</a><a href="#s3">Random forest</a><a href="#s4">Boosting</a><a href="#s5">Bagging ou boosting</a><a href="#s6">Stacking</a><a href="#s7">À relire</a></nav>
 </div></header>
 
 <!-- 1 -->
@@ -69,6 +88,12 @@ input[type=range]{accent-color:var(--ink);width:100%}
 <div class="stage"><svg id="crowd" viewBox="0 0 640 260"></svg></div>
 <div class="say" id="crowdO"></div>
 </div>
+<div class="ex"><b>En clair</b>
+<p>Imagine trois étudiants moyens qui répondent ensemble à un QCM en votant. Si les trois ont raté <b>le même chapitre</b>, voter ne sert à rien : ils ont la même mauvaise réponse. Si chacun a raté un chapitre <b>différent</b>, les deux autres rattrapent toujours celui qui se trompe.</p>
+<p>Donc ce qui rend la foule forte, ce n'est pas seulement le niveau de chacun : c'est que leurs <b>erreurs soient différentes</b>. Tout le reste de la fiche (bagging, forêt, boosting) répond à une seule question : <b>comment fabriquer des modèles différents ?</b></p></div>
+<div class="ex n"><b>D'où vient 78,4 % ?</b>
+<p>3 modèles à 70 %, avec des erreurs indépendantes. Le vote a raison si <b>au moins 2 sur 3</b> ont raison :</p>
+<ul><li>les 3 ont raison : 0,7 × 0,7 × 0,7 = <b>0,343</b></li><li>exactement 2 ont raison : 3 × (0,7 × 0,7 × 0,3) = <b>0,441</b> (3 façons de choisir celui qui se trompe)</li><li>total : 0,343 + 0,441 = <b>0,784</b></li></ul></div>
 <h3 style="margin:22px 0 6px">Et avec plus de modèles ?</h3>
 <div class="grid2">
 <div class="stage"><svg id="curve" viewBox="0 0 640 280"></svg></div>
@@ -88,6 +113,13 @@ input[type=range]{accent-color:var(--ink);width:100%}
 <p class="kick">2 · Bagging (bootstrap aggregating)</p>
 <h2>Même modèle, données tirées au sort</h2>
 <p class="lead">On copie un même modèle plusieurs fois. Chaque copie apprend sur un <b>échantillon bootstrap</b> : on tire au hasard dans le dataset en <b>remettant</b> chaque donnée après le tirage. Les copies voient des données différentes, donc deviennent <b>diverses</b>. Les copies s'entraînent <b>en parallèle</b>.</p>
+<div class="ex"><b>Le problème de départ</b>
+<p>Un arbre profond apprend les données par cœur : si on change quelques lignes, on obtient un arbre très différent. C'est un modèle <b>instable</b> (variance élevée). L'idée du bagging : au lieu de faire confiance à <b>un seul</b> arbre instable, on en entraîne beaucoup et on prend leur avis moyen. Les erreurs au hasard des uns et des autres <b>s'annulent</b>.</p>
+<p>Mais on n'a qu'<b>un seul</b> dataset, et le même modèle sur les mêmes données donnerait des copies identiques. On fabrique donc plusieurs versions du dataset par tirage au sort.</p></div>
+<div class="ex"><b>Les étapes</b>
+<ol><li><b>Bootstrap</b> : dans un dataset de n lignes, on tire n lignes au hasard <b>avec remise</b>. Une ligne peut sortir deux fois, une autre jamais.</li>
+<li>On entraîne une copie du modèle sur ce tirage, et on recommence T fois.</li>
+<li><b>Aggregating</b> : on combine les T réponses. C'est de là que vient le nom : <b>b</b>ootstrap <b>agg</b>regat<b>ing</b>.</li></ol></div>
 <div class="bar"><button class="go" id="bsGo">Nouveau tirage 🎲</button></div>
 <div class="grid2">
 <div class="stage"><svg id="boot" viewBox="0 0 640 330"></svg></div>
@@ -101,11 +133,17 @@ input[type=range]{accent-color:var(--ink);width:100%}
 <p class="mut">T modèles indépendants : la variance de la foule est divisée par T. En vrai, les copies se ressemblent un peu, donc le gain est plus faible.</p>
 </div>
 </div>
+<div class="ex n"><b>Exemple de combinaison</b>
+<p><b>Classification</b> : 3 arbres disent « spam, spam, normal » → le vote donne <b>spam</b>.<br><b>Régression</b> : 3 arbres estiment un appartement à 180, 220 et 200 → la moyenne donne <b>200</b>. L'arbre trop bas et l'arbre trop haut se compensent.</p></div>
+<div class="ex n"><b>Pourquoi le gain réel est plus faible que « divisé par T »</b>
+<p>Un arbre seul a une variance de 100, et on en met T = 10.</p>
+<ul><li>Arbres totalement indépendants : 100 / 10 = <b>10</b>.</li><li>Arbres qui se ressemblent à moitié (corrélation 0,5) : 0,5 × 100 + 0,5 × 100 / 10 = <b>55</b>.</li></ul>
+<p>La partie commune à tous les arbres (ici 50) <b>ne disparaît jamais</b>, même avec 1000 arbres. Pour gagner plus, il faut que les arbres se ressemblent moins : c'est exactement ce que fera la random forest.</p></div>
 <h3 style="margin:20px 0 8px">Les données « out of bag » (OOB) : un test gratuit</h3>
 <div class="cols">
-<div class="tile"><h3>≈ 63 % dans le sac, ≈ 37 % dehors</h3><p>Avec remise, certaines données sont tirées plusieurs fois et d'autres jamais. Les jamais tirées (≈ 37 %, car (1 − 1/n)ⁿ → 1/e) sont les <b>OOB</b> de ce modèle.</p></div>
-<div class="tile"><h3>Erreur OOB</h3><p>Chaque donnée est prédite <b>seulement par les modèles qui ne l'ont pas vue</b>. On obtient une erreur de test sans mettre de données de côté. Elle sert à détecter le surapprentissage.</p></div>
-<div class="tile"><h3>Importance des variables</h3><p>On <b>mélange</b> une colonne dans les OOB et on regarde l'erreur. Si elle grimpe beaucoup, la variable était importante. Si elle ne bouge pas, la variable ne servait à rien.</p></div>
+<div class="tile"><h3>≈ 63 % dans le sac, ≈ 37 % dehors</h3><p>Avec remise, certaines données sont tirées plusieurs fois et d'autres jamais. Les jamais tirées (≈ 37 %, car (1 − 1/n)ⁿ → 1/e) sont les <b>OOB</b> de ce modèle.</p><p style="margin-top:8px"><b>Calcul</b> avec 10 données : à chaque tirage, une donnée a 9 chances sur 10 d'être ratée. Ratée 10 fois de suite : 0,9¹⁰ ≈ 35 %. Avec beaucoup de données, on tend vers 37 %.</p></div>
+<div class="tile"><h3>Erreur OOB</h3><p>Chaque donnée est prédite <b>seulement par les modèles qui ne l'ont pas vue</b>. On obtient une erreur de test sans mettre de données de côté. Elle sert à détecter le surapprentissage.</p><p style="margin-top:8px"><b>Exemple</b> : la ligne 4 est absente des tirages 1 et 3. On demande son résultat <b>seulement</b> aux modèles 1 et 3, puis on compare avec la vraie réponse. On fait ça pour toutes les lignes : le pourcentage d'erreurs est l'erreur OOB.</p></div>
+<div class="tile"><h3>Importance des variables</h3><p>On <b>mélange</b> une colonne dans les OOB et on regarde l'erreur. Si elle grimpe beaucoup, la variable était importante. Si elle ne bouge pas, la variable ne servait à rien.</p><p style="margin-top:8px"><b>Exemple</b> : l'erreur OOB est de 10 %. On mélange « revenu » : elle passe à 25 %, donc le modèle s'appuyait dessus. On mélange « ville » : elle reste à 10 %, donc il ne l'utilisait presque pas.</p></div>
 </div>
 </div></div></section>
 
@@ -113,7 +151,13 @@ input[type=range]{accent-color:var(--ink);width:100%}
 <section id="s3"><div class="w"><div class="in">
 <p class="kick">3 · Le bagging le plus connu</p>
 <h2>La random forest : deux couches de hasard</h2>
-<p class="lead">Des dizaines ou des centaines d'arbres simples, souvent peu profonds, qui votent. Pour qu'ils soient <b>vraiment différents</b>, on ajoute du hasard sur les <b>lignes</b> et sur les <b>colonnes</b>.</p>
+<p class="lead">Des dizaines ou des centaines d'arbres de décision, en général profonds, qui votent. Pour qu'ils soient <b>vraiment différents</b>, on ajoute du hasard sur les <b>lignes</b> et sur les <b>colonnes</b>.</p>
+<div class="ex"><b>Pourquoi le bagging ne suffit pas</b>
+<p>Suppose que « revenu » soit de loin la meilleure variable. Même avec des lignes différentes, <b>presque tous les arbres</b> commenceront par la question « revenu &gt; … ? ». Ils se ressemblent, font les mêmes erreurs, et on perd l'intérêt de la foule.</p>
+<p>La random forest ajoute une règle : <b>à chaque question, l'arbre ne voit que quelques variables tirées au sort</b>. Parfois « revenu » n'est pas dans la liste, et l'arbre doit se débrouiller avec « âge » ou « ville ». Chaque arbre est un peu moins bon tout seul, mais les arbres sont beaucoup plus différents, et <b>la forêt est meilleure</b>.</p></div>
+<div class="ex"><b>Les étapes pour construire un arbre de la forêt</b>
+<ol><li>Tirer les <b>lignes</b> par bootstrap (comme dans le bagging).</li><li>À chaque nœud, tirer <b>m variables</b> parmi les d. Avec 9 variables : m = √9 = 3 (règle courante en classification ; d/3 en régression).</li><li>Choisir la meilleure question <b>parmi ces m variables seulement</b> (avec Gini ou l'entropie).</li><li>Au nœud suivant, <b>refaire un tirage</b> de m variables, et continuer.</li></ol>
+<p>On répète tout ça pour chaque arbre. À la fin : vote (classification) ou moyenne (régression).</p></div>
 <div class="bar"><button class="go" id="rfGo">Construire un autre arbre 🌳</button></div>
 <div class="grid2">
 <div class="stage"><svg id="rf" viewBox="0 0 640 330"></svg></div>
@@ -125,6 +169,8 @@ input[type=range]{accent-color:var(--ink);width:100%}
 </div>
 </div>
 </div>
+<div class="ex k"><b>À retenir</b>
+<p>Random forest = <b>bagging + variables tirées au sort à chaque question</b>. Ajouter des arbres ne fait pas surapprendre : le résultat se stabilise, c'est seulement plus long à calculer.</p></div>
 <div class="cols" style="margin-top:14px">
 <div><p class="lbl" style="color:var(--ok)">Avantages</p><div class="chips"><span class="chip g">frontières non linéaires</span><span class="chip g">grande précision, moins de variance et d'overfitting</span><span class="chip g">numérique et catégoriel, outliers, manquants</span><span class="chip g">pas besoin de normaliser</span><span class="chip g">importance des variables</span><span class="chip g">grands datasets, beaucoup de variables</span><span class="chip g">arbres entraînés en parallèle</span></div></div>
 <div><p class="lbl" style="color:var(--bad)">Inconvénients</p><div class="chips"><span class="chip r">moins lisible qu'un seul arbre</span><span class="chip r">gourmand en mémoire et en calcul</span><span class="chip r">sensible aux données très bruitées</span></div></div>
@@ -136,6 +182,10 @@ input[type=range]{accent-color:var(--ink);width:100%}
 <p class="kick">4 · Boosting</p>
 <h2>Des modèles faibles, en série, qui corrigent le précédent</h2>
 <p class="lead">On entraîne les modèles <b>l'un après l'autre</b>. Chacun se concentre sur <b>les erreurs du précédent</b>. On obtient une équipe parfaitement complémentaire.</p>
+<div class="ex"><b>En clair</b>
+<p>C'est comme préparer un examen avec des annales. Tu fais un premier sujet, tu regardes ce que tu as raté, et tu révises <b>surtout ces points-là</b> avant le suivant. Le boosting fait pareil : le modèle 2 travaille sur les erreurs du modèle 1, le modèle 3 sur ce qui reste raté, etc.</p>
+<p>Chaque modèle est volontairement <b>faible</b> (un tout petit arbre). Seul, il est mauvais. Mais comme chacun répare un morceau, l'ensemble devient fort. Conséquence : on doit entraîner <b>en série</b>, car le modèle 2 a besoin de connaître les erreurs du modèle 1.</p>
+<p>Il y a deux façons de dire au modèle suivant « occupe-toi des erreurs » : <b>AdaBoost</b> donne plus de poids aux points ratés, <b>gradient boosting</b> lui fait prédire directement l'erreur.</p></div>
 <h3 style="margin:16px 0 6px">AdaBoost : grossir les points mal classés</h3>
 <div class="bar"><button class="go" id="abGo">Ajouter un modèle ▶</button><button id="abReset">Recommencer</button><span class="f" id="abCnt"></span></div>
 <div class="grid2">
@@ -150,6 +200,14 @@ input[type=range]{accent-color:var(--ink);width:100%}
 </div>
 </div>
 
+<div class="ex"><b>AdaBoost étape par étape</b>
+<ol><li>Au début, tous les points ont le <b>même poids</b> (1/n).</li><li>On entraîne une <b>souche</b> : un arbre avec une seule question.</li><li>On calcule son erreur ε = la <b>somme des poids des points mal classés</b>.</li><li>On lui donne un poids de vote <b>α</b> : petit ε → grand α.</li><li>On <b>augmente</b> le poids des points ratés, on <b>diminue</b> celui des autres, on ramène la somme à 1, et on recommence.</li></ol>
+<p>À la fin, tous les modèles votent, chacun avec son α.</p></div>
+<div class="ex n"><b>Exemple calculé : 10 points, la souche en rate 3</b>
+<ul><li>Poids de départ : 0,1 chacun → ε = 3 × 0,1 = <b>0,3</b></li><li>α = ½ ln(0,7 / 0,3) ≈ <b>0,42</b></li><li>Point raté : 0,1 × e<sup>0,42</sup> ≈ 0,153. Point réussi : 0,1 × e<sup>−0,42</sup> ≈ 0,065</li><li>Après division par la somme : raté ≈ <b>0,167</b>, réussi ≈ <b>0,071</b></li></ul>
+<p>Les 3 points ratés pèsent maintenant 3 × 0,167 = <b>la moitié du total</b>. Le modèle suivant est donc obligé de s'en occuper.</p>
+<p><b>Lire α</b> : ε = 0,1 → α ≈ 1,10 (très écouté) ; ε = 0,3 → 0,42 ; ε = 0,5 → <b>0</b> (c'est du hasard, on l'ignore).</p>
+<p><b>Vote final</b> : trois modèles disent +, −, + avec α = 0,42, 0,65 et 0,92 → 0,42 − 0,65 + 0,92 = <b>+0,69</b>. C'est positif, donc classe <b>+</b>.</p></div>
 <h3 style="margin:22px 0 6px">Gradient boosting : on change la cible, pas les poids</h3>
 <div class="bar"><button class="go" id="gbGo">Ajouter un arbre ▶</button><button id="gbReset">Recommencer</button><span class="lbl" style="margin-left:10px">Learning rate</span><button data-lr="0.1" aria-pressed="false">0,1</button><button data-lr="0.3" aria-pressed="true">0,3</button><button data-lr="1" aria-pressed="false">1</button></div>
 <div class="grid2">
@@ -160,11 +218,33 @@ input[type=range]{accent-color:var(--ink);width:100%}
 <p class="mut">η petit : lent mais généralise mieux. η grand : rapide mais risque d'overfitting. Le gradient boosting est lent, car séquentiel.</p>
 </div>
 </div>
+<div class="ex"><b>Gradient boosting étape par étape</b>
+<ol><li>On commence par une prédiction toute simple : la <b>moyenne</b> de la cible, la même pour tout le monde.</li><li>On calcule le <b>résidu</b> de chaque point : vraie valeur − prédiction. C'est ce qu'il reste à corriger.</li><li>On entraîne un petit arbre à prédire <b>ce résidu</b> (et non la cible de départ).</li><li>On ajoute <b>une partie</b> de sa réponse à la prédiction : η × arbre. η est le <b>learning rate</b>.</li><li>On recalcule les résidus, qui sont plus petits, et on recommence.</li></ol></div>
+<div class="ex n"><b>Exemple : un appartement vaut 300, la moyenne est 200, <span style="text-transform:none">η</span> = 0,3</b>
+<p>On suppose que chaque arbre prédit parfaitement le résidu :</p>
+<div class="tw"><table class="tb"><tr><th>Arbre</th><th>Prédiction avant</th><th>Résidu (300 − prédiction)</th><th>On ajoute 0,3 × résidu</th><th>Nouvelle prédiction</th></tr>
+<tr><td>1</td><td>200</td><td>100</td><td>+30</td><td><b>230</b></td></tr><tr><td>2</td><td>230</td><td>70</td><td>+21</td><td><b>251</b></td></tr><tr><td>3</td><td>251</td><td>49</td><td>+14,7</td><td><b>265,7</b></td></tr></table></div>
+<p>On s'approche de 300 petit à petit. <b>Pourquoi ne pas prendre η = 1</b> et arriver tout de suite ? Parce que dans la vraie vie, le résidu contient aussi du <b>bruit</b>. En avançant à petits pas, aucun arbre ne peut à lui seul imposer ses erreurs. En échange, il faut plus d'arbres.</p></div>
+<div class="ex"><b>Pourquoi « gradient » ?</b>
+<p>C'est la même idée que la descente de gradient : on avance à petits pas dans la direction qui réduit l'erreur, avec un learning rate. La différence : au lieu de corriger des coefficients (w, b), on corrige <b>directement les prédictions</b>. Avec l'erreur au carré, cette direction est justement le résidu.</p></div>
+<div class="ex k"><b>À retenir</b>
+<p>Contrairement à la random forest, <b>trop d'arbres fait surapprendre</b> : à force de corriger, le modèle finit par apprendre le bruit. On surveille l'erreur sur des données de validation et on s'arrête quand elle remonte (<b>early stopping</b>).</p></div>
+<h3 style="margin:22px 0 6px">Les trois bibliothèques connues</h3>
+<p>Toutes les trois font du gradient boosting. Elles diffèrent par ce qu'elles ont amélioré.</p>
 <div class="cols" style="margin-top:14px">
-<div class="tile"><h3>XGBoost</h3><p>Gradient boosting optimisé : <b>précision et rapidité</b> (régularisation, calcul parallèle des splits).</p></div>
-<div class="tile"><h3>LightGBM</h3><p>Efficace sur les <b>très grands</b> datasets : arbres qui poussent feuille par feuille, histogrammes.</p></div>
-<div class="tile"><h3>CatBoost</h3><p>Gère les <b>catégories</b> (« ville = Oran ») <b>tout seul</b>, sans one-hot : il remplace chaque catégorie par la moyenne de la cible, calculée <b>seulement sur les lignes précédentes</b>. La ligne ne voit pas sa propre réponse : pas de <b>fuite d'information</b>. Arbres <b>symétriques</b> : la même question à tout un niveau.</p></div>
+<div class="tile"><h3>XGBoost : précis et rapide</h3><p>Il ajoute une <b>pénalité</b> (régularisation) aux arbres trop compliqués, donc il surapprend moins. Les arbres restent en série, mais <b>à l'intérieur</b> d'un arbre, la recherche de la meilleure question se fait en parallèle.</p></div>
+<div class="tile"><h3>LightGBM : les très grands datasets</h3><p><b>Histogrammes</b> : au lieu de tester chaque valeur (18, 19, 20 ans…), il les range en paquets et teste seulement les limites. <b>Feuille par feuille</b> : il découpe d'abord la feuille où l'on gagne le plus, au lieu de remplir tout un étage. Plus rapide, mais il peut surapprendre sur un petit dataset.</p></div>
+<div class="tile"><h3>CatBoost : les catégories</h3><p>Il gère tout seul les variables dont les valeurs sont des mots (« ville = Oran »). Ses arbres sont <b>symétriques</b> : la même question est posée à tout un étage, ce qui les rend stables et rapides à utiliser.</p></div>
 </div>
+<div class="ex n"><b>CatBoost en détail : transformer « ville » en nombre sans tricher</b>
+<p>Un modèle calcule avec des nombres, pas avec des mots. La solution classique, le <b>one-hot</b>, crée une colonne 0/1 par ville : avec 500 villes, 500 colonnes. L'autre idée est de remplacer la ville par la <b>moyenne de la cible</b> dans cette ville.</p>
+<p><b>Le piège</b> : si la ligne 4 utilise une moyenne qui contient sa propre réponse, le modèle voit un morceau de la solution. C'est la <b>fuite d'information</b> : excellent à l'entraînement, mauvais sur de nouvelles données. <b>CatBoost</b> mélange les lignes, puis ne regarde que <b>les lignes d'avant</b> :</p>
+<div class="tw"><table class="tb"><tr><th>Ligne</th><th>Ville</th><th>Achète ?</th><th>Réponses de la même ville, vues avant</th><th>Valeur donnée à la ville</th></tr>
+<tr><td>1</td><td>Oran</td><td>1</td><td>rien</td><td>0,5 (valeur de départ)</td></tr>
+<tr><td>2</td><td>Oran</td><td>0</td><td>1</td><td>(1 + 0,5) / 2 = <b>0,75</b></td></tr>
+<tr><td>3</td><td>Tlemcen</td><td>1</td><td>rien</td><td>0,5 (valeur de départ)</td></tr>
+<tr><td>4</td><td>Oran</td><td>1</td><td>1, 0</td><td>(1 + 0 + 0,5) / 3 = <b>0,5</b></td></tr></table></div>
+<p>Le 0,5 ajouté compte comme une ligne imaginaire : il évite de donner une valeur extrême quand on n'a presque rien vu. La ligne 4 n'utilise jamais son propre « 1 ».</p></div>
 </div></div></section>
 
 <!-- 5 -->
@@ -175,7 +255,12 @@ input[type=range]{accent-color:var(--ink);width:100%}
 <div class="tile" style="background:#e7f5ff"><svg viewBox="0 0 300 220" id="tB"></svg><h3>Bagging : en parallèle</h3><p>Modèles <b>forts</b> qui surapprennent (dispersés autour de la cible). La moyenne recentre : <b>variance ↓</b>.</p></div>
 <div class="tile" style="background:#fff4e6"><svg viewBox="0 0 300 220" id="tO"></svg><h3>Boosting : en série</h3><p>Modèles <b>faibles</b> qui sous-apprennent (groupés à côté de la cible). Empilés, ils se rapprochent : <b>biais ↓</b>.</p></div>
 </div>
-<p class="mut" style="margin-top:10px">Deux chemins opposés vers le même résultat : un modèle juste et stable.</p>
+<div class="ex"><b>Lire les deux cibles</b>
+<p>Le centre est la bonne réponse, chaque tir est la prédiction d'un modèle.</p>
+<ul><li><b>Bagging</b> : les tirs sont centrés <b>en moyenne</b>, mais éparpillés. Chaque arbre profond se trompe dans une direction différente. Faire la moyenne ramène au centre.</li><li><b>Boosting</b> : les tirs sont groupés, mais <b>à côté</b>. Faire la moyenne ne servirait à rien : on resterait à côté. Il faut <b>corriger</b> la direction, et c'est ce que fait chaque nouveau modèle.</li></ul></div>
+<div class="ex n"><b>Lequel choisir ?</b>
+<ul><li>Très bon à l'entraînement, mauvais en test → <b>surapprentissage</b>, trop de variance → <b>bagging / random forest</b>.</li><li>Mauvais à l'entraînement <b>et</b> en test → <b>sous-apprentissage</b>, trop de biais → <b>boosting</b>.</li><li>Données très bruitées, ou peu de temps pour régler → random forest, plus tranquille.</li><li>On cherche la meilleure précision et on peut régler η et le nombre d'arbres → boosting.</li></ul></div>
+<p class="mut" style="margin-top:10px">Deux chemins opposés vers le même but : un modèle juste et stable. Leurs prédictions, elles, ne sont pas les mêmes.</p>
 </div></div></section>
 
 <!-- 6 -->
@@ -183,6 +268,9 @@ input[type=range]{accent-color:var(--ink);width:100%}
 <p class="kick">6 · Stacking</p>
 <h2>Un modèle qui apprend à écouter la foule</h2>
 <p class="lead">Des modèles <b>différents</b> (hétérogènes) prédisent. Au lieu de voter, un <b>méta-modèle</b> apprend à reconnaître <b>qui a raison et quand</b>, et fait la prédiction finale.</p>
+<div class="ex"><b>En clair</b>
+<p>Tu demandes conseil à trois amis. Avec un vote, leurs avis comptent pareil. Mais avec l'expérience, tu sais que l'un est fort en maths et que l'autre se trompe souvent. Tu ne comptes plus les voix : tu as <b>appris à qui faire confiance</b>. Le méta-modèle, c'est toi.</p>
+<p>Ici la diversité ne vient plus des données (bagging) ni des erreurs (boosting), mais du fait que les modèles <b>raisonnent différemment</b> : un arbre pose des questions, kNN regarde les voisins, la régression logistique trace une frontière droite.</p></div>
 <div class="stage"><svg viewBox="0 0 900 260" aria-label="Stacking">
 <defs><marker id="sa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#495057"/></marker></defs>
 <rect x="20" y="95" width="110" height="70" rx="14" fill="#fff" stroke="#495057" stroke-width="2.5"/><text x="75" y="126" text-anchor="middle" font-size="16" font-weight="900">Données</text><text x="75" y="146" text-anchor="middle" font-size="12" fill="#5b6475">X</text>
@@ -199,7 +287,12 @@ input[type=range]{accent-color:var(--ink);width:100%}
 <rect x="795" y="105" width="90" height="50" rx="25" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="2.5"/><text x="840" y="136" text-anchor="middle" font-size="16" font-weight="900" fill="#2b8a3e">ŷ</text>
 <text x="455" y="250" font-size="12.5" fill="#5b6475" font-weight="700">les prédictions deviennent les variables du méta-modèle</text>
 </svg></div>
-<p class="mut" style="margin-top:8px">Pour ne pas tricher, le méta-modèle apprend sur des prédictions faites sur des données que les modèles de base n'ont pas vues (validation croisée).</p>
+<div class="ex n"><b>Exemple avec les nombres du schéma</b>
+<p>L'arbre dit 0,8, kNN dit 0,3, la logistique dit 0,7. Le méta-modèle a appris que l'arbre est le plus fiable et kNN le moins, par exemple avec les poids 0,6 / 0,1 / 0,3 :</p>
+<p>0,6 × 0,8 + 0,1 × 0,3 + 0,3 × 0,7 = 0,48 + 0,03 + 0,21 = <b>0,72</b> → on prédit « oui ».</p></div>
+<div class="ex"><b>Les étapes, sans tricher</b>
+<ol><li>On coupe les données d'entraînement en 5 parts.</li><li>Chaque modèle de base apprend sur 4 parts et prédit la 5<sup>e</sup>, qu'il <b>n'a pas vue</b>. On tourne jusqu'à avoir une prédiction pour chaque ligne.</li><li>Ces prédictions deviennent les <b>colonnes</b> d'un nouveau tableau. Le méta-modèle (souvent une simple régression logistique) apprend dessus.</li></ol>
+<p><b>Pourquoi ce détour ?</b> Un arbre profond a presque 100 % sur les données qu'il a apprises par cœur. Si on montrait ces réponses-là au méta-modèle, il croirait que l'arbre a toujours raison.</p></div>
 <h3 style="margin:20px 0 8px">Les trois en un coup d'œil</h3>
 <div class="vs">
 <div class="h"></div><div class="h">Bagging</div><div class="h">Boosting</div><div class="h">Stacking</div>
@@ -209,6 +302,29 @@ input[type=range]{accent-color:var(--ink);width:100%}
 <div>Réduit</div><div>la variance</div><div>le biais</div><div>les deux</div>
 <div>Exemple</div><div>random forest</div><div>AdaBoost, XGBoost</div><div>arbre + kNN + logistique</div>
 </div>
+</div></div></section>
+
+<!-- 7 -->
+<section id="s7"><div class="w"><div class="in">
+<p class="kick">7 · À relire la veille</p>
+<h2>Toute la fiche en 7 phrases</h2>
+<ol>
+<li>Une foule de modèles moyens bat un bon modèle, <b>si</b> chacun fait mieux que le hasard et <b>si</b> leurs erreurs sont différentes.</li>
+<li><b>Bagging</b> : des copies du même modèle, chacune sur un tirage avec remise, en parallèle, puis vote ou moyenne. Il réduit la <b>variance</b>.</li>
+<li><b>OOB</b> : les ≈ 37 % de lignes jamais tirées servent de test gratuit.</li>
+<li><b>Random forest</b> : bagging + m variables tirées au sort à chaque question, pour que les arbres se ressemblent moins.</li>
+<li><b>Boosting</b> : des modèles faibles en série, chacun corrige les erreurs du précédent. Il réduit surtout le <b>biais</b>.</li>
+<li><b>AdaBoost</b> grossit les points ratés ; <b>gradient boosting</b> prédit les résidus et avance par petits pas η.</li>
+<li><b>Stacking</b> : des modèles différents, et un méta-modèle qui apprend qui croire.</li>
+</ol>
+<h3 style="margin:20px 0 6px">Teste-toi : réponds dans ta tête, puis clique</h3>
+<details><summary>Pourquoi trois modèles identiques ne servent-ils à rien ?</summary><p>Ils se trompent aux mêmes endroits, donc le vote recopie leurs erreurs.</p></details>
+<details><summary>Pourquoi tirer les données avec remise ?</summary><p>Pour que chaque copie ait n lignes mais un contenu différent. Sans remise, n lignes tirées parmi n redonnent exactement le même dataset.</p></details>
+<details><summary>Qu'est-ce que la random forest ajoute au bagging, et pourquoi ?</summary><p>Le tirage de m variables à chaque nœud. Sinon les arbres commencent tous par la meilleure variable et se ressemblent.</p></details>
+<details><summary>Dans AdaBoost, que veut dire α = 0 ?</summary><p>L'erreur est de 0,5 : le modèle fait comme le hasard, son vote ne compte pas.</p></details>
+<details><summary>Que prédit le 2<sup>e</sup> arbre d'un gradient boosting ?</summary><p>Le résidu : ce qu'il reste entre la vraie valeur et la prédiction après le 1<sup>er</sup> arbre.</p></details>
+<details><summary>Trop d'arbres : dangereux pour la forêt ou pour le boosting ?</summary><p>Pour le boosting, qui finit par apprendre le bruit. La forêt se stabilise.</p></details>
+<details><summary>Pourquoi le boosting ne peut-il pas entraîner ses modèles en parallèle ?</summary><p>Chaque modèle a besoin des erreurs du précédent.</p></details>
 <div class="sig"><span class="mut">Fiche de révision : Ensemble learning</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
 </div></div></section>
 

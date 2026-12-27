@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiche RDF</title>
+<meta name="claude:search" content="Fiche de révision interactive sur RDF (Resource Description Framework), le modèle de triplets sujet, prédicat, objet du web sémantique. Elle se remplit étape par étape avec schémas, exemples et pièges. Style fiche de cours, avec une barre d'étapes et des cartes colorées.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2330;--muted:#5d6577;--line:#e2e0d8;--a1:#0f766e;--a2:#6d4fc2;--warm:#b45309;--ok:#2f7d32;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--ink:#eceef2;--muted:#a3abbb;--line:#323947;--a1:#4fd1c0;--a2:#b4a0ff;--warm:#f0a35e;--ok:#79c97c;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Sora,system-ui,sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:16px 16px 60px}
+.f{font-family:"IBM Plex Mono",monospace}
+.steps{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:10px 0;border-bottom:1px solid var(--line)}
+.steps a{flex:none;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);text-decoration:none;background:var(--card)}
+.steps a.done{border-color:var(--a1);color:var(--a1)}
+.steps a.next{border-color:var(--a2);color:var(--a2)}
+h1{font-size:26px;margin:22px 0 4px}
+.sub{color:var(--muted);margin:0 0 6px;font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+<h1>RDF</h1>
+<p class="sub">Resource Description Framework : décrire des ressources avec des triplets.</p>
+<nav class="steps">
+<a class="done" href="#e1">1 · Le triplet</a>
+<a class="done" href="#e2">2 · Ressources, URI</a>
+<a class="done" href="#e3">3 · Graphe, nœuds vides</a>
+<a class="done" href="#e4">4 · Préfixes, typés</a>
+<a class="done" href="#e5">5 · N3 et RDF/XML</a>
+<a class="done" href="#e6">6 · Nœuds vides, syntaxe</a>
+<a class="done" href="#e7">7 · Conteneurs</a>
+<a class="done" href="#e8">8 · Réification</a>
+<a class="done" href="#recap">Récap</a>
+</nav>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;margin:18px 0}
+.tag{font-size:12px;letter-spacing:.08em;color:var(--a2);font-weight:600}
+.card h2{margin:2px 0 10px;font-size:21px}
+.card p{margin:8px 0}
+svg.fig{width:100%;height:auto;display:block;margin:10px 0}
+.st{font:600 14px Sora,sans-serif;fill:var(--ink)}
+.ss{font:12px Sora,sans-serif;fill:var(--muted)}
+.rule{border-left:4px solid var(--a2);background:color-mix(in srgb,var(--a2) 9%,transparent);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.keep{border-left:4px solid var(--a1);background:color-mix(in srgb,var(--a1) 9%,transparent);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.trap{border-left:4px solid var(--warm);background:color-mix(in srgb,var(--warm) 10%,transparent);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.mini{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.mini b{display:block;margin-bottom:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:14px}
+.cs{color:var(--a1);border-color:var(--a1)}.cp{color:var(--warm);border-color:var(--warm)}.co{color:var(--ok);border-color:var(--ok)}
+</style>
+
+<section class="card" id="e1">
+<div class="tag">ÉTAPE 1</div>
+<h2>Une déclaration = une petite phrase en 3 morceaux</h2>
+<div class="chips" aria-label="Les trois morceaux d'un triplet">
+<span class="chip cs">Sujet · de qui on parle</span>
+<span class="chip cp">Prédicat · ce qu'on en dit</span>
+<span class="chip co">Objet · la valeur</span>
+</div>
+<svg class="fig" viewBox="0 0 680 150" role="img" aria-labelledby="t1 d1"><title id="t1">Un triplet sous forme de graphe</title><desc id="d1">Le nœud Index.htm est relié par une flèche nommée créateur au nœud Berners-Lee.</desc>
+<defs><marker id="mk1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs>
+<ellipse cx="120" cy="70" rx="90" ry="34" fill="color-mix(in srgb,var(--a1) 14%,transparent)" stroke="var(--a1)" stroke-width="2"/>
+<ellipse cx="560" cy="70" rx="90" ry="34" fill="color-mix(in srgb,var(--ok) 14%,transparent)" stroke="var(--ok)" stroke-width="2"/>
+<line x1="212" y1="70" x2="466" y2="70" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#mk1)"/>
+<text class="st" x="120" y="75" text-anchor="middle">Index.htm</text>
+<text class="st" x="560" y="75" text-anchor="middle">Berners-Lee</text>
+<text class="st" x="339" y="56" text-anchor="middle" style="fill:var(--warm)">créateur</text>
+<text class="ss" x="120" y="124" text-anchor="middle">sujet</text>
+<text class="ss" x="339" y="94" text-anchor="middle">prédicat (la flèche)</text>
+<text class="ss" x="560" y="124" text-anchor="middle">objet</text>
+</svg>
+<div class="rule"><b>Modèle RDF</b> = un ensemble de déclarations (triplets). Rien d'autre : un tas de petites phrases, toutes construites pareil.</div>
+<div class="grid3">
+<div class="mini"><b>Pourquoi des phrases rigides ?</b>Une machine ne comprend pas le texte libre. Avec des triplets, tout le monde décrit pareil.</div>
+<div class="mini"><b>Le but</b>Échanger des informations sans perdre leur sens : c'est le web sémantique (norme du W3C).</div>
+<div class="mini"><b>Une syntaxe XML</b>RDF en a une, mais ce n'est pas la seule (on le voit à l'étape 5).</div>
+</div>
+<h3 style="font-size:16px;margin:16px 0 4px">Exemple vu : les triplets se chaînent</h3>
+<svg class="fig" viewBox="0 0 680 120" role="img" aria-labelledby="t2 d2"><title id="t2">Chaîne de triplets</title><desc id="d2">Le Petit Prince a pour auteur Saint-Exupéry, qui est né à Lyon, qui est située en France.</desc>
+<defs><marker id="mk2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs>
+<g fill="color-mix(in srgb,var(--a2) 12%,transparent)" stroke="var(--a2)" stroke-width="1.5">
+<ellipse cx="62" cy="60" rx="56" ry="26"/><ellipse cx="222" cy="60" rx="56" ry="26"/><ellipse cx="400" cy="60" rx="46" ry="26"/><ellipse cx="590" cy="60" rx="56" ry="26"/></g>
+<g stroke="var(--muted)" stroke-width="2" marker-end="url(#mk2)"><line x1="120" y1="60" x2="160" y2="60"/><line x1="280" y1="60" x2="350" y2="60"/><line x1="448" y1="60" x2="528" y2="60"/></g>
+<g class="ss" text-anchor="middle"><text x="140" y="46">auteur</text><text x="316" y="46">né à</text><text x="488" y="46">située en</text></g>
+<g class="st" text-anchor="middle" style="font-size:12px"><text x="62" y="64">Petit Prince</text><text x="222" y="64">Saint-Exupéry</text><text x="400" y="64">Lyon</text><text x="590" y="64">France</text></g>
+</svg>
+<p style="color:var(--muted);font-size:14px">Saint-Exupéry est <b>objet</b> du premier triplet et <b>sujet</b> du deuxième. Une ressource peut tenir les deux rôles : c'est ça qui forme un graphe.</p>
+<div class="trap"><b>Piège.</b> Un triplet porte <b>une seule</b> information. « Le café Zeta sert du thé et propose le wifi » donne <b>2</b> triplets : (Zeta, sert, thé) et (Zeta, propose, wifi).</div>
+<div class="keep"><b>À retenir.</b> Sujet —propriété→ objet. La flèche va toujours du sujet vers l'objet et porte le nom du prédicat.</div>
+</section>
+
+<section class="card" id="e2">
+<style>.pt{width:100%;border-collapse:separate;border-spacing:6px;margin:8px 0}.pt th{font-size:13px;color:var(--muted);font-weight:600}.pt td{text-align:center;border-radius:8px;padding:8px 6px;font-size:14px}.y{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.n{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}.pt td.rl{text-align:left;background:none;color:var(--ink);font-weight:600}</style>
+<div class="tag">ÉTAPE 2</div>
+<h2>Ressources, URI et valeurs</h2>
+<p>Une <b>ressource</b> est une chose dont on parle : accessible sur le web (page, site, document) ou non (livre, personne, classe). Elle est désignée par un identifiant, l'<b>URI</b>.</p>
+<svg class="fig" viewBox="0 0 680 200" role="img" aria-labelledby="t3 d3"><title id="t3">URI et URL</title><desc id="d3">Une grande zone URI contient une zone plus petite URL. Les livres, personnes et classes sont dans l'URI, hors de l'URL.</desc>
+<ellipse cx="340" cy="100" rx="310" ry="84" fill="color-mix(in srgb,var(--a2) 10%,transparent)" stroke="var(--a2)" stroke-width="2"/>
+<ellipse cx="215" cy="108" rx="150" ry="56" fill="color-mix(in srgb,var(--a1) 16%,transparent)" stroke="var(--a1)" stroke-width="2"/>
+<text class="st" x="340" y="40" text-anchor="middle" style="fill:var(--a2)">URI · carte d'identité (identifie)</text>
+<text class="st" x="215" y="104" text-anchor="middle" style="fill:var(--a1)">URL · adresse</text>
+<text class="ss" x="215" y="124" text-anchor="middle">page web, site</text>
+<text class="ss" x="525" y="96" text-anchor="middle">livre, personne,</text>
+<text class="ss" x="525" y="114" text-anchor="middle">classe (pas d'adresse)</text>
+</svg>
+<div class="rule">Toute URL est une URI. L'inverse est faux. Une URI peut même ressembler à une URL sans page derrière.</div>
+<h3 style="font-size:16px;margin:16px 0 4px">Qui peut être quoi ?</h3>
+<table class="pt"><thead><tr><th></th><th>URI</th><th>Nœud vide</th><th>Littéral</th></tr></thead><tbody>
+<tr><td class="rl">Sujet</td><td class="y">oui</td><td class="y">oui</td><td class="n">non</td></tr>
+<tr><td class="rl">Prédicat</td><td class="y">oui</td><td class="n">non</td><td class="n">non</td></tr>
+<tr><td class="rl">Objet</td><td class="y">oui</td><td class="y">oui</td><td class="y">oui</td></tr>
+</tbody></table>
+<p style="color:var(--muted);font-size:14px">Un <b>littéral</b> est une valeur brute (une chaîne ou un nombre). Il ne peut être qu'objet. Le prédicat est lui aussi une ressource : <span class="f">dc:creator</span> a sa propre URI.</p>
+<div class="grid3">
+<div class="mini"><b>URL</b><span class="f">http://www.w3.org/index.htm</span></div>
+<div class="mini"><b>URI seule</b>un livre papier, identifié par son ISBN (exemple de ma part)</div>
+<div class="mini"><b>Littéraux</b>« Berners-Lee », 23</div>
+</div>
+<div class="trap"><b>Piège.</b> Un nom simple comme « Orange » est ambigu (fruit, entreprise, couleur). L'URI désigne <b>une seule</b> chose pour tout le monde.</div>
+<div class="keep"><b>À retenir.</b> Sujet : URI ou nœud vide. Prédicat : toujours une URI. Objet : URI, nœud vide ou littéral.</div>
+</section>
+<section class="card" id="e3">
+<div class="tag">ÉTAPE 3</div>
+<h2>Le graphe RDF : un arc par triplet</h2>
+<div class="chips" aria-label="Les formes">
+<span class="chip cs">Ovale = ressource (URI)</span>
+<span class="chip" style="border-style:dashed">Ovale vide = nœud vide</span>
+<span class="chip co">Carré = littéral</span>
+</div>
+<svg class="fig" viewBox="0 0 680 215" role="img" aria-labelledby="t4 d4"><title id="t4">Exemple 2 du cours</title><desc id="d4">Le nœud index.htm a trois flèches : créateur vers la ressource persid/80145, date de création vers le littéral 12/12/2012, langue vers le littéral FR.</desc>
+<defs><marker id="mk4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs>
+<ellipse cx="110" cy="105" rx="84" ry="32" fill="color-mix(in srgb,var(--a1) 14%,transparent)" stroke="var(--a1)" stroke-width="2"/>
+<text class="st" x="110" y="110" text-anchor="middle">index.htm</text>
+<ellipse cx="560" cy="35" rx="96" ry="28" fill="color-mix(in srgb,var(--a1) 14%,transparent)" stroke="var(--a1)" stroke-width="2"/>
+<text class="st" x="560" y="40" text-anchor="middle">persid/80145</text>
+<rect x="470" y="88" width="180" height="34" rx="3" fill="color-mix(in srgb,var(--ok) 14%,transparent)" stroke="var(--ok)" stroke-width="2"/>
+<text class="st" x="560" y="110" text-anchor="middle">12/12/2012</text>
+<rect x="470" y="150" width="180" height="34" rx="3" fill="color-mix(in srgb,var(--ok) 14%,transparent)" stroke="var(--ok)" stroke-width="2"/>
+<text class="st" x="560" y="172" text-anchor="middle">FR</text>
+<g stroke="var(--muted)" stroke-width="2" marker-end="url(#mk4)"><line x1="186" y1="92" x2="458" y2="42"/><line x1="194" y1="105" x2="466" y2="105"/><line x1="186" y1="118" x2="466" y2="164"/></g>
+<g class="ss" text-anchor="middle" style="fill:var(--warm)"><text x="310" y="56">créateur</text><text x="330" y="96">date de création</text><text x="290" y="164">langue</text></g>
+</svg>
+<p style="color:var(--muted);font-size:14px">3 flèches = 3 triplets, tous avec le même sujet. Dans le cours, les flèches portent les URI complètes, ici raccourcies. Aucune flèche ne part d'un carré.</p>
+<h3 style="font-size:16px;margin:16px 0 4px">Le nœud vide</h3>
+<svg class="fig" viewBox="0 0 680 130" role="img" aria-labelledby="t5 d5"><title id="t5">Nœud vide</title><desc id="d5">Un ovale vide en pointillés a une flèche créateur vers le littéral Berners-Lee.</desc>
+<ellipse cx="140" cy="55" rx="84" ry="32" fill="none" stroke="var(--a2)" stroke-width="2" stroke-dasharray="6 5"/>
+<line x1="226" y1="55" x2="418" y2="55" stroke="var(--muted)" stroke-width="2" marker-end="url(#mk4)"/>
+<text class="ss" x="322" y="44" text-anchor="middle" style="fill:var(--warm)">créateur</text>
+<rect x="424" y="38" width="190" height="34" rx="3" fill="color-mix(in srgb,var(--ok) 14%,transparent)" stroke="var(--ok)" stroke-width="2"/>
+<text class="st" x="519" y="60" text-anchor="middle">Berners-Lee</text>
+<text class="ss" x="140" y="112" text-anchor="middle">une page, sans URI connue</text>
+</svg>
+<div class="rule"><b>Nœud vide</b> = ressource sans identifiant, parce qu'on ne peut pas (provisoirement) l'identifier. On sait qu'elle existe, pas son URI. Il peut être sujet ou objet, jamais prédicat.</div>
+<p style="color:var(--muted);font-size:14px">Ma remarque (hors cours) : un nœud vide se lit comme « il existe une chose telle que... », comme le ∃ des logiques de description.</p>
+<div class="trap"><b>Piège.</b> On ne dessine pas « voiture » dans un carré : « voiture » est un sujet, donc un ovale (vide si on n'a pas son URI). Le carré est réservé aux valeurs comme « rouge ».</div>
+<div class="keep"><b>À retenir.</b> Un arc = un triplet. Ovale = ressource, carré = valeur, ovale vide = anonyme.</div>
+</section>
+<section class="card" id="e4">
+<style>.qn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0;font-family:"IBM Plex Mono",monospace;font-size:14px}.qn span{padding:4px 10px;border-radius:8px;word-break:break-all}.q1{background:color-mix(in srgb,var(--a1) 16%,transparent);color:var(--a1)}.q2{background:color-mix(in srgb,var(--warm) 16%,transparent);color:var(--warm)}.q3{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.nt{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.nt td{padding:5px 8px;border-bottom:1px solid var(--line);font-family:"IBM Plex Mono",monospace;word-break:break-all}.nt td:first-child{color:var(--a1);width:70px}</style>
+<div class="tag">ÉTAPE 4</div>
+<h2>Préfixes : raccourcir les URI</h2>
+<p>Une URI complète est longue. Un <b>préfixe</b> est un surnom pour sa partie commune. Un <b>QName</b> se lit <b>préfixe : nom local</b>.</p>
+<div class="qn"><span class="q1">dc</span>:<span class="q2">creator</span> = <span class="q1">http://purl.org/dc/elements/1.1/</span><span class="q2">creator</span></div>
+<div class="rule">Pour retrouver l'URI : <b>adresse du préfixe + nom local</b>, collés ensemble.</div>
+<div class="grid3">
+<div class="mini"><b>Dans le cours</b>ex = http://www.monsite.dz/<br>w3 = http://www.w3.org/<br>donc <span class="f">w3:index.htm</span></div>
+<div class="mini"><b>Pourquoi</b>Écriture plus courte, et vocabulaires partagés que tout le monde comprend pareil.</div>
+<div class="mini"><b>Le préfixe est un surnom</b>Deux préfixes vers la même adresse donnent la même URI.</div>
+</div>
+<h3 style="font-size:16px;margin:16px 0 4px">Préfixes normalisés</h3>
+<table class="nt"><tr><td>rdf</td><td>http://www.w3.org/1999/02/22-rdf-syntax-ns#</td></tr><tr><td>rdfs</td><td>http://www.w3.org/2000/01/rdf-schema#</td></tr><tr><td>dc</td><td>http://purl.org/dc/elements/1.1/</td></tr><tr><td>owl</td><td>http://www.w3.org/2002/07/owl#</td></tr><tr><td>xsd</td><td>http://www.w3.org/2001/XMLSchema#</td></tr></table>
+<h3 style="font-size:16px;margin:16px 0 4px">Littéraux typés</h3>
+<p>Sans type, « 23 » est du texte. On lui accroche une URI de type avec <span class="f">^^</span> (se lit « de type »).</p>
+<div class="qn"><span class="q3">« 23 »</span>^^<span class="q1">xsd:integer</span> = « 23 »^^<span class="q1">http://www.w3.org/2001/XMLSchema#integer</span></div>
+<p style="color:var(--muted);font-size:14px">Les types viennent de XML Schema, d'où <span class="f">xsd</span> : integer, string (vu dans l'exemple de l'adresse). Mon complément hors cours : une date XML Schema s'écrit 2012-12-12, pas 12/12/2012.</p>
+<div class="trap"><b>Piège.</b> Le type dit comment lire la valeur, mais le carré reste un littéral : toujours objet, jamais sujet.</div>
+<div class="keep"><b>À retenir.</b> QName = surnom d'une URI. « valeur »^^xsd:type = valeur avec son type.</div>
+</section>
+<section class="card" id="e5">
+<style>.mt{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.mt th{text-align:left;color:var(--muted);font-weight:600;padding:5px 8px;border-bottom:2px solid var(--line)}.mt td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}.mt td:first-child{font-weight:600}.code{background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all;margin:6px 0 12px}.k1{color:var(--a1)}.k2{color:var(--warm)}.k3{color:var(--ok)}</style>
+<div class="tag">ÉTAPE 5</div>
+<h2>Écrire le graphe : N3 et RDF/XML</h2>
+<p>Deux écritures, le même contenu : des triplets. Exemple du cours : <span class="f">prof:HadjilaFethallah</span> travaille à <span class="f">local:inf</span>, a pour nom « Hadjila Fethallah », et a pour page <span class="f">prof:hadjilaPage</span>.</p>
+<table class="mt"><thead><tr><th>Dans le triplet</th><th>RDF/XML</th><th>N3</th></tr></thead><tbody>
+<tr><td>Sujet</td><td><span class="f">&lt;rdf:Description rdf:about="URI"&gt;</span></td><td>1<sup>er</sup> terme</td></tr>
+<tr><td>Prédicat</td><td>le nom de la balise <span class="f">&lt;local:worksAt&gt;</span></td><td>2<sup>e</sup> terme</td></tr>
+<tr><td>Objet ressource</td><td><span class="f">rdf:resource="URI"</span></td><td><span class="f">&lt;URI&gt;</span> ou QName</td></tr>
+<tr><td>Objet littéral</td><td>du texte entre les balises</td><td><span class="f">"texte"</span></td></tr>
+<tr><td>Fin du triplet</td><td>on ferme la balise</td><td>un point <span class="f">.</span></td></tr>
+<tr><td>Même sujet, autre propriété</td><td>une balise de plus dans la Description</td><td>un point-virgule <span class="f">;</span></td></tr>
+</tbody></table>
+<h3 style="font-size:16px;margin:16px 0 4px">Version améliorée du cours</h3>
+<div class="code">&lt;rdf:Description rdf:about="<span class="k1">&amp;prof;HadjilaFethallah</span>"&gt;
+    &lt;<span class="k2">local:worksAt</span> rdf:resource="<span class="k3">&amp;local;inf</span>"/&gt;
+    &lt;<span class="k2">local:hasName</span>&gt;<span class="k3">Hadjila Fethallah</span>&lt;/<span class="k2">local:hasName</span>&gt;
+    &lt;<span class="k2">local:hasHomePage</span> rdf:resource="<span class="k3">&amp;prof;hadjilaPage</span>"/&gt;
+&lt;/rdf:Description&gt;</div>
+<div class="code"><span class="k1">prof:HadjilaFethallah</span> <span class="k2">local:hasHomePage</span> <span class="k3">prof:hadjilaPage</span> ;
+    <span class="k2">local:hasName</span> <span class="k3">"Hadjila Fethallah"</span> ;
+    <span class="k2">local:worksAt</span> <span class="k3">local:inf</span> .</div>
+<p style="color:var(--muted);font-size:14px">Le tout est enveloppe dans <span class="f">&lt;rdf:RDF xmlns:rdf=... xmlns:prof=... xmlns:local=...&gt;</span>. En N3, les <span class="f">@prefix</span> viennent en haut. Les couleurs : <span class="k1">sujet</span>, <span class="k2">prédicat</span>, <span class="k3">objet</span>.</p>
+<div class="grid3">
+<div class="mini"><b>Version simplifiée</b>Un bloc <span class="f">rdf:Description</span> par triplet : le sujet est répété. En N3, un triplet par ligne avec un point.</div>
+<div class="mini"><b>Version améliorée</b>Un seul bloc par sujet. En N3, le <span class="f">;</span> évite de répéter le sujet.</div>
+<div class="mini"><b>Pourquoi &amp;prof; ?</b>Une ENTITY XML raccourcit l'URI dans une valeur d'attribut, où un préfixe ne marche pas.</div>
+</div>
+<div class="trap"><b>Piège 1.</b> <span class="f">rdf:about</span> = sujet, <span class="f">rdf:resource</span> = objet ressource. Un littéral s'écrit comme texte, pas dans un attribut.</div>
+<div class="trap"><b>Piège 2.</b> Le cours écrit <span class="f">workAt</span> dans la table et le graphe, mais <span class="f">worksAt</span> dans le code. Ce sont deux noms différents : garde le même partout.</div>
+<div class="keep"><b>À retenir.</b> Une Description avec 3 propriétés = 3 triplets. about → sujet, balise → prédicat, resource ou texte → objet.</div>
+</section>
+<section class="card" id="e6">
+<div class="tag">ÉTAPE 6</div>
+<h2>Nœuds vides en syntaxe : l'exemple de l'adresse</h2>
+<p>L'adresse de Hadjila n'a pas d'URI : c'est un <b>nœud vide</b> qui porte 4 informations (littéraux typés).</p>
+<svg class="fig" viewBox="0 0 680 230" role="img" aria-labelledby="t6 d6"><title id="t6">Graphe de l'adresse</title><desc id="d6">Hadjila a pour adresse un nœud vide, qui a quatre flèches vers les littéraux numéro, rue, ville et wilaya.</desc>
+<defs><marker id="mk6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs>
+<ellipse cx="100" cy="34" rx="92" ry="26" fill="color-mix(in srgb,var(--a1) 14%,transparent)" stroke="var(--a1)" stroke-width="2"/>
+<text class="st" x="100" y="39" text-anchor="middle" style="font-size:12px">prof:HadjilaFethallah</text>
+<line x1="100" y1="60" x2="100" y2="124" stroke="var(--muted)" stroke-width="2" marker-end="url(#mk6)"/>
+<text class="ss" x="112" y="96" style="fill:var(--warm)">adresse</text>
+<ellipse cx="100" cy="152" rx="52" ry="28" fill="none" stroke="var(--a2)" stroke-width="2" stroke-dasharray="6 5"/>
+<text class="ss" x="100" y="200" text-anchor="middle">nœud vide</text>
+<g fill="color-mix(in srgb,var(--ok) 14%,transparent)" stroke="var(--ok)" stroke-width="2"><rect x="426" y="16" width="230" height="32" rx="3"/><rect x="426" y="66" width="230" height="32" rx="3"/><rect x="426" y="116" width="230" height="32" rx="3"/><rect x="426" y="166" width="230" height="32" rx="3"/></g>
+<g class="st" text-anchor="middle" style="font-size:12px"><text x="541" y="37">« 10 »^^xsd:integer</text><text x="541" y="87">« Cerisier »^^xsd:string</text><text x="541" y="137">« Mansourah »^^xsd:string</text><text x="541" y="187">« Tlemcen »^^xsd:string</text></g>
+<g stroke="var(--muted)" stroke-width="2" marker-end="url(#mk6)"><line x1="150" y1="142" x2="420" y2="34"/><line x1="152" y1="148" x2="420" y2="82"/><line x1="152" y1="156" x2="420" y2="132"/><line x1="150" y1="164" x2="420" y2="182"/></g>
+<g class="ss" text-anchor="middle" style="fill:var(--warm)"><text x="330" y="72">numero</text><text x="330" y="100">rue</text><text x="330" y="134">ville</text><text x="330" y="186">wilaya</text></g>
+</svg>
+<div class="grid3">
+<div class="mini"><b>RDF/XML : étiquette</b><span class="f">rdf:nodeID="n001"</span> écrit 2 fois : dans la propriété et sur la description du nœud.</div>
+<div class="mini"><b>N3 : étiquette</b><span class="f">_:p001</span>, un nom au choix après <span class="f">_:</span></div>
+<div class="mini"><b>Sans étiquette</b>XML : Description sans attribut, imbriquée. N3 : <span class="f">[ ... ]</span></div>
+</div>
+<div class="code">&lt;rdf:Description rdf:about="&amp;prof;HadjilaFethallah"&gt;
+    &lt;local:adresse rdf:nodeID="<span class="k1">n001</span>"/&gt;
+&lt;/rdf:Description&gt;
+&lt;rdf:Description rdf:nodeID="<span class="k1">n001</span>"&gt;
+    &lt;local:numero rdf:datatype="&amp;xsd;integer"&gt;10&lt;/local:numero&gt;
+    &lt;local:rue rdf:datatype="&amp;xsd;string"&gt;Cerisier&lt;/local:rue&gt;
+    ... (ville, wilaya)
+&lt;/rdf:Description&gt;</div>
+<div class="code">prof:HadjilaFethallah local:adresse <span class="k1">[</span> local:numero 10 ;
+    local:rue "Cerisier"^^xsd:string ;
+    local:ville "Mansourah"^^xsd:string ;
+    local:wilaya "Tlemcen"^^xsd:string <span class="k1">]</span> .</div>
+<h3 style="font-size:16px;margin:16px 0 4px">Les attributs à distinguer</h3>
+<table class="mt"><thead><tr><th>Attribut</th><th>Sert à</th></tr></thead><tbody>
+<tr><td class="f">rdf:about</td><td>nommer le <b>sujet</b> (URI)</td></tr>
+<tr><td class="f">rdf:resource</td><td>écrire un <b>objet</b> qui est une ressource</td></tr>
+<tr><td class="f">rdf:nodeID</td><td>étiqueter un <b>nœud vide</b></td></tr>
+<tr><td class="f">rdf:datatype</td><td><b>typer un littéral</b> (sur la balise de la propriété)</td></tr>
+<tr><td class="f">rdf:parseType="Resource"</td><td>l'objet est un <b>nœud vide</b> décrit juste dessous, sans Description</td></tr>
+<tr><td class="f">rdf:parseType="Literal"</td><td>l'objet est un <b>littéral XML</b> (balises conservées)</td></tr>
+</tbody></table>
+<div class="trap"><b>Fautes du cours.</b> Le graphe dit numéro 4, le code dit 10. Le N3 « simple » oublie la ligne <span class="f">local:numero</span> : l'adresse a bien 4 informations.</div>
+<div class="trap"><b>Piège.</b> <span class="f">parseType="Resource"</span> ne marche que si le nœud vide est <b>l'objet</b> d'un triplet. Et un nœud vide ne peut jamais être prédicat.</div>
+<div class="keep"><b>À retenir.</b> Un nœud vide s'écrit avec une étiquette (<span class="f">nodeID</span> / <span class="f">_:</span>) ou sans (imbriqué / <span class="f">[ ]</span>). <span class="f">datatype</span> type un littéral, <span class="f">parseType</span> raccourcit l'écriture.</div>
+</section>
+<section class="card" id="e7">
+<div class="tag">ÉTAPE 7</div>
+<h2>Conteneurs : une boîte de membres</h2>
+<p>Un <b>conteneur</b> est une ressource qui contient des choses, ses <b>membres</b>. Le sujet pointe vers la boîte, la boîte pointe vers ses membres.</p>
+<svg class="fig" viewBox="0 0 680 220" role="img" aria-labelledby="t7 d7"><title id="t7">Un Bag dans un graphe</title><desc id="d7">SIC a pour module un nœud vide de type rdf:Bag, qui a trois flèches rdf:_1, rdf:_2, rdf:_3 vers trois littéraux.</desc>
+<defs><marker id="mk7c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs>
+<ellipse cx="70" cy="110" rx="60" ry="28" fill="color-mix(in srgb,var(--a1) 14%,transparent)" stroke="var(--a1)" stroke-width="2"/>
+<text class="st" x="70" y="115" text-anchor="middle">SIC</text>
+<line x1="132" y1="110" x2="212" y2="110" stroke="var(--muted)" stroke-width="2" marker-end="url(#mk7c)"/>
+<text class="ss" x="172" y="98" text-anchor="middle" style="fill:var(--warm)">module</text>
+<ellipse cx="264" cy="110" rx="50" ry="28" fill="none" stroke="var(--a2)" stroke-width="2" stroke-dasharray="6 5"/>
+<text class="ss" x="264" y="112" text-anchor="middle" style="fill:var(--a2)">a rdf:Bag</text>
+<text class="ss" x="264" y="160" text-anchor="middle">le conteneur</text>
+<g fill="color-mix(in srgb,var(--ok) 14%,transparent)" stroke="var(--ok)" stroke-width="2"><rect x="450" y="22" width="200" height="32" rx="3"/><rect x="450" y="94" width="200" height="32" rx="3"/><rect x="450" y="166" width="200" height="32" rx="3"/></g>
+<g class="st" text-anchor="middle" style="font-size:12px"><text x="550" y="43">Web Sémantique</text><text x="550" y="115">Analyse de données</text><text x="550" y="187">Génie logiciel</text></g>
+<g stroke="var(--muted)" stroke-width="2" marker-end="url(#mk7c)"><line x1="306" y1="96" x2="444" y2="44"/><line x1="314" y1="110" x2="444" y2="110"/><line x1="306" y1="124" x2="444" y2="176"/></g>
+<g class="ss" text-anchor="middle" style="fill:var(--warm)"><text x="376" y="60">rdf:_1</text><text x="380" y="102">rdf:_2</text><text x="376" y="168">rdf:_3</text></g>
+</svg>
+<div class="grid3">
+<div class="mini"><b>rdf:Bag · un sac</b>Groupe, doublons possibles, <b>ordre sans importance</b>.</div>
+<div class="mini"><b>rdf:Seq · liste numérotée</b>Pareil, mais <b>l'ordre compte</b>.</div>
+<div class="mini"><b>rdf:Alt · menu à choix</b>Une <b>alternative</b> : on en prend un parmi les membres.</div>
+</div>
+<div class="code">&lt;rdf:Description rdf:about=".../formation#SIC"&gt;
+    &lt;local:module&gt;
+        <span class="k1">&lt;rdf:Bag&gt;</span>
+            &lt;rdf:li&gt;Web Sémantique&lt;/rdf:li&gt;
+            &lt;rdf:li&gt;Analyse de données&lt;/rdf:li&gt;
+            &lt;rdf:li&gt;Génie logiciel&lt;/rdf:li&gt;
+        <span class="k1">&lt;/rdf:Bag&gt;</span>
+    &lt;/local:module&gt;
+&lt;/rdf:Description&gt;</div>
+<div class="code">&lt;.../formation#SIC&gt; local:module [ <span class="k1">a rdf:Bag</span> ;
+    rdf:_1 "Web Sémantique" ;
+    rdf:_2 "Analyse de données" ;
+    rdf:_3 "Génie logiciel" ] .</div>
+<div class="grid3">
+<div class="mini"><b>Exemple Seq (cours)</b>Étudiants de IA2 : <span class="f">rdf:li rdf:resource="&amp;liste;Aisaoui"</span>, etc. Des ressources, dans l'ordre.</div>
+<div class="mini"><b>Exemple Alt (cours)</b>Modules optionnels de SIC : Représentation des connaissances, Systèmes distribués, Système d'exploitation.</div>
+<div class="mini"><b>rdf:li ou rdf:_1</b><span class="f">rdf:li</span> se numérote tout seul. On peut écrire <span class="f">rdf:_1</span>, <span class="f">rdf:_2</span>... à la place.</div>
+</div>
+<h3 style="font-size:16px;margin:16px 0 4px">La collection : la liste complète</h3>
+<div class="code">&lt;local:etudiant <span class="k1">rdf:parseType="Collection"</span>&gt;
+    &lt;rdf:Description rdf:about="&amp;liste;Aisaoui"/&gt;
+    &lt;rdf:Description rdf:about="&amp;liste;BabAhmed"/&gt;
+    &lt;rdf:Description rdf:about="&amp;liste;Tahraoui"/&gt;
+&lt;/local:etudiant&gt;</div>
+<div class="rule">Un conteneur dit « voici des membres ». Une <b>collection</b> dit « voici <b>tous</b> les membres » : elle est <b>exhaustive</b>.</div>
+<div class="trap"><b>Piège.</b> Alt n'est pas « tous les membres » : c'est un choix, on en prend <b>un seul</b>. Et un littéral dans un membre s'écrit comme texte, une ressource avec <span class="f">rdf:resource</span>.</div>
+<div class="keep"><b>À retenir.</b> Bag = sans ordre. Seq = avec ordre. Alt = un seul choix. Collection = liste complète.</div>
+</section>
+<section class="card" id="e8">
+<div class="tag">ÉTAPE 8</div>
+<h2>Réification : une déclaration entre guillemets</h2>
+<p>Problème : dire <b>qui affirme</b> une déclaration. Une flèche relie des nœuds, or un triplet n'est pas un nœud. Solution : transformer la déclaration en <b>ressource</b>, comme une phrase mise entre guillemets.</p>
+<div class="chips"><span class="chip">rdf:Statement</span><span class="chip">rdf:subject</span><span class="chip">rdf:predicate</span><span class="chip">rdf:object</span></div>
+<svg class="fig" viewBox="0 0 680 300" role="img" aria-labelledby="t8 d8"><title id="t8">Réification de l'exemple du cours</title><desc id="d8">Tadlaoui Mohamed déclare un nœud vide de type rdf:Statement, dont le sujet est Hadjila Fethallah, le prédicat responsable et l'objet MID.</desc>
+<defs><marker id="mk8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs>
+<ellipse cx="110" cy="34" rx="96" ry="24" fill="color-mix(in srgb,var(--a1) 14%,transparent)" stroke="var(--a1)" stroke-width="2"/>
+<text class="st" x="110" y="39" text-anchor="middle" style="font-size:12px">prof:TadlaouiMohamed</text>
+<line x1="110" y1="58" x2="110" y2="118" stroke="var(--muted)" stroke-width="2" marker-end="url(#mk8)"/>
+<text class="ss" x="124" y="92" style="fill:var(--warm)">declare</text>
+<ellipse cx="110" cy="148" rx="56" ry="26" fill="none" stroke="var(--a2)" stroke-width="2" stroke-dasharray="6 5"/>
+<text class="ss" x="110" y="152" text-anchor="middle" style="fill:var(--a2)">la déclaration</text>
+<line x1="110" y1="174" x2="110" y2="234" stroke="var(--muted)" stroke-width="2" marker-end="url(#mk8)"/>
+<text class="ss" x="124" y="208" style="fill:var(--warm)">rdf:type</text>
+<ellipse cx="110" cy="260" rx="76" ry="22" fill="color-mix(in srgb,var(--a1) 14%,transparent)" stroke="var(--a1)" stroke-width="2"/>
+<text class="st" x="110" y="265" text-anchor="middle" style="font-size:12px">rdf:Statement</text>
+<g fill="color-mix(in srgb,var(--a1) 14%,transparent)" stroke="var(--a1)" stroke-width="2"><ellipse cx="570" cy="40" rx="100" ry="24"/><ellipse cx="570" cy="130" rx="100" ry="24"/><ellipse cx="570" cy="220" rx="100" ry="24"/></g>
+<g class="st" text-anchor="middle" style="font-size:12px"><text x="570" y="45">prof:HadjilaFethallah</text><text x="570" y="135">local:responsable</text><text x="570" y="225">local:MID</text></g>
+<g stroke="var(--muted)" stroke-width="2" marker-end="url(#mk8)"><line x1="170" y1="140" x2="466" y2="48"/><line x1="172" y1="150" x2="466" y2="130"/><line x1="170" y1="160" x2="466" y2="212"/></g>
+<g class="ss" text-anchor="middle" style="fill:var(--warm)"><text x="330" y="78">rdf:subject</text><text x="330" y="126">rdf:predicate</text><text x="330" y="176">rdf:object</text></g>
+</svg>
+<div class="rule"><b>1 triplet devient 5 :</b> declare, type Statement, subject, predicate, object. Le nœud central <b>est</b> la déclaration.</div>
+<div class="code">prof:TadlaouiMohamed local:declare [ <span class="k1">a rdf:Statement</span> ;
+    rdf:object local:mid ;
+    rdf:predicate foaf:responsable ;
+    rdf:subject prof:HadjilaFethallah ] .</div>
+<p style="color:var(--muted);font-size:14px">En XML : une Description pour Tadlaoui avec <span class="f">&lt;local:declare rdf:nodeID="_p001"/&gt;</span>, puis <span class="f">&lt;rdf:Description rdf:nodeID="_p001"&gt;</span> avec <span class="f">rdf:type</span>, <span class="f">subject</span>, <span class="f">predicate</span>, <span class="f">object</span> en <span class="f">rdf:resource</span>.</p>
+<div class="trap"><b>Incohérence du cours.</b> Le graphe dit <span class="f">local:responsable</span> et <span class="f">local:MID</span>, le code dit <span class="f">foaf:responsable</span> et <span class="f">local:mid</span>. Ce sont des URI différentes : garde le même nom partout.</div>
+<p style="color:var(--muted);font-size:14px">Ma remarque (hors cours) : réifier <b>décrit</b> la déclaration sans l'<b>affirmer</b>. Le graphe dit « Tadlaoui déclare ceci », pas « ceci est vrai ».</p>
+<div class="keep"><b>À retenir.</b> Réification = déclaration à propos d'une déclaration. On la transforme en nœud (de type rdf:Statement) qui porte son sujet, son prédicat et son objet.</div>
+</section>
+
+<section class="card" id="recap">
+<div class="tag">RÉCAP</div>
+<h2>RDF en un coup d'œil</h2>
+<div class="grid3">
+<div class="mini"><b>1 · Triplet</b>sujet – prédicat → objet. Un modèle = un ensemble de triplets.</div>
+<div class="mini"><b>2 · URI et valeurs</b>URL ⊂ URI. Sujet : URI ou vide. Prédicat : URI. Objet : URI, vide ou littéral.</div>
+<div class="mini"><b>3 · Graphe</b>Ovale = ressource, carré = littéral, ovale vide = anonyme. Un arc = un triplet.</div>
+<div class="mini"><b>4 · Préfixes</b>QName = préfixe + nom local. <span class="f">"23"^^xsd:integer</span> = valeur typée.</div>
+<div class="mini"><b>5 · Syntaxes</b>XML : about (sujet), balise (prédicat), resource ou texte (objet). N3 : une ligne, un point, <span class="f">;</span>.</div>
+<div class="mini"><b>6 · Nœud vide</b><span class="f">nodeID</span> / <span class="f">_:</span> avec étiquette, ou imbriqué / <span class="f">[ ]</span>. <span class="f">datatype</span>, <span class="f">parseType</span>.</div>
+<div class="mini"><b>7 · Conteneurs</b>Bag sans ordre, Seq avec ordre, Alt un choix. Collection = liste complète.</div>
+<div class="mini"><b>8 · Réification</b>La déclaration devient un nœud de type Statement : 1 triplet → 5.</div>
+</div>
+</section>
+</div>
+</body>
+</html>
