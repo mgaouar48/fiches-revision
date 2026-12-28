@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clustering : GMM, Mean-Shift, DBSCAN</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--mute:#5b6475;--pl:#e3e6ec;--pl2:#f4f5f8;--page:#fbfaf7;--b:#1c7ed6;--rec:#7048e8;--ok:#2b8a3e;--bad:#e03131;--or:#f08c00;--tl:#0c8599}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1100px;margin:0 auto;padding:0 20px}
+section{padding:16px 0}
+.in{background:#fff;border:1px solid var(--pl);border-radius:18px;padding:26px 28px}
+.kick{font-size:.78rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--tl);margin:0 0 2px}
+h1{font-size:2.5rem;line-height:1.05;margin:0 0 10px;font-weight:900}
+h2{font-size:1.6rem;line-height:1.15;margin:0 0 6px;font-weight:900}
+h3{font-size:1.08rem;margin:0 0 6px;font-weight:900}
+.lead{font-size:1.04rem;color:#343a40;max-width:70ch;margin:0 0 14px}
+p{margin:0 0 8px;max-width:72ch}
+.mut{color:var(--mute);font-size:.92rem}
+.f{font-family:"JetBrains Mono",monospace;font-size:.9em;background:#f1f3f5;border-radius:6px;padding:1px 6px}
+.big{font-family:"JetBrains Mono",monospace;font-size:1rem;font-weight:700;background:#f1f3f5;border-radius:10px;padding:8px 12px;display:inline-block;margin:4px 0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:880px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;align-items:stretch}
+.stage{background:linear-gradient(180deg,#f8f9fb,#eef1f6);border-radius:16px;padding:12px}
+svg{display:block;width:100%;height:auto}svg text{font-family:"Source Sans 3",sans-serif}
+.tile{border-radius:16px;padding:14px 16px;background:var(--pl2)}
+.tile p{font-size:.95rem;margin:0}
+button{font:inherit;font-size:14.5px;font-weight:700;min-height:36px;padding:0 12px;border:1.5px solid var(--pl);border-radius:20px;background:#fff;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.go{background:var(--tl);border-color:var(--tl);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.lbl{font-size:.78rem;color:var(--mute);font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+input[type=range]{accent-color:var(--ink);width:100%}
+.say{background:#fff9db;border-radius:14px;padding:12px 16px;font-size:.98rem;line-height:1.6}
+.say.ok{background:#d3f9d8}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:20px;padding:6px 13px;font-size:.93rem;font-weight:600}
+.chip.g{background:#d3f9d8;color:#1b5e2a}.chip.r{background:#ffe3e3;color:#a61e1e}
+.vs{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;font-size:.93rem;border-radius:12px;overflow:hidden;border:1px solid var(--pl)}
+.vs>div{padding:7px 10px;border-bottom:1px solid var(--pl)}
+.vs .h{font-weight:900;background:var(--pl2)}
+.ex{border-left:5px solid var(--tl);background:#f1fafb;border-radius:0 14px 14px 0;padding:14px 18px;margin:14px 0}
+.ex.n{border-color:var(--or);background:#fff8ee}.ex.k{border-color:var(--ok);background:#effbf1}
+.ex>b:first-child{display:block;font-size:.8rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--tl);margin-bottom:4px}
+.ex.n>b:first-child{color:#b35c00}.ex.k>b:first-child{color:var(--ok)}
+.ex p{max-width:80ch}.ex p:last-child,.ex ol:last-child,.ex ul:last-child{margin-bottom:0}
+ol,ul{margin:0 0 8px;padding-left:22px;max-width:80ch}li{margin:4px 0}
+@media(max-width:600px){.vs{font-size:.78rem}.vs>div{padding:6px 5px;overflow-wrap:anywhere}.tb{min-width:520px}}
+.tw{overflow-x:auto;margin:8px 0}.tb{border-collapse:collapse;font-size:.95rem;background:#fff;border-radius:10px}
+.tb th,.tb td{padding:6px 12px;border:1px solid var(--pl);text-align:left}.tb th{background:var(--pl2);font-size:.86rem}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}.dl dt{font-weight:900}.dl dd{margin:0}
+@media(max-width:600px){.in{padding:20px 16px}.dl{grid-template-columns:1fr;gap:0}.dl dd{margin-bottom:8px}}
+details{border:1.5px solid var(--pl);border-radius:12px;padding:10px 14px;margin:8px 0}summary{cursor:pointer;font-weight:800}details p{margin:8px 0 0}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.toc a{text-decoration:none;color:var(--ink);background:#fff;border:1.5px solid var(--pl);border-radius:20px;padding:6px 14px;font-weight:700;font-size:.92rem}
+.toc a:hover{border-color:var(--ink)}
+.sig{margin-top:26px;padding-top:14px;border-top:1px solid var(--pl);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+</style>
+<style>.ex>b:first-child,.lbl{text-transform:none!important;letter-spacing:.01em!important;font-size:.95rem!important}.wide{overflow-x:auto}.wide svg{min-width:600px}@media(max-width:600px){.tb{min-width:0!important}.tb th,.tb td{padding:5px 7px}.stage{padding:4px}}</style></head>
+<body>
+<header style="padding:36px 0 6px"><div class="w">
+<p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p>
+<a href="GMM_MeanShift_DBSCAN_simplement.pdf" target="_blank" rel="noopener" title="Version PDF" style="position:absolute;top:10px;right:14px;font-size:.78rem;text-decoration:none;color:inherit;opacity:.18;border:1px solid currentColor;border-radius:4px;padding:1px 7px">PDF</a>
+<p class="kick">Apprentissage non supervisé</p>
+<h1>GMM, Mean-Shift, DBSCAN : trouver les groupes</h1>
+<p class="lead">Personne ne te donne les classes : il faut retrouver les groupes tout seul. Trois algorithmes, trois images à garder en tête.</p>
+<div class="cols" style="margin-top:14px">
+<div class="tile" style="background:#f3f0ff"><h3>GMM : les cloches</h3><p>Les données viennent de plusieurs cloches mélangées. On cherche à les retrouver.</p></div>
+<div class="tile" style="background:#e7f5ff"><h3>Mean-Shift : la foule</h3><p>Chaque point marche vers l'endroit le plus peuplé autour de lui.</p></div>
+<div class="tile" style="background:#fff4e6"><h3>DBSCAN : la rumeur</h3><p>Un cluster est une zone serrée où l'information passe de voisin en voisin.</p></div></div>
+<nav class="toc"><a href="#s1">GMM</a><a href="#s2">Mean-Shift</a><a href="#s3">DBSCAN</a><a href="#s4">Le match</a><a href="#s5">Exercices</a><a href="#s6">À relire</a></nav>
+</div></header>
+
+<section id="s1"><div class="w"><div class="in">
+<p class="kick">1 · GMM, le mélange de gaussiennes</p>
+<h2>Retrouver les cloches cachées</h2>
+<p class="lead">On te donne la taille de 1000 adultes, <b>sans dire</b> qui est un homme ou une femme. Tu soupçonnes deux groupes en forme de cloche. GMM les retrouve à partir des tailles seules.</p>
+<div class="ex"><b>Une cloche = trois nombres</b><dl class="dl"><dt>μ, la moyenne</dt><dd>où est son <b>centre</b></dd><dt>Σ, la variance</dt><dd>si elle est <b>étroite ou étalée</b> (avec une seule variable, on écrit σ²)</dd><dt>π, le poids</dt><dd>la <b>part des données</b> qui vient d'elle ; la somme des π vaut 1</dd></dl></div>
+<h3 style="margin:20px 0 6px">K-Means tranche, GMM nuance</h3>
+<div class="bar"><label class="lbl" for="tx">Taille de la personne</label><input type="range" id="tx" min="150" max="192" step="1" value="174" style="width:min(320px,60vw)"></div>
+<div class="grid2"><div class="stage"><svg id="soft" viewBox="0 0 640 300"></svg></div><div class="say" id="softO"></div></div>
+<div class="ex"><b>Comment on obtient ce pourcentage</b><p>On regarde la <b>hauteur</b> de chaque cloche à cette taille, puis on calcule la part de chacune : hauteur 2 ÷ (hauteur 1 + hauteur 2). Au milieu exact, à 170 cm, les hauteurs sont égales : <b>50/50</b>. Pour classer, on prend la probabilité la plus grande : c'est la <b>règle MAP</b>.</p></div>
+<h3 style="margin:22px 0 6px">Comment il apprend : l'algorithme EM</h3>
+<p>C'est <b>l'œuf et la poule</b> : pour dessiner les cloches, il faut savoir qui appartient à quoi ; pour le savoir, il faut les cloches. On part donc d'une estimation au hasard, puis on <b>alterne</b>.</p>
+<div class="bar"><button class="go" id="emN">Étape E ▶</button><button id="emA">Jusqu'au bout</button><button id="emR">Autre départ</button><span class="f" id="emC"></span></div>
+<div class="grid2"><div class="stage"><svg id="em" viewBox="0 0 640 310"></svg></div><div class="say" id="emO" aria-live="polite"></div></div>
+<div class="cols" style="margin-top:12px"><div class="tile" style="background:#f3f0ff"><h3>Étape E : qui appartient à quoi ?</h3><p>Les cloches ne bougent pas. On calcule la <b>probabilité</b> de chaque point pour chaque cloche : les barres se colorent.</p></div><div class="tile" style="background:#e6fcf5"><h3>Étape M : redessiner les cloches</h3><p>Les couleurs ne bougent pas. On recalcule <b>μ, Σ et π</b> : les cloches se déplacent.</p></div></div>
+<div class="ex n"><b>Une étape M calculée à la main</b>
+<p>Trois personnes. L'étape E a donné leur probabilité d'être dans le groupe 2 :</p>
+<div class="tw"><table class="tb"><tr><th>Taille</th><td>160</td><td>170</td><td>180</td></tr><tr><th>Proba groupe 2</th><td>0,1</td><td>0,5</td><td>0,9</td></tr></table></div>
+<p><b>μ₂</b> = moyenne pondérée = (0,1×160 + 0,5×170 + 0,9×180) / (0,1 + 0,5 + 0,9) = 263 / 1,5 ≈ <b>175,3</b><br><b>π₂</b> = 1,5 / 3 = <b>0,5</b></p>
+<p>Chacun compte selon sa probabilité : la personne de 180 cm tire la moyenne neuf fois plus que celle de 160 cm.</p></div>
+<div class="cols" style="margin-top:12px"><div><p class="lbl" style="color:var(--ok)">Avantages</p><div class="chips"><span class="chip g">groupes ovales</span><span class="chip g">groupes qui se chevauchent</span><span class="chip g">donne des probabilités</span></div></div><div><p class="lbl" style="color:var(--bad)">Inconvénients</p><div class="chips"><span class="chip r">il faut choisir K</span><span class="chip r">dépend du point de départ</span></div></div></div>
+<div class="ex"><b>Choisir K avec BIC ou AIC</b><p>Plus on met de cloches, mieux on colle aux données, mais on finit par apprendre le bruit. BIC et AIC <b>pénalisent</b> les cloches en trop. On essaie K = 1, 2, 3… et on garde le score <b>le plus petit</b>.</p></div>
+</div></div></section>
+
+<section id="s2"><div class="w"><div class="in">
+<p class="kick">2 · Mean-Shift</p>
+<h2>Marcher vers le cœur de la foule</h2>
+<p class="lead">Tu es dans une foule, les yeux bandés, et tu ne sens que les gens à moins de 3 mètres. Tu te déplaces vers le <b>centre</b> de ce petit groupe, puis tu recommences, jusqu'à ne plus bouger.</p>
+<div class="bar"><label class="lbl" for="mr">Rayon r (bandwidth)</label><input type="range" id="mr" min="0.3" max="7" step="0.1" value="1.6" style="width:min(260px,50vw)"><span class="f" id="mrV"></span><button class="go" id="mGo">Un pas pour tous ▶</button><button id="mEnd">Jusqu'au bout</button><button id="mRe">Recommencer</button></div>
+<div class="grid2"><div class="stage"><svg id="ms" viewBox="0 0 640 400"></svg></div><div class="say" id="msO"></div></div>
+<div class="ex"><b>Les deux mots du cours</b><dl class="dl"><dt>Fenêtre (bandwidth, r)</dt><dd>les 3 mètres autour de toi</dd><dt>Mode</dt><dd>le cœur de la foule, un <b>sommet de densité</b></dd></dl><p class="mut">En pratique, deux arrivées à moins de r l'une de l'autre comptent pour le même mode.</p></div>
+<h3 style="margin:22px 0 6px">L'exemple à la main : 1, 2, 4, 5, 10, 11, 12</h3>
+<div class="bar"><span class="lbl">Départ</span><span id="m1P" class="bar" style="margin:0"></span></div>
+<div class="bar"><span class="lbl">Rayon</span><button data-r1="0.5" aria-pressed="false">r = 0,5</button><button data-r1="3" aria-pressed="true">r = 3</button><button data-r1="20" aria-pressed="false">r = 20</button><button class="go" id="m1N">Déplacer la fenêtre ▶</button></div>
+<div class="grid2"><div class="stage"><svg id="m1" viewBox="0 0 640 190"></svg></div><div class="say" id="m1O"></div></div>
+<div class="tw" id="m1T"></div>
+<div class="ex"><b>L'algorithme</b><ol><li>Placer une fenêtre sur un point.</li><li>Calculer la <b>moyenne</b> des points dans la fenêtre.</li><li><b>Déplacer</b> la fenêtre sur cette moyenne (d'où « mean shift »).</li><li>Répéter jusqu'à ce qu'elle ne bouge plus.</li><li>Faire de même pour les autres points, puis regrouper ceux qui ont le <b>même sommet</b>.</li></ol></div>
+<div class="cols" style="margin-top:12px"><div><p class="lbl" style="color:var(--ok)">Avantages</p><div class="chips"><span class="chip g">pas de K à choisir</span><span class="chip g">forme des clusters libre</span></div></div><div><p class="lbl" style="color:var(--bad)">Inconvénient</p><div class="chips"><span class="chip r">r est difficile à régler</span></div></div></div>
+<div class="ex k"><b>Réponses types d'examen (3 points)</b>
+<p><b>Comment identifie-t-il les clusters ?</b> Chaque fenêtre se déplace vers la moyenne de ses points jusqu'à un maximum de densité, appelé mode. Les points qui convergent vers le même mode forment un cluster. Le nombre de clusters est donc le nombre de modes trouvés.</p>
+<p><b>Quel est l'impact du bandwidth ?</b> Trop petit, il crée beaucoup de petits clusters : l'image est sur-segmentée. Trop grand, il fusionne des groupes différents : des régions distinctes de l'image sont confondues.</p></div>
+</div></div></section>
+
+<section id="s3"><div class="w"><div class="in">
+<p class="kick">3 · DBSCAN</p>
+<h2>La rumeur dans la cour</h2>
+<p class="lead">Une rumeur ne passe qu'entre personnes <b>proches</b>, et seuls ceux qui sont <b>bien entourés</b> la transmettent. Tous ceux qu'elle atteint forment un cluster. Celui qui est seul dans son coin ne l'entend jamais : c'est du <b>bruit</b>.</p>
+<div class="bar"><label class="lbl" for="de">ε (rayon)</label><input type="range" id="de" min="10" max="120" step="2" value="40" style="width:min(200px,45vw)"><span class="f" id="deV"></span><label class="lbl" for="dm">minPts</label><input type="range" id="dm" min="2" max="8" step="1" value="4" style="width:min(140px,35vw)"><span class="f" id="dmV"></span><button class="go" id="dGo">Lancer la rumeur ▶</button></div>
+<div class="grid2"><div class="stage"><svg id="db" viewBox="0 0 640 400"></svg></div><div><div class="say" id="dbO"></div><p class="mut" style="margin-top:8px">Clique un point pour voir son rayon ε et ses voisins.</p></div></div>
+<div class="ex"><b>Les deux réglages</b><dl class="dl"><dt>ε (epsilon)</dt><dd>jusqu'où je regarde autour d'un point</dd><dt>minPts</dt><dd>combien de points il faut dans ce rayon pour être « bien entouré ». On compte ici <b>le point lui-même</b> ; vérifie la convention de ton énoncé.</dd></dl></div>
+<div class="cols"><div class="tile" style="background:#e7f5ff"><h3>● Cœur (core)</h3><p>au moins minPts points dans son rayon. Il <b>transmet</b> la rumeur.</p></div><div class="tile" style="background:#fff9db"><h3>○ Bordure (border)</h3><p>pas assez entouré, mais voisin d'un cœur. Il <b>entend</b> la rumeur, sans la transmettre.</p></div><div class="tile"><h3>✕ Bruit (outlier)</h3><p>ni l'un ni l'autre. Il n'entend rien.</p></div></div>
+<h3 style="margin:22px 0 6px">L'exemple à la main : 1, 2, 3, 4, 8, 12, 13, 14 avec minPts = 3</h3>
+<div class="bar"><button data-e1="0.5" aria-pressed="false">ε = 0,5</button><button data-e1="1" aria-pressed="true">ε = 1</button><button data-e1="4" aria-pressed="false">ε = 4</button></div>
+<div class="stage"><svg id="d1" viewBox="0 0 640 120" style="max-width:820px;margin:auto"></svg></div>
+<div class="grid2" style="margin-top:10px"><div class="tw" id="d1T" style="margin:0"></div><div class="say" id="d1O"></div></div>
+<div class="cols" style="margin-top:14px"><div><p class="lbl" style="color:var(--ok)">Avantages</p><div class="chips"><span class="chip g">pas de nombre de clusters à choisir</span><span class="chip g">formes libres</span><span class="chip g">détecte les points aberrants</span></div></div><div><p class="lbl" style="color:var(--bad)">Inconvénients</p><div class="chips"><span class="chip r">sensible à ε et minPts</span><span class="chip r">en difficulté si les densités sont différentes</span></div></div></div>
+<p class="mut" style="margin-top:10px">DBSCAN n'est pas tombé dans tes 5 examens : retiens surtout l'idée et les trois types de points.</p>
+</div></div></section>
+
+<section id="s4"><div class="w"><div class="in">
+<p class="kick">4 · Le match</p>
+<h2>Les mêmes données, quatre réponses</h2>
+<p class="lead">Les quatre algorithmes tournent vraiment sur les mêmes points. Change la forme des groupes.</p>
+<div class="bar"><button data-ds="0" aria-pressed="true">Boules séparées</button><button data-ds="1" aria-pressed="false">Ovales allongés</button><button data-ds="2" aria-pressed="false">Croissants + bruit</button></div>
+<div id="match" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px"></div>
+<div class="say" id="matchO" style="margin-top:12px"></div>
+<div class="tw" style="margin-top:14px"><table class="tb"><tr><th></th><th>K-Means</th><th>GMM</th><th>Mean-Shift</th><th>DBSCAN</th></tr><tr><td><b>À régler</b></td><td>K</td><td>K</td><td>r</td><td>ε et minPts</td></tr><tr><td><b>Nombre de clusters</b></td><td>tu le choisis</td><td>tu le choisis</td><td>trouvé seul</td><td>trouvé seul</td></tr><tr><td><b>Réponse</b></td><td>un groupe</td><td>une probabilité</td><td>un groupe</td><td>un groupe ou bruit</td></tr><tr><td><b>Forme</b></td><td>boules</td><td>ovales</td><td>libre, autour d'un sommet</td><td>libre</td></tr><tr><td><b>Points aberrants</b></td><td>non</td><td>non</td><td>non</td><td><b>oui</b></td></tr><tr><td><b>Image</b></td><td>le centre le plus proche</td><td>les cloches</td><td>la foule</td><td>la rumeur</td></tr></table></div>
+<div class="ex k"><b>Mean-Shift ou DBSCAN ?</b><p>Les deux trouvent seuls le nombre de clusters. Mean-Shift <b>grimpe</b> vers un sommet de densité, DBSCAN se <b>propage</b> de voisin en voisin.</p></div>
+</div></div></section>
+
+<section id="s5"><div class="w"><div class="in">
+<p class="kick">5 · À toi</p>
+<h2>Deux exercices sur papier</h2>
+<h3 style="margin:14px 0 6px">Mean-Shift : points 2, 3, 4, 9, 11, 13 avec r = 3</h3>
+<details><summary>Pars de 9 : où arrive la fenêtre ?</summary><p>En 9 : {9, 11} → moyenne 10.<br>En 10 : {9, 11, 13} → moyenne 11.<br>En 11 : {9, 11, 13} → 11, <b>stop</b>. Le mode est <b>11</b>.</p></details>
+<details><summary>Combien de clusters au total ?</summary><p>2, 3 et 4 arrivent à 3 ; 9, 11 et 13 arrivent à 11. Deux modes, donc <b>2 clusters</b>.</p></details>
+<h3 style="margin:20px 0 6px">DBSCAN : points 1, 2, 3, 6, 9, 10, 11, 12 avec ε = 1 et minPts = 3</h3>
+<details><summary>Quels sont les cœurs ?</summary><p><b>2</b> (voisins 1, 2, 3), <b>10</b> (9, 10, 11) et <b>11</b> (10, 11, 12).</p></details>
+<details><summary>Les bordures et le bruit ?</summary><p>Bordures : 1, 3, 9 et 12, voisins d'un cœur. Bruit : <b>6</b>.</p></details>
+<details><summary>Et avec minPts = 4 ?</summary><p>Personne n'a 4 points dans son rayon : aucun cœur, donc <b>tout devient du bruit</b>.</p></details>
+</div></div></section>
+
+<section id="s6"><div class="w"><div class="in">
+<p class="kick">6 · À relire la veille</p>
+<h2>Toute la fiche en 7 phrases</h2>
+<ol><li><b>GMM</b> : les données viennent de K cloches, décrites par μ, Σ et π.</li><li>Il donne des <b>probabilités</b> d'appartenance ; pour classer, on prend la plus grande (MAP).</li><li><b>EM</b> : étape E, qui appartient à quoi ? Étape M, on redessine les cloches. On alterne.</li><li><b>Mean-Shift</b> : chaque fenêtre glisse vers la moyenne de ses points, jusqu'au mode. Un mode = un cluster.</li><li><b>Bandwidth</b> trop petit : trop de clusters. Trop grand : des groupes fusionnent.</li><li><b>DBSCAN</b> : un cluster est une zone serrée ; les points isolés sont du bruit.</li><li><b>Cœur</b> : bien entouré. <b>Bordure</b> : voisin d'un cœur. <b>Bruit</b> : ni l'un ni l'autre.</li></ol>
+<h3 style="margin:20px 0 6px">Teste-toi : réponds dans ta tête, puis clique</h3>
+<details><summary>Un client est à 60 % dans le groupe A et à 40 % dans le B. Quel algorithme a répondu ?</summary><p>GMM. Avec la règle MAP, on le classe dans A.</p></details>
+<details><summary>Dans EM, à quelle étape les moyennes changent-elles ?</summary><p>À l'étape M. L'étape E ne calcule que les probabilités.</p></details>
+<details><summary>Mean-Shift découpe une photo en 400 régions. Que fais-tu ?</summary><p>L'image est sur-segmentée : j'augmente le bandwidth.</p></details>
+<details><summary>Un point a 2 voisins, minPts = 5, et l'un des deux est un cœur. Quel type ?</summary><p>Bordure : pas assez entouré, mais voisin d'un cœur.</p></details>
+<details><summary>Tu cherches des transactions bancaires bizarres. Lequel des trois ?</summary><p>DBSCAN : il marque les points isolés comme du bruit.</p></details>
+<details><summary>Lesquels demandent de choisir le nombre de groupes ?</summary><p>K-Means et GMM. Mean-Shift et DBSCAN le trouvent seuls.</p></details>
+<div class="sig"><span class="mut">Fiche de révision : GMM, Mean-Shift et DBSCAN</span><span style="font-size:1.15rem;font-weight:700;font-style:italic">Mohamed Gaouar</span></div>
+</div></div></section>
+<script>
+{
+const $=id=>document.getElementById(id),press=(q,b)=>document.querySelectorAll(q).forEach(x=>x.setAttribute('aria-pressed',x===b));
+const f=(x,d=2)=>{const r=+x.toFixed(d);return String(Object.is(r,-0)?0:r).replace('.',',').replace('-','−')};
+const C1='#e8590c',C2='#1c7ed6',INK='#1d2433',M='#5b6475',V='#7048e8',PAL=['#1c7ed6','#e8590c','#2b8a3e','#c2255c','#7048e8','#0c8599','#f08c00','#5c940d'],GR='#adb5bd';
+const T=(x,y,t,c=INK,s=14,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${s}" font-weight="800" fill="${c}">${t}</text>`;
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const nrm=R=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(2*Math.PI*R());
+const N1=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));
+const mix=(p)=>{const h=(a,b)=>Math.round(a*(1-p)+b*p);return`rgb(${h(232,28)},${h(89,126)},${h(12,214)})`};
+
+/* GMM : douceur */
+function soft(){const x=+$('tx').value,X=v=>30+(v-145)*11.6,Y=v=>240-v*2900,a=N1(x,163,6),b=N1(x,177,6),p=b/(a+b);let h=`<line x1="20" y1="240" x2="620" y2="240" stroke="#868e96" stroke-width="2"/>`;
+ [[163,C1,'groupe 1'],[177,C2,'groupe 2']].forEach(([m,c,t])=>{let d='';for(let v=145;v<=195.5;v+=.5)d+=(d?'L':'M')+X(v)+' '+Y(N1(v,m,6));h+=`<path d="${d}L${X(195.5)} 240L${X(145)} 240Z" fill="${c}" opacity=".13"/><path d="${d}" fill="none" stroke="${c}" stroke-width="3.5"/>`+T(X(m),260,m+' cm',c,14)+T(X(m)+(m<170?-60:60),50,t,c,15)});
+ h+=`<line x1="${X(x)}" y1="20" x2="${X(x)}" y2="240" stroke="${INK}" stroke-width="2.5" stroke-dasharray="5 4"/>`+[[a,C1],[b,C2]].map(([v,c])=>`<circle cx="${X(x)}" cy="${Y(v)}" r="8" fill="${c}" stroke="#fff" stroke-width="2.5"/>`).join('')+T(X(x),16,x+' cm',INK,15);
+ h+=`<rect x="30" y="275" width="${580*(1-p)}" height="18" fill="${C1}"/><rect x="${30+580*(1-p)}" y="275" width="${580*p}" height="18" fill="${C2}"/>`;$('soft').innerHTML=h;
+ const P=Math.round(p*100);$('softO').innerHTML=`<b>GMM nuance</b> :<br><span style="color:${C2};font-weight:800">${P} %</span> dans le groupe 2, <span style="color:${C1};font-weight:800">${100-P} %</span> dans le groupe 1.<br><br><b>K-Means tranche</b> :<br>${x===170?'pile à égale distance, il doit pourtant choisir.':`« groupe ${x>170?2:1} », sans dire s'il hésite.`}<br><br><span class="mut">Deux groupes de même poids, écart-type de 6 cm. Hauteurs : ${f(a,4)} et ${f(b,4)}.</span>`}
+$('tx').oninput=soft;soft();
+
+/* EM */
+const R0=rng(7),XS=[...Array(1000)].map((_,i)=>i<500?163+6*nrm(R0):177+6*nrm(R0));let E,ph,it,seed=0,res,cv=0;
+const ST=[[[152,5],[158,5]],[[168,12],[186,4]],[[150,9],[190,9]]];
+function emI(){E=ST[seed%3].map(([m,s])=>({m,s,p:.5}));ph=0;it=0;cv=0;res=null;emD()}
+const EE=()=>{res=XS.map(x=>{const a=E[0].p*N1(x,E[0].m,E[0].s),b=E[1].p*N1(x,E[1].m,E[1].s);return a+b?b/(a+b):.5})};
+const MM=()=>{[0,1].forEach(k=>{const w=res.map(r=>k?r:1-r),W=w.reduce((a,b)=>a+b),m=w.reduce((s,q,i)=>s+q*XS[i],0)/W;E[k]={m,p:W/1000,s:Math.sqrt(w.reduce((s,q,i)=>s+q*(XS[i]-m)**2,0)/W)}});it++};
+function emD(){const X=v=>30+(v-142)*10,Y=v=>265-v*5200*.9;let h=`<line x1="20" y1="265" x2="620" y2="265" stroke="#868e96" stroke-width="2"/>`;
+ for(let v=142;v<200;v+=2){let n=0,s=0;XS.forEach((x,i)=>{if(x>=v&&x<v+2){n++;if(res)s+=res[i]}});if(n){const y=n/2000;h+=`<rect x="${X(v)+1}" y="${Y(y)}" width="18" height="${265-Y(y)}" fill="${res?mix(s/n):'#ced4da'}" opacity="${res?.6:1}"/>`}}
+ for(let v=145;v<=195;v+=10)h+=T(X(v),284,v,M,13);
+ E.forEach((g,k)=>{let d='';for(let v=142;v<=200;v+=.5)d+=(d?'L':'M')+X(v)+' '+Math.max(4,Y(g.p*N1(v,g.m,g.s)));h+=`<path d="${d}" fill="none" stroke="${k?C2:C1}" stroke-width="4"/>`+T(X(g.m),302,'▲',k?C2:C1,16)});
+ $('em').innerHTML=h;$('emC').textContent='tour '+it;$('emN').textContent=ph?'Étape M ▶':'Étape E ▶';
+ const L=E.map((g,k)=>`<span style="color:${k?C2:C1};font-weight:800">Cloche ${k+1}</span> : μ = ${f(g.m,1)} · σ = ${f(g.s,1)} · π = ${f(g.p)}`).join('<br>');
+ const done=cv&&E.some(g=>Math.abs(g.m-163)<1.5)&&E.some(g=>Math.abs(g.m-177)<1.5);$('emO').className='say'+(done?' ok':'');
+ $('emO').innerHTML=L+'<br><br>'+(!it&&!ph?'<b>Départ au hasard</b> : les cloches sont mal placées et on ne sait pas qui est à qui (barres grises).':ph?'<b>Étape E faite</b> : chaque barre prend la couleur de la cloche la plus probable. Les cloches n\'ont pas bougé.':done?`<b>Plus rien ne change</b> après ${it} tours : les cloches sont retrouvées, tout près de 163 et 177 cm, sans jamais savoir qui était un homme ou une femme.`:'<b>Étape M faite</b> : les cloches se sont déplacées vers « leurs » points. On recommence.')}
+$('emN').onclick=()=>{if(ph){MM();ph=0}else{EE();ph=1}emD()};$('emA').onclick=()=>{if(ph){MM();ph=0}for(let i=0;i<1500;i++){const o=E.map(g=>g.m);EE();MM();if(E.every((g,k)=>Math.abs(g.m-o[k])<.002))break}cv=1;emD()};$('emR').onclick=()=>{seed++;emI()};emI();
+
+/* algorithmes 2D */
+const d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2;
+const shift=(p,P,r)=>{let n=0,x=0,y=0;for(const q of P)if(d2(p,q)<=r*r){n++;x+=q[0];y+=q[1]}return n?[x/n,y/n]:p};
+function group(Q,tol){const c=[];const l=Q.map(q=>{let i=c.findIndex(m=>d2(m,q)<tol*tol);if(i<0){c.push(q);i=c.length-1}return i});return{l,c}}
+function meanShift(P,r){const Q=P.map(p=>{for(let i=0;i<300;i++){const n=shift(p,P,r);if(d2(n,p)<1e-6)break;p=n}return p});return group(Q,r)}
+function dbscan(P,e,m){const nb=P.map(p=>P.map((q,i)=>i).filter(i=>d2(p,P[i])<=e*e+1e-9)),core=nb.map(v=>v.length>=m),l=P.map(()=>-1),t=P.map(()=>0);let k=0;
+ P.forEach((_,i)=>{if(!core[i]||l[i]>=0)return;l[i]=k;t[i]=0;let F=[i],d=0;while(F.length){d++;const G=[];F.forEach(j=>nb[j].forEach(q=>{if(l[q]<0){l[q]=k;t[q]=d;if(core[q])G.push(q)}}));F=G}k++});return{l,core,nb,t,k}}
+
+/* Mean-Shift 2D */
+{const R=rng(1),P=[];[[2.1,1.7,.55,34],[7,1.7,.6,36],[4.7,4.6,.55,32]].forEach(([x,y,s,n])=>{for(let i=0;i<n;i++)P.push([x+s*nrm(R),y+s*nrm(R)*.8])});let Q,path,st;
+ const X=p=>50+p[0]*60,Y=p=>20+p[1]*62;
+ const init=()=>{Q=P.map(p=>[...p]);path=P.map(p=>[p]);st=0;draw()};
+ const step=()=>{const r=+$('mr').value;let mv=0;Q=Q.map((q,i)=>{const n=shift(q,P,r);if(d2(n,q)>1e-6){mv=1;path[i].push(n)}return n});if(mv)st++;return mv};
+ const draw=()=>{const r=+$('mr').value,fin=st&&Q.every(q=>d2(shift(q,P,r),q)<1e-6),g=fin?group(Q,r):null;$('mrV').textContent='r = '+f(r,1);let h='';
+  if(!st)h+=`<circle cx="${X(P[5])}" cy="${Y(P[5])}" r="${r*61}" fill="${V}" opacity=".12" stroke="${V}" stroke-width="2"/>`;
+  P.forEach((p,i)=>{const c=g?PAL[g.l[i]%8]:'#74c0fc';if(st)h+=`<polyline points="${path[i].map(q=>X(q)+','+Y(q)).join(' ')}" fill="none" stroke="${c}" stroke-width="1.5" opacity=".45"/>`;h+=`<circle cx="${X(p)}" cy="${Y(p)}" r="6" fill="${c}" opacity="${st?.55:1}"/>`});
+  if(st)Q.forEach(q=>h+=`<circle cx="${X(q)}" cy="${Y(q)}" r="4" fill="${INK}"/>`);if(g)g.c.forEach(q=>h+=`<circle cx="${X(q)}" cy="${Y(q)}" r="13" fill="none" stroke="${INK}" stroke-width="3.5"/>`);
+  $('ms').innerHTML=h;const o=$('msO'),n=g&&g.c.length;o.className='say'+(n===3?' ok':'');
+  o.innerHTML=!st?'Le cercle violet est la <b>fenêtre</b> d\'une personne : elle ne sent que les gens à l\'intérieur.<br><br>Fais un pas : tout le monde avance vers la moyenne de sa fenêtre.':!g?`Pas n° ${st}. Les points noirs sont les gens en marche : ils se rassemblent là où la foule est dense.`:`Plus personne ne bouge : <b>${n} mode${n>1?'s':''}, donc ${n} cluster${n>1?'s':''}</b>.<br><br>`+(n===3?'Les trois foules sont retrouvées, sans avoir donné ce nombre.':n>3?'<b>r est trop petit</b> : chacun ne voit que ses voisins immédiats et s\'arrête à un petit sommet local.':'<b>r est trop grand</b> : la fenêtre voit plusieurs foules à la fois et les <b>fusionne</b>.')};
+ let tm;$('mGo').onclick=()=>{clearInterval(tm);step();draw()};$('mEnd').onclick=()=>{clearInterval(tm);tm=setInterval(()=>{if(!step()){clearInterval(tm);if(!st)st=1}draw()},110)};$('mRe').onclick=()=>{clearInterval(tm);init()};$('mr').oninput=()=>{clearInterval(tm);init()};init()}
+
+/* Mean-Shift 1D */
+{const P=[1,2,4,5,10,11,12];let r=3,s=1,c,H,end;const inW=x=>P.filter(p=>Math.abs(p-x)<=r+1e-9),mean=L=>L.reduce((a,b)=>a+b)/L.length;
+ const conv=x=>{for(;;){const n=mean(inW(x));if(Math.abs(n-x)<1e-9)return n;x=n}};
+ P.forEach(p=>{const b=document.createElement('button');b.textContent=p;b.setAttribute('aria-pressed',p===1);b.onclick=()=>{s=p;[...$('m1P').children].forEach(x=>x.setAttribute('aria-pressed',x===b));go()};$('m1P').append(b)});
+ const go=()=>{c=s;H=[];end=false;draw()};
+ const draw=()=>{const X=v=>40+(v-0)*43,L=inW(c),m=mean(L);let h=`<rect x="${X(c-r)}" y="35" width="${2*r*43}" height="90" rx="12" fill="${V}" opacity=".14"/><line x1="20" y1="85" x2="620" y2="85" stroke="#868e96" stroke-width="2"/>`;
+  P.forEach(p=>h+=`<circle cx="${X(p)}" cy="85" r="13" fill="${L.includes(p)?C2:GR}"/>`+T(X(p),117,p,INK,15));h+=`<line x1="${X(c)}" y1="35" x2="${X(c)}" y2="125" stroke="${V}" stroke-width="4"/>`+T(X(c),25,'fenêtre en '+f(c),V,15,X(c)<90?'start':'middle')+T(X(m),165,'▲ moyenne '+f(m),C1,15);
+  $('m1').innerHTML=h;$('m1O').className='say'+(end?' ok':'');$('m1O').innerHTML=`Dans la fenêtre : <b>${L.join(', ')}</b><br>Moyenne = (${L.join(' + ')}) / ${L.length} = <b>${f(m)}</b><br>`+(end?`La moyenne est déjà le centre : <b>stop</b>, le mode est <b>${f(m)}</b>.`:'Déplace la fenêtre sur cette moyenne.');
+  const G={};P.forEach(p=>{const k=f(conv(p));(G[k]=G[k]||[]).push(p)});const K=Object.entries(G);
+  $('m1T').innerHTML=(H.length?'<table class="tb"><tr><th>Fenêtre centrée en</th><th>Points dedans</th><th>Moyenne</th></tr>'+H.map(q=>`<tr><td>${f(q[0])}</td><td>${q[1].join(', ')}</td><td>${f(q[2])}${Math.abs(q[2]-q[0])<1e-9?' : <b>stop</b>':''}</td></tr>`).join('')+'</table>':'')+(end?`<p style="margin-top:8px"><b>Tous les points, avec r = ${f(r)} :</b> ${K.map(([k,v])=>`{${v.join(', ')}} → ${k}`).join(' · ')}. Donc <b>${K.length} cluster${K.length>1?'s':''}</b>.</p>`:'');$('m1N').disabled=end};
+ $('m1N').onclick=()=>{const L=inW(c),m=mean(L);H.push([c,L,m]);if(Math.abs(m-c)<1e-9)end=true;else c=m;draw()};
+ document.querySelectorAll('[data-r1]').forEach(b=>b.onclick=()=>{r=+b.dataset.r1;press('[data-r1]',b);go()});go()}
+
+/* données croissants */
+const moons=(sd,n,no)=>{const R=rng(sd),P=[];for(let i=0;i<n;i++){const t=Math.PI*i/(n-1);P.push([230+130*Math.cos(t)+9*nrm(R),230-140*Math.sin(t)+9*nrm(R)]);P.push([370-130*Math.cos(t)+9*nrm(R),180+140*Math.sin(t)+9*nrm(R)])}return P.concat(no)};
+const NO=[[50,60],[590,50],[60,360],[560,120],[310,30],[600,360],[120,320]];
+
+/* DBSCAN 2D */
+{const P=moons(5,38,NO);let sel=null,fr=99,tm;
+ const draw=()=>{const e=+$('de').value,m=+$('dm').value,D=dbscan(P,e,m);$('deV').textContent='ε = '+e;$('dmV').textContent=m;let h='';
+  if(sel!==null)h+=`<circle cx="${P[sel][0]}" cy="${P[sel][1]}" r="${e}" fill="${V}" opacity=".14" stroke="${V}" stroke-width="2.5"/>`;
+  P.forEach((p,i)=>{const k=D.l[i],on=k>=0&&D.t[i]<=fr,c=on?PAL[k%8]:k<0&&fr>90?'#868e96':'#ced4da';h+=`<g data-i="${i}" style="cursor:pointer"><circle cx="${p[0]}" cy="${p[1]}" r="14" fill="transparent"/>`+(k<0&&fr>90?`<path d="M${p[0]-6} ${p[1]-6}l12 12M${p[0]+6} ${p[1]-6}l-12 12" stroke="${c}" stroke-width="4"/>`:D.core[i]?`<circle cx="${p[0]}" cy="${p[1]}" r="7" fill="${c}"/>`:`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#fff" stroke="${c}" stroke-width="3"/>`)+'</g>'});
+  $('db').innerHTML=h;const nc=D.core.filter(x=>x).length,nn=D.l.filter(x=>x<0).length,nb=P.length-nc-nn,o=$('dbO');o.className='say'+(D.k===2&&nn<12&&fr>90?' ok':'');
+  let t=fr<=90?'La rumeur part d\'un cœur de chaque groupe et passe <b>de voisin en voisin</b>…':`<b>${D.k} cluster${D.k>1?'s':''}</b><br>● cœurs : ${nc} · ○ bordures : ${nb} · ✕ bruit : ${nn}<br><br>`+(D.k===0?'Personne n\'est assez entouré : <b>tout est du bruit</b>. ε est trop petit, ou minPts trop grand.':D.k===2&&nn<12?'Les deux croissants sont retrouvés, et les points isolés sont marqués comme bruit.':D.k===1?'ε est trop grand : la rumeur <b>saute</b> d\'un groupe à l\'autre et tout se rejoint.':'ε est petit : la rumeur <b>s\'arrête</b> dans les trous, les croissants sont cassés en morceaux.');
+  if(sel!==null&&fr>90){const n=D.nb[sel].length;t+=`<br><br><b>Point choisi</b> : ${n} point${n>1?'s':''} dans son rayon (lui compris) → <b>${D.core[sel]?`cœur (${n} ≥ ${m})`:D.l[sel]>=0?`bordure (${n} < ${m}, mais voisin d'un cœur)`:`bruit (${n} < ${m}, aucun cœur autour)`}</b>`}
+  o.innerHTML=t;return Math.max(...D.t)};
+ $('de').oninput=$('dm').oninput=()=>{clearInterval(tm);fr=99;draw()};$('db').addEventListener('click',e=>{const g=e.target.closest('[data-i]');sel=g?+g.dataset.i:null;draw()});
+ $('dGo').onclick=()=>{clearInterval(tm);sel=null;fr=0;const mx=draw();tm=setInterval(()=>{fr++;if(fr>mx+2){fr=99;clearInterval(tm)}draw()},130)};draw()}
+
+/* DBSCAN 1D */
+{const P=[1,2,3,4,8,12,13,14];const go=e=>{const D=dbscan(P.map(p=>[p,0]),e,3),X=v=>40+(v-1)*42;let h=`<line x1="15" y1="55" x2="625" y2="55" stroke="#868e96" stroke-width="2"/>`;
+ P.forEach((p,i)=>{const k=D.l[i],c=k<0?'#868e96':PAL[k];h+=(k<0?`<path d="M${X(p)-9} 46l18 18M${X(p)+9} 46l-18 18" stroke="${c}" stroke-width="5"/>`:D.core[i]?`<circle cx="${X(p)}" cy="55" r="13" fill="${c}"/>`:`<circle cx="${X(p)}" cy="55" r="11" fill="#fff" stroke="${c}" stroke-width="5"/>`)+T(X(p),95,p,INK,16)});$('d1').innerHTML=h;
+ $('d1T').innerHTML='<table class="tb"><tr><th>Point</th><th>Voisins (lui compris)</th><th>Type</th></tr>'+P.map((p,i)=>`<tr><td><b>${p}</b></td><td>${D.nb[i].map(j=>P[j]).join(', ')}</td><td>${D.core[i]?'● cœur':D.l[i]>=0?'○ bordure':'✕ bruit'}</td></tr>`).join('')+'</table>';
+ const G=[...Array(D.k)].map((_,k)=>'{'+P.filter((_,i)=>D.l[i]===k).join(', ')+'}'),nn=P.filter((_,i)=>D.l[i]<0);$('d1O').innerHTML=`<b>${D.k} cluster${D.k>1?'s':''}</b>${D.k?' : '+G.join(' et '):''}<br>Bruit : ${nn.join(', ')||'aucun'}<br><br>`+(e<1?'Le rayon n\'atteint personne : tout devient du bruit.':e>1?'8 sert maintenant de <b>pont</b> entre les deux groupes : tout se rejoint.':'2, 3 et 13 ont 3 points dans leur rayon : ce sont des cœurs. 1, 4, 12 et 14 sont juste à côté d\'un cœur.')};
+ document.querySelectorAll('[data-e1]').forEach(b=>b.onclick=()=>{press('[data-e1]',b);go(+b.dataset.e1)});go(1)}
+
+/* match */
+function kmeans(P,K){let best=null;for(let s=0;s<12;s++){const R=rng(s+1);let c=[...Array(K)].map(()=>P[Math.floor(R()*P.length)]),l;for(let i=0;i<60;i++){l=P.map(p=>{let b=0;c.forEach((q,k)=>{if(d2(p,q)<d2(p,c[b]))b=k});return b});c=c.map((q,k)=>{const G=P.filter((_,i)=>l[i]===k);return G.length?[0,1].map(j=>G.reduce((a,g)=>a+g[j],0)/G.length):q})}const J=P.reduce((a,p,i)=>a+d2(p,c[l[i]]),0);if(!best||J<best.J)best={J,l,c}}return best}
+function gmm(P,K){let best=null;for(let s=0;s<10;s++){const R=rng(s+21);let g=[...Array(K)].map(()=>({m:P[Math.floor(R()*P.length)],S:[3000,0,3000],p:1/K})),r,LL;
+  const den=(p,q)=>{const[a,b,c]=q.S,D=a*c-b*b,x=p[0]-q.m[0],y=p[1]-q.m[1];return q.p*Math.exp(-.5*(c*x*x-2*b*x*y+a*y*y)/D)/(2*Math.PI*Math.sqrt(D))};
+  for(let i=0;i<200;i++){LL=0;r=P.map(p=>{const d=g.map(q=>den(p,q)+1e-300),t=d.reduce((a,b)=>a+b);LL+=Math.log(t);return d.map(v=>v/t)});g=g.map((_,k)=>{let W=0,x=0,y=0,a=20,b=0,c=20;r.forEach((v,i)=>{W+=v[k];x+=v[k]*P[i][0];y+=v[k]*P[i][1]});x/=W;y/=W;r.forEach((v,i)=>{const u=P[i][0]-x,w=P[i][1]-y;a+=v[k]*u*u/W;b+=v[k]*u*w/W;c+=v[k]*w*w/W});return{m:[x,y],S:[a,b,c],p:W/P.length}})}
+  if(!best||LL>best.LL)best={LL,g,r,l:r.map(v=>v.indexOf(Math.max(...v)))}}return best}
+const DS=[()=>{const R=rng(11),P=[];[[170,130],[460,140],[310,300]].forEach(([x,y])=>{for(let i=0;i<40;i++)P.push([x+34*nrm(R),y+30*nrm(R)])});return{P,K:3,r:95,e:36,m:4,t:'<b>Tout le monde réussit</b>. Quand les groupes sont ronds et bien séparés, K-Means suffit.'}},
+ ()=>{const R=rng(4),P=[];[[300,120],[340,215],[380,310]].forEach(([x,y])=>{for(let i=0;i<45;i++){const u=110*nrm(R),v=12*nrm(R);P.push([x+u*.97+v*.2-20,y-u*.16+v])}});return{P,K:3,r:95,e:34,m:4,t:'<b>GMM gagne</b> : ses cloches peuvent s\'étirer en ovales. K-Means veut des boules, donc il coupe les ovales en travers. Mean-Shift a la même difficulté : sa fenêtre est ronde. DBSCAN suit les ovales, mais prend les extrémités pour du bruit : les points y sont plus espacés.'}},
+ ()=>({P:moons(5,38,NO),K:2,r:120,e:40,m:4,t:'<b>DBSCAN gagne</b> : il suit la forme de proche en proche et met les points isolés à part (croix grises). Les autres cherchent un centre ou un sommet, et un croissant n\'en a pas vraiment.'})];
+function match(k){const S=DS[k](),K=kmeans(S.P,S.K),Gm=gmm(S.P,S.K),Q=meanShift(S.P,S.r),D=dbscan(S.P,S.e,S.m);
+ const el=Gm.g.map((q,i)=>{const[a,b,c]=q.S,t=(a+c)/2,d=Math.sqrt(((a-c)/2)**2+b*b),an=Math.atan2(2*b,a-c)/2*180/Math.PI;return`<ellipse cx="${q.m[0]}" cy="${q.m[1]}" rx="${2*Math.sqrt(t+d)}" ry="${2*Math.sqrt(Math.max(1,t-d))}" transform="rotate(${an} ${q.m[0]} ${q.m[1]})" fill="${PAL[i]}" opacity=".15" stroke="${PAL[i]}" stroke-width="3"/>`}).join('');
+ const cr=(p)=>`<path d="M${p[0]-13} ${p[1]}h26M${p[0]} ${p[1]-13}v26" stroke="${INK}" stroke-width="6"/>`;
+ $('match').innerHTML=[['K-Means',K.l,K.c.map(cr).join(''),'K = '+S.K],['GMM',Gm.l,'','K = '+S.K,el],['Mean-Shift',Q.l,Q.c.map(cr).join(''),`${Q.c.length} cluster${Q.c.length>1?'s':''} trouvé${Q.c.length>1?'s':''}`],['DBSCAN',D.l,'',`${D.k} cluster${D.k>1?'s':''} trouvé${D.k>1?'s':''}`]].map(([n,l,o,s,u])=>`<div class="stage" style="padding:8px"><b>${n}</b> <span class="mut">${s}</span><svg viewBox="0 0 640 400">${u||''}${S.P.map((p,i)=>l[i]<0?`<path d="M${p[0]-9} ${p[1]-9}l18 18M${p[0]+9} ${p[1]-9}l-18 18" stroke="#868e96" stroke-width="5"/>`:`<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="${PAL[l[i]%8]}"/>`).join('')}${o}</svg></div>`).join('');$('matchO').innerHTML=S.t}
+document.querySelectorAll('[data-ds]').forEach(b=>b.onclick=()=>{press('[data-ds]',b);match(+b.dataset.ds)});match(0);
+}
+</script>
+</body></html>
