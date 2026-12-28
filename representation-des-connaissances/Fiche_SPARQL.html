@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fiche SPARQL</title><style>body{font:16px/1.45 system-ui,sans-serif;max-width:760px;margin:auto;padding:18px;color:#1d2433;background:#fff}
+h1{margin:0 0 10px}section{border:1px solid #d9dee8;border-left:6px solid #3b5bdb;border-radius:10px;padding:4px 16px 10px;margin:14px 0;break-inside:avoid}
+h2{font-size:18px;color:#3b5bdb;margin:10px 0 4px}pre{background:#f3f5fa;border-radius:8px;padding:10px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ex{margin:8px 0 4px}table{border-collapse:collapse}td{border:1px solid #d9dee8;padding:3px 12px}
+svg{width:100%;max-width:520px;display:block}svg text{font-size:16px;text-anchor:middle;fill:#1d2433}.res{fill:#e7ecff;stroke:#3b5bdb;stroke-width:2}.lit{fill:#fff3e0;stroke:#e8890c;stroke-width:2}.arc{fill:none;stroke:#1d2433;stroke-width:2}svg text.p{fill:#3b5bdb}
+.d{color:#b35c00;font-weight:600}.d pre{background:#fff3e0;color:#1d2433;font-weight:400;margin-top:4px}
+@media print{body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style><p style="margin:0 0 14px;font-size:.9rem"><a href="../index.html">← Toutes les fiches</a></p><h1>Fiche SPARQL</h1><p>Préfixes supposés déclarés : <code>PREFIX ex: &lt;http://exemple.org/&gt;</code></p><section><h2>1. La requête de base</h2><p>Un triplet à trous : les données remplissent les variables. Plusieurs lignes = ET.</p><svg viewBox="0 0 600 70" role="img" aria-label="?livre ex:auteur ?a"><ellipse cx="100" cy="35" rx="80" ry="25" class="res"/><ellipse cx="500" cy="35" rx="80" ry="25" class="res"/><path d="M182 35H415M405 28L416 35L405 42" class="arc"/><text x="100" y="40">?livre</text><text x="300" y="27" class="p">ex:auteur</text><text x="500" y="40">?a</text></svg><p class="ex"><b>Exemple :</b> les livres de 1956 et leur auteur</p><pre>PREFIX ex: &lt;http://exemple.org/&gt;
+SELECT ?livre ?a
+WHERE {
+  ?livre ex:auteur ?a ;
+         ex:annee  1956 .
+}</pre><div class="d">⇒ Résultat<pre>ex:Nedjma | ex:Kateb</pre></div></section><section><h2>2. OPTIONAL</h2><p>Si ça existe, ajoute-le. Sinon la case reste vide.</p><p class="ex"><b>Exemple :</b> noms, avec téléphone s'il existe</p><pre>SELECT ?nom ?tel
+WHERE {
+  ?p ex:nom ?nom .
+  OPTIONAL { ?p ex:tel ?tel . }
+}</pre><div class="d">⇒ Résultat<pre>&quot;Lina&quot;  | &quot;0550&quot;
+&quot;Yanis&quot; |</pre></div></section><section><h2>3. FILTER et regex</h2><p>Garde les lignes qui passent le test.</p><table><tr><td><code>= != &lt; &gt; &lt;= &gt;=</code></td><td>comparer</td></tr><tr><td><code>&amp;&amp; || !</code></td><td>et, ou, non</td></tr><tr><td><code>isURI isLiteral isBlank</code></td><td>nature</td></tr><tr><td><code>str datatype xsd:integer</code></td><td>transformer</td></tr><tr><td><code>"^ab" "ab$" "ab" , "i"</code></td><td>commence, finit, contient, sans casse</td></tr></table><p class="ex"><b>Exemple :</b> produits « phone » entre 1000 et 5000</p><pre>PREFIX xsd: &lt;http://www.w3.org/2001/XMLSchema#&gt;
+SELECT ?nom
+WHERE {
+  ?p ex:nom ?nom ; ex:prix ?prix .
+  FILTER (regex(?nom, &quot;phone&quot;, &quot;i&quot;)
+    &amp;&amp; xsd:integer(?prix) &gt;= 1000
+    &amp;&amp; xsd:integer(?prix) &lt;= 5000)
+}</pre><p>⚠️ Un FILTER hors du bloc sur une variable OPTIONAL supprime les lignes vides.</p></section><section><h2>4. UNION</h2><p>L'un OU l'autre : on empile. Qui passe les deux sort deux fois.</p><p class="ex"><b>Exemple :</b> qui enseigne l'IA ou les réseaux</p><pre>SELECT ?nom
+WHERE {
+    { ?p ex:nom ?nom ; ex:enseigne ex:IA . }
+  UNION
+    { ?p ex:nom ?nom ; ex:enseigne ex:Reseaux . }
+}</pre><div class="d">⇒ Résultat<pre>&quot;Karim&quot;
+&quot;Karim&quot;
+&quot;Lila&quot;</pre></div></section><section><h2>5. Trier et couper</h2><p>Trier → dédoublonner → sauter → limiter.</p><table><tr><td><code>DISTINCT</code></td><td>sans doublons</td></tr><tr><td><code>ORDER BY ?x</code> / <code>DESC(?x)</code></td><td>croissant / décroissant</td></tr><tr><td><code>OFFSET n</code></td><td>saute n lignes</td></tr><tr><td><code>LIMIT n</code></td><td>garde n au maximum</td></tr></table><p class="ex"><b>Exemple :</b> 2ᵉ et 3ᵉ films les plus vus</p><pre>SELECT ?titre ?vues
+WHERE { ?f ex:titre ?titre ; ex:vues ?vues . }
+ORDER BY DESC(?vues)
+OFFSET 1
+LIMIT 2</pre></section><section><h2>6. ASK, CONSTRUCT, DESCRIBE</h2><table><tr><td><code>SELECT</code></td><td>tableau</td></tr><tr><td><code>ASK</code></td><td>vrai / faux</td></tr><tr><td><code>CONSTRUCT</code></td><td>nouveau graphe</td></tr><tr><td><code>DESCRIBE</code></td><td>tout sur une ressource</td></tr></table><p class="ex"><b>Exemple :</b> Rim et son parent</p><pre>ASK { ex:Rim ex:parent ex:Hadi . }
+
+CONSTRUCT { ?p ex:enfant ?e . }
+WHERE     { ?e ex:parent ?p . }
+
+DESCRIBE ex:Rim</pre><div class="d">⇒ Résultat<pre>true
+ex:Hadi ex:enfant ex:Rim .
+(triplets décrivant Rim)</pre></div></section></html>
