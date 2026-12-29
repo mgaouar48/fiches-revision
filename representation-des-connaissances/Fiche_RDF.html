@@ -13,7 +13,7 @@ ex:Sara ex:habite ex:Oran .</pre></section><section><h2>3. Littéraux typés</h2
 ex:Amine ex:adresse _:a1 .
 _:a1 ex:ville &quot;Tlemcen&quot; ; ex:numero 4 .</pre></section><section><h2>5. Raccourcis Turtle / N3</h2><table><tr><td><code>.</code></td><td>fin</td></tr><tr><td><code>;</code></td><td>même sujet</td></tr><tr><td><code>,</code></td><td>même sujet et même prédicat</td></tr><tr><td><code>a</code></td><td>rdf:type</td></tr></table><p class="ex"><b>Exemple :</b> Karim est professeur, enseigne l'IA et les réseaux, a 40 ans</p><pre>ex:Karim a ex:Professeur ;
     ex:enseigne ex:IA , ex:Reseaux ;
-    ex:age 40 .</pre></section><section><h2>6. RDF/XML</h2><p>about = sujet, resource = objet ressource, datatype = type.</p><p class="ex"><b>Exemple :</b> Sara habite Oran, s'appelle Sara, a 30 ans</p><pre>&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+    ex:age 40 .</pre></section><section><h2>6. RDF/XML</h2><p>about = sujet, resource = objet ressource, datatype = type.</p><table><tr><td><code>rdf:Description</code></td><td>📦 la boîte : « je vais décrire quelque chose »</td></tr><tr><td><code>rdf:about</code></td><td>🏷️ l'étiquette sur la boîte : de qui on parle (sujet)</td></tr><tr><td><code>rdf:resource</code></td><td>➡️ une flèche vers autre chose (objet)</td></tr><tr><td><code>rdf:parseType="Collection"</code></td><td>📋 plusieurs éléments suivent, dans une liste</td></tr></table><p class="ex"><b>Exemple :</b> Sara habite Oran, s'appelle Sara, a 30 ans</p><pre>&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
 &lt;rdf:RDF xmlns:rdf=&quot;http://www.w3.org/1999/02/22-rdf-syntax-ns#&quot;
          xmlns:ex=&quot;http://exemple.org/&quot;&gt;
   &lt;rdf:Description rdf:about=&quot;http://exemple.org/Sara&quot;&gt;
